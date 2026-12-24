@@ -33,10 +33,10 @@ Xong phase thì tự merge vào main.
 **Files:** Create `pyproject.toml`, `src/lrg/core/types.py`, `src/lrg/cli.py`, `.github/workflows/ci.yml`, `.gitignore`, `.gitattributes`, `LICENSE`; Test `tests/core/test_stdlib_only.py`
 **Produces:** mọi kiểu trong `00-shared.md`; lệnh `lrg`.
 
-- [ ] `pyproject.toml`: không có dependency bắt buộc; extra `run` (`httpx`, `scikit-learn`), extra `serve` (`fastapi`, `uvicorn`, `httpx`, `prometheus-client`); nhóm dev `ruff`, `pyright`, `pytest`.
-- [ ] Test `test_core_imports_only_stdlib`: đọc AST mọi file trong `src/lrg/core`, assert module gốc thuộc `sys.stdlib_module_names` hoặc là `lrg`.
-- [ ] Viết `types.py` đúng như `00-shared.md`.
-- [ ] `ci.yml`: chạy khi `pull_request` và push `main`; `permissions: contents: read`; ma trận Python 3.12 và 3.14; bước `ruff check`, `ruff format --check`, `pyright`, `pytest`; job gộp `ci-ok`. Mọi action ghim theo SHA kèm comment version.
+- [x] `pyproject.toml`: không có dependency bắt buộc; extra `run` (`httpx`, `scikit-learn`), extra `serve` (`fastapi`, `uvicorn`, `httpx`, `prometheus-client`); nhóm dev `ruff`, `pyright`, `pytest`.
+- [x] Test `test_core_imports_only_stdlib`: đọc AST mọi file trong `src/lrg/core`, assert module gốc thuộc `sys.stdlib_module_names` hoặc là `lrg`.
+- [x] Viết `types.py` đúng như `00-shared.md`.
+- [x] `ci.yml`: chạy khi `pull_request` và push `main`; `permissions: contents: read`; ma trận Python 3.12 và 3.14; bước `ruff check`, `ruff format --check`, `pyright`, `pytest`; job gộp `ci-ok`. Mọi action ghim theo SHA kèm comment version.
 - [ ] Quét secret trong toàn bộ lịch sử git, rồi `gh repo create llm-release-guard --public` và push. Tên đã có trên tài khoản thì hỏi, không ghi đè.
 
 ### Task 1.2: Đọc contract và release 🤖
