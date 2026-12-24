@@ -66,26 +66,26 @@ Xong phase thì tự merge vào main.
 
 Đây là rủi ro lớn nhất, làm trước khi đo hàng loạt. Dùng 5 câu cho mỗi model.
 
-- [ ] Thử `/v1/chat/completions` với `response_format` dạng `json_schema` gửi theo từng request, `enable_thinking=false`.
-- [ ] Nếu HTTP 400: thử `/completion` với `json_schema` và prompt tự dựng theo chat template.
-- [ ] Nếu vẫn lỗi: thử không ép khuôn, chỉ dặn trong prompt.
-- [ ] Ghi đường dùng được của từng model. Không đường nào chạy thì loại model đó.
-- [ ] Gửi lại cùng một câu hai lần, ghi số token lấy từ cache. Kỳ vọng lớn hơn 0; bằng 0 thì ghi nhận độ trễ sẽ cao.
+- [x] Thử `/v1/chat/completions` với `response_format` dạng `json_schema` gửi theo từng request, `enable_thinking=false`.
+- [x] Nếu HTTP 400: thử `/completion` với `json_schema` và prompt tự dựng theo chat template.
+- [x] Nếu vẫn lỗi: thử không ép khuôn, chỉ dặn trong prompt.
+- [x] Ghi đường dùng được của từng model. Không đường nào chạy thì loại model đó.
+- [x] Gửi lại cùng một câu hai lần, ghi số token lấy từ cache. Kỳ vọng lớn hơn 0; bằng 0 thì ghi nhận độ trễ sẽ cao.
 
 ### Task 0.4: Chọn model và prompt 🤖
 
-- [ ] Chạy 3 model × 3 prompt × 100 câu = 900 lượt: **P1** không ví dụ; **P2** 8 ví dụ cố định; **P3** 8 ví dụ gần nhất lấy từ `examples` (TF-IDF n-gram ký tự).
-- [ ] Mỗi ô đo: intent accuracy, slot F1, khớp hoàn toàn, tỉ lệ JSON hợp lệ, độ trễ p50/p95, VRAM đỉnh.
-- [ ] Chọn theo luật: trong các ô đạt mọi ngưỡng GO, lấy **model nhỏ nhất**, rồi prompt có intent accuracy cao nhất. Lý do: CI chạy bằng CPU và người tải Docker về cũng cần model nhẹ.
-- [ ] Bật đồng thời hai server trên hai GPU (bản chọn và bản Q2 của nó), gửi 20 câu cho mỗi bên. So độ trễ với lúc chạy một mình: chênh trên 20% thì ghi nhận hai GPU ảnh hưởng nhau.
+- [x] Chạy 3 model × 3 prompt × 100 câu = 900 lượt: **P1** không ví dụ; **P2** 8 ví dụ cố định; **P3** 8 ví dụ gần nhất lấy từ `examples` (TF-IDF n-gram ký tự).
+- [x] Mỗi ô đo: intent accuracy, slot F1, khớp hoàn toàn, tỉ lệ JSON hợp lệ, độ trễ p50/p95, VRAM đỉnh.
+- [x] Chọn theo luật: trong các ô đạt mọi ngưỡng GO, lấy **model nhỏ nhất**, rồi prompt có intent accuracy cao nhất. Lý do: CI chạy bằng CPU và người tải Docker về cũng cần model nhẹ.
+- [x] Bật đồng thời hai server trên hai GPU (bản chọn và bản Q2 của nó), gửi 20 câu cho mỗi bên. So độ trễ với lúc chạy một mình: chênh trên 20% thì ghi nhận hai GPU ảnh hưởng nhau.
 
 ### Task 0.5: Bản tốt, bản lỗi và kết luận 🤖
 
-- [ ] Với tổ hợp đã chọn, chạy thêm 100 câu cho từng bản:
+- [x] Với tổ hợp đã chọn, chạy thêm 100 câu cho từng bản:
   - **Tốt (3):** chạy lại y hệt; prompt viết lại cùng nghĩa; bản nén chất lượng cao hơn (tải thêm nếu cần, tối đa 2 GB).
   - **Lỗi (6):** **nửa nhãn** (chỉ còn 30 nhãn trong prompt, `examples = 0`, và schema riêng có `enum` đúng 30 nhãn đó; 30 nhãn bị bỏ chiếm ít nhất 40% số câu `smoke`); sai chat template; bản Q2; giới hạn 16 token; tham số mặc định của model card; hỏng riêng nhóm `calendar`.
-- [ ] Tính kết luận bằng khoảng tin cậy theo cặp, công thức ở Task 2.1, alpha 0,05.
-- [ ] Đối chiếu bảng. Ngưỡng là phán đoán ban đầu, **không sửa sau khi thấy kết quả**.
+- [x] Tính kết luận bằng khoảng tin cậy theo cặp, công thức ở Task 2.1, alpha 0,05.
+- [x] Đối chiếu bảng. Ngưỡng là phán đoán ban đầu, **không sửa sau khi thấy kết quả**.
 
 | Tiêu chí | GO | ADJUST | NO-GO |
 |---|---|---|---|
@@ -96,8 +96,8 @@ Xong phase thì tự merge vào main.
 | Bắt lỗi | ≥ 4/6 | 3/6 | ≤ 2/6 |
 | Gỡ nhầm bản tốt | 0/3 | 1/3: chạy lại bản đó trên 100 câu dev khác (lấy từ `offline`), theo kết quả lần hai | ≥ 2/3 |
 
-- [ ] Slot F1 dưới 40% thì bỏ `slots_f1` khỏi `primary`, chỉ báo cáo.
-- [ ] Ghi ADR: bảng số, model, prompt, đường ra JSON, và **thời gian dự kiến của Phase 9** = số lượt gọi × độ trễ đo được, so với hạn mức GPU mỗi tuần.
-- [ ] Subagent `opus` tính lại bảng từ dữ liệu thô. GO hoặc ADJUST thì tự đi tiếp và báo người dùng một đoạn ngắn. 👤 Chỉ khi NO-GO: dừng, đề xuất hướng khác, không sang Phase 1.
+- [x] Slot F1 dưới 40% thì bỏ `slots_f1` khỏi `primary`, chỉ báo cáo.
+- [x] Ghi ADR: bảng số, model, prompt, đường ra JSON, và **thời gian dự kiến của Phase 9** = số lượt gọi × độ trễ đo được, so với hạn mức GPU mỗi tuần.
+- [x] Subagent `opus` tính lại bảng từ dữ liệu thô. GO hoặc ADJUST thì tự đi tiếp và báo người dùng một đoạn ngắn. 👤 Chỉ khi NO-GO: dừng, đề xuất hướng khác, không sang Phase 1.
 
 **Kỳ vọng thực tế:** 100 câu chỉ đủ thấy lỗi lớn. Bản hỏng riêng nhóm `calendar` nhiều khả năng bị bỏ sót, và điều đó là bình thường ở bước này.
