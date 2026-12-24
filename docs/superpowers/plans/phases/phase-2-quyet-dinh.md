@@ -58,9 +58,9 @@ Thứ tự luật, gặp luật nào trước thì dừng:
 6. Có bản neo và `low ≤ -margin` so với neo → `HOLD`, `anchor_drop:<metric>`.
 7. Mọi chỉ số chính có `low > -margin` ở mức `alpha` → `PROMOTE`, `not_worse`. Còn lại → `HOLD`, `inconclusive:<metric>`.
 
-- [ ] Test một ca cho mỗi luật với `n=300`: 30/0 → `ROLLBACK`; 22/16 → `HOLD` `inconclusive`; giống hệt → `PROMOTE`; `n=50` → `HOLD`; cả hai lỗi 10% → `PAUSE`; candidate thiếu 40 câu → `ROLLBACK`; trung bình ổn nhưng một lát cắt 40 câu tụt 15 câu, các lát cắt khác tăng bù 15 câu → `HOLD` `slice_drop`; p95 gấp đôi → `ROLLBACK` `latency_up`.
-- [ ] Test bản cũ có 10% `hard_fail` nhưng không lỗi hạ tầng, bản mới giống hệt → `PROMOTE`, không `PAUSE`.
-- [ ] Test lý do: `reasons` không rỗng ở mọi kết luận.
+- [x] Test một ca cho mỗi luật với `n=300`: 30/0 → `ROLLBACK`; 22/16 → `HOLD` `inconclusive`; giống hệt → `PROMOTE`; `n=50` → `HOLD`; cả hai lỗi 10% → `PAUSE`; candidate thiếu 40 câu → `ROLLBACK`; trung bình ổn nhưng một lát cắt 40 câu tụt 15 câu, các lát cắt khác tăng bù 15 câu → `HOLD` `slice_drop`; p95 gấp đôi → `ROLLBACK` `latency_up`.
+- [x] Test bản cũ có 10% `hard_fail` nhưng không lỗi hạ tầng, bản mới giống hệt → `PROMOTE`, không `PAUSE`.
+- [x] Test lý do: `reasons` không rỗng ở mọi kết luận.
 
 ### Task 2.3: Mô phỏng tỉ lệ sai 🤖
 
