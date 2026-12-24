@@ -37,21 +37,21 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `kaggle/build_notebooks.py`, `kaggle/src/{session,phase0}.py`, `kaggle/phase0.ipynb`, `scripts/kaggle_run.py`; Test `kaggle/tests/{test_session,test_phase0,test_kaggle_run}.py`
 
-- [ ] Notebook tải llama.cpp và GGUF vào `/kaggle/temp`, đối chiếu SHA-256 với Hugging Face:
+- [x] Notebook tải llama.cpp và GGUF vào `/kaggle/temp`, đối chiếu SHA-256 với Hugging Face:
   - `unsloth/Qwen3.5-0.8B-GGUF`: `Q8_0`, `UD-Q2_K_XL`
   - `unsloth/Qwen3.5-2B-GGUF`: `Q4_K_M`, `UD-Q2_K_XL`
   - `unsloth/Qwen3-1.7B-GGUF`: `Q4_K_M` (đối chứng, kiến trúc cũ hơn)
-- [ ] Viết `scripts/kaggle_run.py <tên notebook>` theo mục Kaggle và "Dừng và chạy tiếp" trong `00-shared.md`. Test bằng lệnh `kaggle` giả: phiên một còn việc → phiên hai dùng notebook kia và gắn output phiên một; đang có lần chạy dở → không đẩy bản mới; notebook lỗi → tải log về và báo lỗi; phiên không tiến triển → dừng.
-- [ ] Trước lần chạy thật, đẩy một notebook dưới 5 phút để xác nhận: thấy đủ 2 GPU, có Internet, notebook b đọc được output của a, tải kết quả về được. Hai notebook không gắn được nhau thì chuyển sang đưa kết quả qua một dataset private.
-- [ ] Ô đầu chạy `llama-server --list-devices`. Không thấy đủ 2 GPU thì dừng ngay với thông báo rõ, để không phí hạn mức.
-- [ ] Viết `session.py` theo mục "Dừng và chạy tiếp" trong `00-shared.md`. Test bằng đồng hồ giả và server giả:
+- [x] Viết `scripts/kaggle_run.py <tên notebook>` theo mục Kaggle và "Dừng và chạy tiếp" trong `00-shared.md`. Test bằng lệnh `kaggle` giả: phiên một còn việc → phiên hai dùng notebook kia và gắn output phiên một; đang có lần chạy dở → không đẩy bản mới; notebook lỗi → tải log về và báo lỗi; phiên không tiến triển → dừng.
+- [x] Trước lần chạy thật, đẩy một notebook dưới 5 phút để xác nhận: thấy đủ 2 GPU, có Internet, notebook b đọc được output của a, tải kết quả về được. Hai notebook không gắn được nhau thì chuyển sang đưa kết quả qua một dataset private.
+- [x] Ô đầu chạy `llama-server --list-devices`. Không thấy đủ 2 GPU thì dừng ngay với thông báo rõ, để không phí hạn mức.
+- [x] Viết `session.py` theo mục "Dừng và chạy tiếp" trong `00-shared.md`. Test bằng đồng hồ giả và server giả:
   - tới 11:20 → không gửi câu mới; tới 11:30 → server đã tắt, có `results.zip` và `progress.json`.
   - lượt gọi bị treo lúc 11:25 → vẫn đóng gói xong trước 11:30.
   - ngắt ở câu 40/100 rồi chạy phiên hai → chỉ gọi 60 câu, tổng 100 `id` không trùng.
   - việc đã `.done` → 0 lượt gọi; `.done` sai hash → làm lại.
   - dòng cuối bị cắt giữa chừng → xoá và gọi lại đúng câu đó.
   - chia làm ba phiên → file cuối giống hệt khi chạy một phiên (cùng server giả).
-- [ ] Trước khi giao cho người dùng: chạy toàn bộ luồng trên máy với server giả và 5 câu; mọi hàm chấm có test.
+- [x] Trước khi giao cho người dùng: chạy toàn bộ luồng trên máy với server giả và 5 câu; mọi hàm chấm có test.
 
 ### Task 0.2: Chuẩn bị 100 câu 🤖
 
