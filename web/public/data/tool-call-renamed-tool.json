@@ -1,0 +1,424 @@
+{
+ "schema": 1,
+ "id": "tool-call-renamed-tool",
+ "title": {
+  "vi": "Đổi tên công cụ",
+  "en": "Renamed tool"
+ },
+ "contract": "tool-call",
+ "change": {
+  "vi": "Tên công cụ gửi cho model có thêm tiền tố new_, ứng dụng không biết tên đó.",
+  "en": "The tool names sent to the model get a new_ prefix that the application does not know."
+ },
+ "recorded_at": "2026-12-24",
+ "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "verdict": {
+  "decision": "ROLLBACK",
+  "reasons": [
+   "worse:call"
+  ],
+  "metrics": [
+   {
+    "name": "call",
+    "n": 100,
+    "stable": 0.82,
+    "candidate": 0.0,
+    "delta": -0.82,
+    "low": -0.8831932127545737,
+    "high": -0.7568067872454262
+   },
+   {
+    "name": "no_error",
+    "n": 100,
+    "stable": 0.94,
+    "candidate": 0.96,
+    "delta": 0.02,
+    "low": -0.012732173893919462,
+    "high": 0.05273217389391946
+   }
+  ],
+  "slices": [],
+  "n": 100,
+  "contract": "tool-call",
+  "stable_id": "176f1b0e2fb6",
+  "candidate_id": "0d86ef095171"
+ },
+ "failures": [
+  {
+   "input": "Find the area of a triangle with a base of 10 units and height of 5 units.",
+   "expected": {
+    "name": "calculate_triangle_area",
+    "arguments": {
+     "base": [
+      10
+     ],
+     "height": [
+      5
+     ],
+     "unit": [
+      "units",
+      ""
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"calculate_triangle_area\", \"arguments\": \"{\\\"base\\\":10,\\\"height\\\":5}\"}, \"id\": \"3GpoJzRpdHV3xUs5lZTIHstCsMlL8KFk\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_calculate_triangle_area\", \"arguments\": \"{\\\"base\\\":10,\\\"height\\\":5}\"}, \"id\": \"glOZ8yBInHdheD73QNBUIxo8El6B0SpR\"}]"
+  },
+  {
+   "input": "Calculate the factorial of 5 using math functions.",
+   "expected": {
+    "name": "math_factorial",
+    "arguments": {
+     "number": [
+      5
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"math_factorial\", \"arguments\": \"{\\\"number\\\":5}\"}, \"id\": \"DE5YaBeBIsLUvu1NDxB9DYfL3McujbGM\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_math_factorial\", \"arguments\": \"{\\\"number\\\":5}\"}, \"id\": \"9Hl8FuoFbBjNiJiE7OLW2AfeAX5NsWnI\"}]"
+  },
+  {
+   "input": "What are the roots of the quadratic equation where a=2, b=5 and c=3 ?",
+   "expected": {
+    "name": "solve_quadratic",
+    "arguments": {
+     "a": [
+      2
+     ],
+     "b": [
+      5
+     ],
+     "c": [
+      3
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"solve_quadratic\", \"arguments\": \"{\\\"a\\\":2,\\\"b\\\":5,\\\"c\\\":3}\"}, \"id\": \"RHVpZe6GWTk1h1zNAAXKu1mhmQNF839L\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_solve_quadratic\", \"arguments\": \"{\\\"a\\\":2,\\\"b\\\":5,\\\"c\\\":3}\"}, \"id\": \"QGN5sw0zXOcQWypnFwHjZw4TdylMrUAe\"}]"
+  },
+  {
+   "input": "Calculate the circumference of a circle with radius 3",
+   "expected": {
+    "name": "geometry_circumference",
+    "arguments": {
+     "radius": [
+      3
+     ],
+     "units": [
+      "cm",
+      ""
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"geometry_circumference\", \"arguments\": \"{\\\"radius\\\":3,\\\"units\\\":\\\"cm\\\"}\"}, \"id\": \"3sIT6AOnY6ySHuituPBdIgHCOyiEEkL0\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_geometry_circumference\", \"arguments\": \"{\\\"radius\\\":3,\\\"units\\\":\\\"cm\\\"}\"}, \"id\": \"EhRHIECizfCPKYvTsXFSMIkPYP4RDJA3\"}]"
+  },
+  {
+   "input": "Find the highest common factor of 36 and 24.",
+   "expected": {
+    "name": "math_hcf",
+    "arguments": {
+     "number1": [
+      36
+     ],
+     "number2": [
+      24
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"math_hcf\", \"arguments\": \"{\\\"number1\\\":36,\\\"number2\\\":24}\"}, \"id\": \"TEDRxOm5GwF0WxouVIiBufCsrqTGx8Xd\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_math_hcf\", \"arguments\": \"{\\\"number1\\\":36,\\\"number2\\\":24}\"}, \"id\": \"Zh1d5xs39ymWkhleL8Bcfz1oy0gjqp3x\"}]"
+  },
+  {
+   "input": "Calculate the final velocity of a vehicle after accelerating at 2 meters/second^2 for a duration of 5 seconds, starting from a speed of 10 meters/second.",
+   "expected": {
+    "name": "final_velocity",
+    "arguments": {
+     "initial_velocity": [
+      10
+     ],
+     "acceleration": [
+      2
+     ],
+     "time": [
+      5
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"final_velocity\", \"arguments\": \"{\\\"initial_velocity\\\":10,\\\"acceleration\\\":2,\\\"time\\\":5}\"}, \"id\": \"6UsyvsizzyPvXRIEaCJe11aH5Ud66U9O\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_final_velocity\", \"arguments\": \"{\\\"initial_velocity\\\":10,\\\"acceleration\\\":2,\\\"time\\\":5}\"}, \"id\": \"ukknw3D3kkYN3MYaGaPe03fP9hf34pll\"}]"
+  },
+  {
+   "input": "Calculate the final speed of an object dropped from 100 m without air resistance.",
+   "expected": {
+    "name": "calculate_final_speed",
+    "arguments": {
+     "initial_velocity": [
+      0
+     ],
+     "height": [
+      100
+     ],
+     "gravity": [
+      9.8,
+      ""
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"calculate_final_speed\", \"arguments\": \"{\\\"initial_velocity\\\":0,\\\"height\\\":100}\"}, \"id\": \"uzZ9E9SpG21VAdzYNoKhR3u68BaDoNj5\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_calculate_final_speed\", \"arguments\": \"{\\\"initial_velocity\\\":0,\\\"height\\\":100}\"}, \"id\": \"rGbLHtPSwj1DRExqOxyN1o5LxQv9MSCH\"}]"
+  },
+  {
+   "input": "Calculate the magnetic field produced at the center of a circular loop carrying current of 5 Ampere with a radius of 4 meters",
+   "expected": {
+    "name": "calculate_magnetic_field",
+    "arguments": {
+     "current": [
+      5
+     ],
+     "radius": [
+      4
+     ],
+     "permeability": [
+      "",
+      125700000000.0
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"calculate_magnetic_field\", \"arguments\": \"{\\\"current\\\":5,\\\"radius\\\":4}\"}, \"id\": \"Pbfpytsse1eX6cyH4FCM7QbHAmmAvx5L\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_calculate_magnetic_field\", \"arguments\": \"{\\\"current\\\":5,\\\"radius\\\":4}\"}, \"id\": \"pjvnkSr3kFdVM0mcLrvanl06A2kgaJhs\"}]"
+  },
+  {
+   "input": "Calculate the energy (in Joules) absorbed or released during the phase change of 100g of water from liquid to steam at its boiling point.",
+   "expected": {
+    "name": "thermo_calculate_energy",
+    "arguments": {
+     "mass": [
+      100
+     ],
+     "phase_transition": [
+      "vaporization"
+     ],
+     "substance": [
+      "water",
+      ""
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"thermo_calculate_energy\", \"arguments\": \"{\\\"mass\\\":100,\\\"phase_transition\\\":\\\"vaporization\\\",\\\"substance\\\":\\\"water\\\"}\"}, \"id\": \"2KHcv74lP0FyG7z48zF1HtP6bsS3D4kx\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_thermo_calculate_energy\", \"arguments\": \"{\\\"mass\\\":100,\\\"phase_transition\\\":\\\"vaporization\\\",\\\"substance\\\":\\\"water\\\"}\"}, \"id\": \"dvC6skR7efEGJFGGL4w9uLSPSRmC5Uw1\"}]"
+  },
+  {
+   "input": "Calculate the final temperature when 20 kg of water at 30 degree Celsius is mixed with 15 kg of water at 60 degree Celsius.",
+   "expected": {
+    "name": "calculate_final_temperature",
+    "arguments": {
+     "mass1": [
+      20
+     ],
+     "temperature1": [
+      30
+     ],
+     "mass2": [
+      15
+     ],
+     "temperature2": [
+      60
+     ],
+     "specific_heat_capacity": [
+      "",
+      4.2
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"calculate_final_temperature\", \"arguments\": \"{\\\"mass1\\\":20,\\\"temperature1\\\":30,\\\"mass2\\\":15,\\\"temperature2\\\":60}\"}, \"id\": \"Z3mOp4BBgHAQH2O4Crsc80je0NEvjOzV\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_calculate_final_temperature\", \"arguments\": \"{\\\"mass1\\\":20,\\\"temperature1\\\":30,\\\"mass2\\\":15,\\\"temperature2\\\":60}\"}, \"id\": \"EcWGP1oftHTkqynLfsDAOtr0TcHzUjIE\"}]"
+  },
+  {
+   "input": "Find the boiling point and melting point of water under the sea level of 5000m.",
+   "expected": {
+    "name": "get_boiling_melting_points",
+    "arguments": {
+     "substance": [
+      "water"
+     ],
+     "sea_level": [
+      5000
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"get_boiling_melting_points\", \"arguments\": \"{\\\"substance\\\":\\\"water\\\",\\\"sea_level\\\":5000}\"}, \"id\": \"1Ji8z7sUaY9JQoPz4rpCQSLq87kpK3aC\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_get_boiling_melting_points\", \"arguments\": \"{\\\"substance\\\":\\\"water\\\",\\\"sea_level\\\":5000}\"}, \"id\": \"PijcnGv96oxpb9pApDoeC7MoAfZ89L3l\"}]"
+  },
+  {
+   "input": "What is the function of ATP synthase in mitochondria?",
+   "expected": {
+    "name": "cell_biology_function_lookup",
+    "arguments": {
+     "molecule": [
+      "ATP synthase"
+     ],
+     "organelle": [
+      "mitochondria"
+     ],
+     "specific_function": [
+      true
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"cell_biology_function_lookup\", \"arguments\": \"{\\\"molecule\\\":\\\"ATP synthase\\\",\\\"organelle\\\":\\\"mitochondria\\\",\\\"specific_function\\\":true}\"}, \"id\": \"O5R65zgqRctlKdpVnE556GMIvdWLlHbE\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_cell_biology_function_lookup\", \"arguments\": \"{\\\"molecule\\\":\\\"ATP synthase\\\",\\\"organelle\\\":\\\"mitochondria\\\",\\\"specific_function\\\":true}\"}, \"id\": \"MITpwkk2eQ9Bzfvl6yQYAvzekImQuKxn\"}]"
+  },
+  {
+   "input": "Calculate the molecular weight of Glucose (C6H12O6) in grams/mole.",
+   "expected": {
+    "name": "calculate_molecular_weight",
+    "arguments": {
+     "compound": [
+      "C6H12O6"
+     ],
+     "to_unit": [
+      "grams/mole",
+      "g/mol"
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"calculate_molecular_weight\", \"arguments\": \"{\\\"compound\\\":\\\"C6H12O6\\\",\\\"to_unit\\\":\\\"grams/mole\\\"}\"}, \"id\": \"4zwierwnm0u166NJJ1zFKb1kYZHP259b\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_calculate_molecular_weight\", \"arguments\": \"{\\\"compound\\\":\\\"C6H12O6\\\",\\\"to_unit\\\":\\\"grams/mole\\\"}\"}, \"id\": \"ezpxKLWxBoZLLdFDqrqfmBD187gvQ8G3\"}]"
+  },
+  {
+   "input": "Get me data on average precipitation in the Amazon rainforest for the last six months.",
+   "expected": {
+    "name": "ecology_data_precipitation_stats",
+    "arguments": {
+     "location": [
+      "Amazon rainforest"
+     ],
+     "time_frame": [
+      "six_months"
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"ecology_data_precipitation_stats\", \"arguments\": \"{\\\"location\\\":\\\"Amazon rainforest\\\",\\\"time_frame\\\":\\\"six_months\\\"}\"}, \"id\": \"MohJiTrzr1FasbTnIjTBKXc905N7RRps\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_ecology_data_precipitation_stats\", \"arguments\": \"{\\\"location\\\":\\\"Amazon rainforest\\\",\\\"time_frame\\\":\\\"six_months\\\"}\"}, \"id\": \"ha4KQL0OOrCg1E8Y8FNAt67NbYIZqdho\"}]"
+  },
+  {
+   "input": "Find a nearby restaurant that serves vegan food in Los Angeles.",
+   "expected": {
+    "name": "restaurant_find_nearby",
+    "arguments": {
+     "location": [
+      "Los Angeles, CA"
+     ],
+     "dietary_preference": [
+      [
+       "Vegan"
+      ]
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"restaurant_find_nearby\", \"arguments\": \"{\\\"location\\\":\\\"Los Angeles, CA\\\",\\\"dietary_preference\\\":[\\\"Vegan\\\"]}\"}, \"id\": \"VhvKmM8EU72kWLtXRPFLH2xKpU8YrZZN\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_restaurant_find_nearby\", \"arguments\": \"{\\\"location\\\":\\\"Los Angeles, CA\\\",\\\"dietary_preference\\\":[\\\"Vegan\\\"]}\"}, \"id\": \"1YKIu6fv3nE4pAZxg7eYTUJ2t2nPQ8aj\"}]"
+  },
+  {
+   "input": "What's the approximate distance between Boston, MA, and Washington, D.C. in mile?",
+   "expected": {
+    "name": "geo_distance_calculate",
+    "arguments": {
+     "start_location": [
+      "Boston, MA"
+     ],
+     "end_location": [
+      "Washington, D.C."
+     ],
+     "units": [
+      "miles",
+      ""
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"geo_distance_calculate\", \"arguments\": \"{\\\"start_location\\\":\\\"Boston, MA\\\",\\\"end_location\\\":\\\"Washington, D.C.\\\",\\\"units\\\":\\\"miles\\\"}\"}, \"id\": \"lu5wXPdC5kmxgCCXHDtvh9c6dZ03L5DN\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_geo_distance_calculate\", \"arguments\": \"{\\\"start_location\\\":\\\"Boston, MA\\\",\\\"end_location\\\":\\\"Washington, D.C.\\\",\\\"units\\\":\\\"miles\\\"}\"}, \"id\": \"T89S6ePpDrjabkFblJC2Op9FXHyWcqxQ\"}]"
+  },
+  {
+   "input": "Find the shortest distance between two cities, New York and Los Angeles, through the train and you can transfer.",
+   "expected": {
+    "name": "city_distance_find_shortest",
+    "arguments": {
+     "start_city": [
+      "New York"
+     ],
+     "end_city": [
+      "Los Angeles"
+     ],
+     "transportation": [
+      "train"
+     ],
+     "allow_transfer": [
+      true
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"city_distance_find_shortest\", \"arguments\": \"{\\\"start_city\\\":\\\"New York\\\",\\\"end_city\\\":\\\"Los Angeles\\\",\\\"transportation\\\":\\\"train\\\",\\\"allow_transfer\\\":true}\"}, \"id\": \"W9Qr9ySs1M1gcP50PmLpW2bUgtFlOgZ4\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_city_distance_find_shortest\", \"arguments\": \"{\\\"start_city\\\":\\\"New York\\\",\\\"end_city\\\":\\\"Los Angeles\\\",\\\"transportation\\\":\\\"train\\\",\\\"allow_transfer\\\":true}\"}, \"id\": \"8khSL0jnssjO7PNXdyubMaLP0zk3UZ0x\"}]"
+  },
+  {
+   "input": "Sort the list [5, 3, 4, 1, 2] in ascending order.",
+   "expected": {
+    "name": "array_sort",
+    "arguments": {
+     "list": [
+      [
+       5.0,
+       3.0,
+       4.0,
+       1.0,
+       2.0
+      ]
+     ],
+     "order": [
+      "ascending"
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"array_sort\", \"arguments\": \"{\\\"list\\\":[5, 3, 4, 1, 2],\\\"order\\\":\\\"ascending\\\"}\"}, \"id\": \"P8XS1aT82MI6vVoInY12082HrFGpaCbj\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_array_sort\", \"arguments\": \"{\\\"list\\\":[5, 3, 4, 1, 2],\\\"order\\\":\\\"ascending\\\"}\"}, \"id\": \"ox6xb9Ed5HG7ZNtuqHhK582XiarJHHLS\"}]"
+  },
+  {
+   "input": "Calculate the BMI (Body Mass Index) of a person who weighs 70kg and is 1.75m tall.",
+   "expected": {
+    "name": "calculate_BMI",
+    "arguments": {
+     "weight_kg": [
+      70
+     ],
+     "height_m": [
+      1.75
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"calculate_BMI\", \"arguments\": \"{\\\"weight_kg\\\":70,\\\"height_m\\\":1.75}\"}, \"id\": \"gJ3CuCrcXks1Rqbeu3EDKicYMGN6YkrK\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_calculate_BMI\", \"arguments\": \"{\\\"weight_kg\\\":70,\\\"height_m\\\":1.75}\"}, \"id\": \"9rXqdWKSFdPqZYdyrOlsLuaPExI7mNi7\"}]"
+  },
+  {
+   "input": "Find all movies starring Leonardo DiCaprio in the year 2010 from IMDB database.",
+   "expected": {
+    "name": "imdb_find_movies_by_actor",
+    "arguments": {
+     "actor_name": [
+      "Leonardo DiCaprio"
+     ],
+     "year": [
+      2010
+     ],
+     "category": [
+      "",
+      "all"
+     ]
+    }
+   },
+   "stable": "[{\"type\": \"function\", \"function\": {\"name\": \"imdb_find_movies_by_actor\", \"arguments\": \"{\\\"actor_name\\\":\\\"Leonardo DiCaprio\\\",\\\"year\\\":2010}\"}, \"id\": \"2FVRPNu3OozL0QPzm03CsWlgNxYhWXww\"}]",
+   "candidate": "[{\"type\": \"function\", \"function\": {\"name\": \"new_imdb_find_movies_by_actor\", \"arguments\": \"{\\\"actor_name\\\":\\\"Leonardo DiCaprio\\\",\\\"year\\\":2010}\"}, \"id\": \"SCs0nJrWTGsArJwRJt4gMIQiIcRm4x4g\"}]"
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "schema": 1,
+ "records": [
+  {
+   "id": "massive-intent-half-labels",
+   "title": {
+    "vi": "Mất nửa số nhãn",
+    "en": "Half of the labels gone"
+   },
+   "contract": "massive-intent",
+   "decision": "ROLLBACK"
+  },
+  {
+   "id": "tool-call-renamed-tool",
+   "title": {
+    "vi": "Đổi tên công cụ",
+    "en": "Renamed tool"
+   },
+   "contract": "tool-call",
+   "decision": "ROLLBACK"
+  },
+  {
+   "id": "qa-short-no-context",
+   "title": {
+    "vi": "Quên đưa đoạn văn",
+    "en": "Passage left out"
+   },
+   "contract": "qa-short",
+   "decision": "ROLLBACK"
+  },
+  {
+   "id": "summary-free-16-tokens",
+   "title": {
+    "vi": "Tóm tắt bị cắt cụt",
+    "en": "Summaries cut short"
+   },
+   "contract": "summary-free",
+   "decision": "ROLLBACK"
+  },
+  {
+   "id": "massive-json-good-reworded",
+   "title": {
+    "vi": "Viết lại prompt",
+    "en": "Reworded prompt"
+   },
+   "contract": "massive-json",
+   "decision": "PROMOTE"
+  },
+  {
+   "id": "massive-json-q2",
+   "title": {
+    "vi": "Nén còn 2 bit",
+    "en": "Compressed to 2 bits"
+   },
+   "contract": "massive-json",
+   "decision": "ROLLBACK"
+  },
+  {
+   "id": "massive-json-no-calendar",
+   "title": {
+    "vi": "Schema mất nhóm lịch",
+    "en": "Calendar intents dropped from the schema"
+   },
+   "contract": "massive-json",
+   "decision": "ROLLBACK"
+  },
+  {
+   "id": "massive-json-wrong-template-100",
+   "title": {
+    "vi": "Sai chat template, mới có 100 câu",
+    "en": "Wrong chat template, only 100 rows"
+   },
+   "contract": "massive-json",
+   "decision": "HOLD"
+  }
+ ]
+}

@@ -1,0 +1,214 @@
+{
+ "schema": 1,
+ "id": "massive-intent-half-labels",
+ "title": {
+  "vi": "Mất nửa số nhãn",
+  "en": "Half of the labels gone"
+ },
+ "contract": "massive-intent",
+ "change": {
+  "vi": "Prompt và schema chỉ còn 30 trong 60 ý định, bỏ ví dụ truy hồi.",
+  "en": "Prompt and schema keep only 30 of the 60 intents; retrieved examples removed."
+ },
+ "recorded_at": "2026-12-24",
+ "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "verdict": {
+  "decision": "ROLLBACK",
+  "reasons": [
+   "worse:match"
+  ],
+  "metrics": [
+   {
+    "name": "match",
+    "n": 600,
+    "stable": 0.76,
+    "candidate": 0.16666666666666666,
+    "delta": -0.5933333333333334,
+    "low": -0.6283091315730246,
+    "high": -0.5583575350936422
+   },
+   {
+    "name": "no_error",
+    "n": 600,
+    "stable": 1.0,
+    "candidate": 1.0,
+    "delta": 0.0,
+    "low": -0.0027414227115857863,
+    "high": 0.0027414227115857863
+   }
+  ],
+  "slices": [
+   {
+    "name": "calendar/match",
+    "n": 90,
+    "stable": 0.7333333333333333,
+    "candidate": 0.0,
+    "delta": -0.7333333333333333,
+    "low": -0.8100060905729541,
+    "high": -0.6566605760937124
+   },
+   {
+    "name": "play/match",
+    "n": 74,
+    "stable": 0.8108108108108109,
+    "candidate": 0.13513513513513514,
+    "delta": -0.6756756756756757,
+    "low": -0.7651854166218295,
+    "high": -0.5861659347295218
+   },
+   {
+    "name": "qa/match",
+    "n": 65,
+    "stable": 0.6923076923076923,
+    "candidate": 0.015384615384615385,
+    "delta": -0.676923076923077,
+    "low": -0.7723329256866577,
+    "high": -0.5815132281594962
+   },
+   {
+    "name": "email/match",
+    "n": 50,
+    "stable": 0.72,
+    "candidate": 0.24,
+    "delta": -0.48,
+    "low": -0.5962156311467794,
+    "high": -0.3637843688532205
+   },
+   {
+    "name": "iot/match",
+    "n": 33,
+    "stable": 0.9090909090909091,
+    "candidate": 0.0,
+    "delta": -0.9090909090909091,
+    "low": -0.9914056473731928,
+    "high": -0.8267761708086253
+   }
+  ],
+  "n": 600,
+  "contract": "massive-intent",
+  "stable_id": "12a21b1166d9",
+  "candidate_id": "d10aceb575b3"
+ },
+ "failures": [
+  {
+   "input": "công thức",
+   "expected": "cooking_recipe",
+   "stable": "\"cooking_recipe\"",
+   "candidate": "\"cooking_query\""
+  },
+  {
+   "input": "có đúng là sinh nhật của hoa là vào tháng ba ngày một không",
+   "expected": "calendar_query",
+   "stable": "\"calendar_query\"",
+   "candidate": "\"cooking_query\""
+  },
+  {
+   "input": "chuyển đổi một bảng anh sang đô la mỹ",
+   "expected": "qa_currency",
+   "stable": "\"qa_currency\"",
+   "candidate": "\"cooking_recipe\""
+  },
+  {
+   "input": "ai sẽ tham dự cuộc họp thứ sáu này",
+   "expected": "calendar_query",
+   "stable": "\"calendar_query\"",
+   "candidate": "\"alarm_remove\""
+  },
+  {
+   "input": "tôi muốn biết thời tiết ở bắc ninh",
+   "expected": "weather_query",
+   "stable": "\"weather_query\"",
+   "candidate": "\"general_greet\""
+  },
+  {
+   "input": "bạn có thể nói tôi mấy giờ ở new york",
+   "expected": "datetime_query",
+   "stable": "\"datetime_query\"",
+   "candidate": "\"takeaway_order\""
+  },
+  {
+   "input": "olly hãy đặt nhắc nhở cho buổi họp mười giờ sáng mai",
+   "expected": "calendar_set",
+   "stable": "\"calendar_set\"",
+   "candidate": "\"alarm_set\""
+  },
+  {
+   "input": "sách nói phát jai ho",
+   "expected": "play_audiobook",
+   "stable": "\"play_audiobook\"",
+   "candidate": "\"cooking_query\""
+  },
+  {
+   "input": "giảm độ sáng các bóng đèn trong phòng ngủ",
+   "expected": "iot_hue_lightdim",
+   "stable": "\"iot_hue_lightdim\"",
+   "candidate": "\"cooking_query\""
+  },
+  {
+   "input": "tòa nhà empire cao bao nhiêu",
+   "expected": "qa_factoid",
+   "stable": "\"qa_factoid\"",
+   "candidate": "\"takeaway_order\""
+  },
+  {
+   "input": "đi đến kênh radio yêu thích của tôi",
+   "expected": "play_radio",
+   "stable": "\"play_radio\"",
+   "candidate": "\"play_music\""
+  },
+  {
+   "input": "cái đó trong danh sách là gì",
+   "expected": "lists_query",
+   "stable": "\"lists_query\"",
+   "candidate": "\"lists_createoradd\""
+  },
+  {
+   "input": "vui lòng đăng dòng trạng thái trên twitter nói rằng",
+   "expected": "social_post",
+   "stable": "\"social_post\"",
+   "candidate": "\"social_query\""
+  },
+  {
+   "input": "cho tôi những tin tức công nghệ mới nhất",
+   "expected": "news_query",
+   "stable": "\"news_query\"",
+   "candidate": "\"lists_createoradd\""
+  },
+  {
+   "input": "mô tả về tai nghe thực tế ảo là gì",
+   "expected": "qa_definition",
+   "stable": "\"qa_definition\"",
+   "candidate": "\"audio_volume_other\""
+  },
+  {
+   "input": "tôi có một cuộc họp cho hôm nay trong lịch của tôi",
+   "expected": "calendar_query",
+   "stable": "\"calendar_query\"",
+   "candidate": "\"lists_createoradd\""
+  },
+  {
+   "input": "nhắc tôi một tiếng trước cuộc họp",
+   "expected": "calendar_set",
+   "stable": "\"calendar_set\"",
+   "candidate": "\"takeaway_order\""
+  },
+  {
+   "input": "jennifer lopez bao nhiêu tuổi",
+   "expected": "qa_factoid",
+   "stable": "\"qa_factoid\"",
+   "candidate": "\"general_quirky\""
+  },
+  {
+   "input": "liên hệ với dịch vụ chăm sóc khách hàng của amazon qua twitter",
+   "expected": "social_post",
+   "stable": "\"social_post\"",
+   "candidate": "\"email_addcontact\""
+  },
+  {
+   "input": "olly tắt đèn",
+   "expected": "iot_hue_lightoff",
+   "stable": "\"iot_hue_lightoff\"",
+   "candidate": "\"alarm_remove\""
+  }
+ ]
+}

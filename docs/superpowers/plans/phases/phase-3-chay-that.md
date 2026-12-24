@@ -69,5 +69,5 @@ Xong phase thì tự merge vào main.
 **Files:** Create `scripts/export_replay.py`, `web/public/data/{index,<id>}.json`; Test `tests/test_replay.py`
 **Produces:** `ReplayRecord` JSON: `{schema: 1, id, title: {vi, en}, contract, change: {vi, en}, recorded_at, hardware, verdict, failures: [{input, expected, stable, candidate}] (tối đa 20)}`.
 
-- [ ] Ghi 8 ca: mỗi nhóm một bản lỗi; MASSIVE thêm một bản tốt, một bản Q2, `bad-calendar`, một bản cho kết luận `HOLD`. Các bản MASSIVE chạy trên `offline` (600 câu). Bản thử cho `HOLD` là sai chat template (`[INST]` như Phase 0): ở n = 100 nó ra `HOLD`, ở 600 câu có thể thành `ROLLBACK`. Kết quả thật không ra `HOLD` thì thay bằng ca khác, không dàn dựng.
-- [ ] Test: mọi file khớp schema, tổng dưới 2 MB, không chứa đường dẫn máy hay tên người dùng Windows.
+- [x] Ghi 8 ca: mỗi nhóm một bản lỗi; MASSIVE thêm một bản tốt, một bản Q2, `bad-calendar`, một bản cho kết luận `HOLD`. Các bản MASSIVE chạy trên `offline` (600 câu). Bản thử cho `HOLD` là sai chat template (`[INST]` như Phase 0): ở n = 100 nó ra `HOLD`, ở 600 câu có thể thành `ROLLBACK`. Kết quả thật không ra `HOLD` thì thay bằng ca khác, không dàn dựng.
+- [x] Test: mọi file khớp schema, tổng dưới 2 MB, không chứa đường dẫn máy hay tên người dùng Windows.

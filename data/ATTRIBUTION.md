@@ -3,6 +3,11 @@
 The MIT licence of this repository covers the code. Each data file in `data/splits/` (and
 `kaggle/data/`) stays under the licence of its source, listed here.
 
+The replay records of the web demo (`web/public/data/`) quote rows of MASSIVE (`massive-*`, CC BY 4.0), XQuAD (`qa-short-*`: questions, answers
+and model outputs derived from the passages, CC BY-SA 4.0, shared under the same licence) and BFCL
+(`tool-call-*`, Apache 2.0), with the sources and changes listed below, next to the outputs of Qwen models.
+`summary-free-*` holds numbers only: no WikiLingua text.
+
 ## MASSIVE 1.1 (vi-VN)
 
 - Files: `examples`, `smoke`, `offline`, `probe1`-`3`, `truth`, `kaggle/data/*.jsonl`
