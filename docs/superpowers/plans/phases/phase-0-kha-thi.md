@@ -57,10 +57,10 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `kaggle/src/data.py`, `kaggle/data/{smoke,examples}.jsonl` (nhúng vào notebook)
 
-- [ ] Tải `amazon-massive-dataset-1.1.tar.gz` (40 MB), lấy `vi-VN.jsonl`.
-- [ ] Bỏ trùng và chia theo bảng trong `00-shared.md`. Phần `smoke` lấy 100 câu dev theo tỉ lệ 18 nhóm.
-- [ ] Đổi `[time : bảy giờ sáng]` thành `{"time": ["bảy giờ sáng"]}`; slot lặp thì giữ thành danh sách.
-- [ ] Assert: đúng 100 dòng, `id` không trùng, không câu nào nằm trong `examples`, và hàm chuyển đổi biến `đặt báo thức lúc [time : chín giờ sáng]` thành `{"time":["chín giờ sáng"]}` (câu này không nằm trong dev, chỉ dùng để thử hàm).
+- [x] Tải `amazon-massive-dataset-1.1.tar.gz` (40 MB), lấy `vi-VN.jsonl`.
+- [x] Bỏ trùng và chia theo bảng trong `00-shared.md`. Phần `smoke` lấy 100 câu dev theo tỉ lệ 18 nhóm.
+- [x] Đổi `[time : bảy giờ sáng]` thành `{"time": ["bảy giờ sáng"]}`; slot lặp thì giữ thành danh sách.
+- [x] Assert: đúng 100 dòng, `id` không trùng, không câu nào nằm trong `examples`, và hàm chuyển đổi biến `đặt báo thức lúc [time : chín giờ sáng]` thành `{"time":["chín giờ sáng"]}` (câu này không nằm trong dev, chỉ dùng để thử hàm).
 
 ### Task 0.3: Tìm đường ra JSON 🤖
 
