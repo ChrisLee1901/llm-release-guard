@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs"
 POLL = 60
 MAX_SESSIONS = 4
+# shortcut: fixed minimum; Kaggle cuts a session that runs out, raise it when a phase needs longer sessions
+MIN_QUOTA = 2.0  # GPU hours
 ACTIVE = ("QUEUED", "RUNNING", "NEW_SCRIPT", "CANCEL_REQUESTED")
 
 
@@ -52,6 +54,15 @@ def fetch(kernel, folder):
         shutil.copytree(tmp, folder)
     path = folder / "progress.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def check_quota():
+    out = must("quota", "-v")
+    found = re.search(r"^GPU,[^,]*,([\d.]+)h,[^,]*,(\S+)", out, re.M)
+    if not found:
+        raise SystemExit(f"cannot read the GPU quota, nothing pushed: {out}")
+    if float(found[1]) < MIN_QUOTA:
+        raise SystemExit(f"GPU quota too low: {found[1]} h left, need {MIN_QUOTA} h. Run this again after {found[2]}")
 
 
 def push(name, slot, owner, previous):
@@ -100,6 +111,7 @@ def run(name):
                     raise SystemExit(f"{p['streak']} sessions in a row, {p['left']} jobs left; stopping")
                 print(f"session {p['session']}: CÒN {p['left']} VIỆC", flush=True)
             current = "b" if latest == "a" else "a"
+            check_quota()
             kernels[current] = push(name, current, owner, latest)
         while (state := status(kernels[current])) in ACTIVE:
             time.sleep(POLL)

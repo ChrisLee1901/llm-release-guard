@@ -1,6 +1,9 @@
 import hashlib
 import json
+import io
 import sys
+import threading
+import time
 import zipfile
 from pathlib import Path
 
@@ -68,24 +71,112 @@ def test_server_env_keeps_the_kaggle_library_path(tmp_path, monkeypatch):
     assert path.endswith(":/usr/local/nvidia/lib64") and env["CUDA_VISIBLE_DEVICES"] == "1"
 
 
+def ask(content):
+    return [{"role": "user", "content": content}]
+
+
 def test_server_errors(tmp_path):
-    server = phase0.Server(FAKE, "m.gguf", 0, tmp_path / "s.log").wait()
+    config = phase0.config("m.gguf")
+    server = phase0.Server(FAKE, "m.gguf", 0, tmp_path / "s.log", config["server"]).wait()
     try:
-        row = phase0.chat(server, [{"role": "user", "content": "chào"}])
+        row = phase0.chat(server, ask("chào"), config["request"])
         assert row == {"output": "CHÀO", "finish_reason": "stop", "latency_ms": 3.5, "completion_tokens": 3,
                        "cached_tokens": 7}
-        with pytest.raises(ValueError, match="HTTP 400.*no schema"):
-            phase0.chat(server, [{"role": "user", "content": "bad"}])
+        with pytest.raises(phase0.Rejected, match="HTTP 400.*no schema"):
+            phase0.chat(server, ask("bad"), config["request"])
         with pytest.raises(phase0.ServerDied):
-            phase0.chat(server, [{"role": "user", "content": "die"}])
+            phase0.chat(server, ask("die"), config["request"])
     finally:
         server.stop()
 
 
-def test_job_id_depends_on_config_only():
-    a = phase0.job_id({"a": 1, "b": 2}, "smoke", "f" * 64)
-    assert a == phase0.job_id({"b": 2, "a": 1}, "smoke", "f" * 64) and a.endswith("-smoke-ffffffffffff-b13701")
-    assert a != phase0.job_id({"a": 1, "b": 3}, "smoke", "f" * 64)
+def test_job_id_changes_with_anything_that_is_sent():
+    name = "Qwen3.5-0.8B-Q8_0.gguf"
+    prompts = {"1": ask("chào")}
+    a = phase0.job_id(phase0.config(name), "smoke", prompts)
+    assert a == phase0.job_id(phase0.config(name), "smoke", {"1": ask("chào")})
+    assert a.endswith("-smoke-0ad885ffd4bb-b13701")
+    others = [
+        (phase0.config(name, max_tokens=16), prompts),
+        (phase0.config(name, ctx=2048), prompts),
+        (phase0.config(name, server=["--jinja"]), prompts),
+        (phase0.config(name, temperature=1), prompts),
+        (phase0.config(name, response_format={"type": "json_object"}), prompts),
+        (phase0.config(name), {"1": ask("xin chào")}),
+        (phase0.config(name), {"2": ask("chào")}),
+    ]
+    assert len({a, *(phase0.job_id(c, "smoke", p) for c, p in others)}) == 8
+
+
+def test_two_workers_download_a_model_once(tmp_path, monkeypatch):
+    opened = []
+
+    def slow(url, timeout):
+        opened.append(url)
+        time.sleep(0.2)
+        return io.BytesIO(b"model")
+
+    monkeypatch.setattr(phase0.urllib.request, "urlopen", slow)
+    monkeypatch.setitem(phase0.MODELS, "m.gguf", ("r", "c", hashlib.sha256(b"model").hexdigest()))
+    got = []
+    threads = [threading.Thread(target=lambda: got.append(phase0.get_model("m.gguf", tmp_path))) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(got) == 2 and len(opened) == 1 and got[0].read_bytes() == b"model"
+
+
+def play(tmp_path, contents, expected=()):
+    """One job on the fake server; returns the session, the rows and the number of server starts."""
+    rows = [{"id": str(i), "input": c} for i, c in enumerate(contents)]
+    config = phase0.config("m.gguf")
+    s = session.Session(tmp_path, None, elapsed0=0)
+    starts = []
+
+    def work(server):
+        starts.append(server)
+        s.run_job("job", rows, lambda r: phase0.chat(server, ask(r["input"]), config["request"]), expected)
+
+    s.run(lambda: phase0.on_both_gpus([lambda gpu: phase0.run_model(s, FAKE, "m.gguf", gpu, "m", config, work)]), 0.05)
+    return s, s.rows("job"), len(starts)
+
+
+def test_hung_server_is_restarted_after_three_timeouts(tmp_path, monkeypatch):
+    monkeypatch.setattr(phase0, "CALL_TIMEOUT", 1)
+    s, rows, starts = play(tmp_path, ["a", "hang", "b", "c", "d", "e"])
+    # the fake server answers one call at a time, so b and c time out behind "hang"
+    assert starts == 2 and s.error is None
+    assert [r["id"] for r in rows if r.get("error")] == ["1", "2"]
+    assert [r["output"] for r in rows if not r.get("error")] == ["A", "C", "D", "E"]
+
+
+def test_second_death_stops_the_job_only(tmp_path):
+    s, rows, starts = play(tmp_path, ["a", "die", "b"])
+    assert starts == 2 and "ServerDied" in s.error and [r["output"] for r in rows] == ["A"]
+
+
+def test_expected_failures_are_results_and_finish_the_job(tmp_path):
+    s, rows, starts = play(tmp_path, ["bad", "a", "die", "b"], (phase0.Rejected, phase0.ServerDied))
+    assert starts == 1 and s.error is None and s.is_done("job")
+    assert "HTTP 400" in rows[0]["failed"] and rows[1]["output"] == "A"
+    assert "ServerDied" in rows[2]["failed"] and "ServerDied" in rows[3]["failed"]
+
+
+def test_unexpected_http_400_is_an_error_and_keeps_the_job_open(tmp_path):
+    s, rows, _ = play(tmp_path, ["bad", "a"])
+    assert "HTTP 400" in rows[0]["error"] and not s.is_done("job")
+
+
+def test_dead_server_does_not_drop_the_queue():
+    seen = []
+
+    def dies(gpu):
+        raise phase0.ServerDied("gone")
+
+    with pytest.raises(phase0.ServerDied):
+        phase0.on_both_gpus([dies, dies, *[seen.append] * 4])
+    assert len(seen) == 4
 
 
 def test_on_both_gpus_uses_both_and_prefers_the_real_error():

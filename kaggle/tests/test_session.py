@@ -124,6 +124,14 @@ def test_done_job_makes_no_call_and_bad_hash_runs_again(tmp_path):
     assert p["finished"] and p["progressed"] and "job" in p["warnings"][0]
 
 
+def test_done_with_other_ids_runs_again(tmp_path):
+    s = Session(tmp_path, None, clock=Clock(), elapsed0=0)
+    assert s.run_job("job", ROWS[:3], FakeServer())
+    server = FakeServer()
+    assert s.run_job("job", ROWS[:4], server)
+    assert len(server.calls) == 4 and len(ids(tmp_path)) == 4 and "job" in s.warnings[0]
+
+
 def test_half_written_last_line_is_dropped_and_called_again(tmp_path):
     play(tmp_path / "a", None, FakeServer(), elapsed0=session.STOP - 5)
     path = tmp_path / "a" / "out" / "job.jsonl"

@@ -33,6 +33,9 @@ MODELS = {
     "Qwen3.5-2B-UD-Q2_K_XL.gguf": (*Q35_2, "dbcf28421dece9c86884f9da5a2291c8214be7920623f1fcb663ed8f58b38ccb"),
     "Qwen3-1.7B-Q4_K_M.gguf": (*Q3_17, "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"),
 }
+SERVER_ARGS = ["--fit", "off", "-ngl", "99", "--parallel", "1", "--cache-ram", "256"]
+CALL_TIMEOUT = 120
+MAX_TIMEOUTS = 3  # in a row: the server is hung
 SAMPLING = {"temperature": 0, "presence_penalty": 0, "seed": 0}
 DATA = Path(__file__).resolve().parents[1] / "data"  # same layout here and on Kaggle
 
@@ -70,9 +73,13 @@ def install(temp):
     return [str(next((temp / "llama").rglob("llama-server")))]
 
 
+DOWNLOAD_LOCK = threading.Lock()  # both GPU workers may want the same file
+
+
 def get_model(name, temp):
     repo, commit, sha256 = MODELS[name]
-    return download(f"https://huggingface.co/{repo}/resolve/{commit}/{name}", temp / "models" / name, sha256)
+    with DOWNLOAD_LOCK:
+        return download(f"https://huggingface.co/{repo}/resolve/{commit}/{name}", temp / "models" / name, sha256)
 
 
 def server_env(command, gpu=None):
@@ -97,15 +104,25 @@ def check_gpus(command):
 
 # --- server
 class ServerDied(RuntimeError):
-    pass
+    """The server exited, or hung and was stopped."""
+
+
+class Rejected(ValueError):
+    """HTTP 400: the server does not accept this request."""
+
+
+def config(model, *, ctx=4096, server=(), max_tokens=256, **request):
+    """Everything that decides the output, apart from the prompts. job_id hashes it."""
+    request = {"max_tokens": max_tokens, **SAMPLING, "chat_template_kwargs": {"enable_thinking": False}, **request}
+    return {"model": model, "server": [*SERVER_ARGS, "-c", str(ctx), *server], "request": request}
 
 
 class Server:
-    def __init__(self, command, model, gpu, log, ctx=4096, extra=()):
+    def __init__(self, command, model, gpu, log, args):
         self.url = f"http://127.0.0.1:{8081 + gpu}"
         self.log = log.open("ab")
-        args = ["-m", str(model), "--fit", "off", "-ngl", "99", "--parallel", "1", "--cache-ram", "256"]
-        args += ["--host", "127.0.0.1", "--port", str(8081 + gpu), "-c", str(ctx), *extra]
+        self.timeouts = 0
+        args = ["-m", str(model), "--host", "127.0.0.1", "--port", str(8081 + gpu), *args]
         self.process = subprocess.Popen([*command, *args], env=server_env(command, gpu), stdout=self.log, stderr=self.log)
 
     def wait(self, timeout=300):
@@ -120,20 +137,34 @@ class Server:
                 time.sleep(0.3)
                 continue
             body = {"messages": [{"role": "user", "content": "một hai ba " * 300}], "max_tokens": 16}
-            self.post("/v1/chat/completions", body, timeout=600)
+            try:
+                self.post("/v1/chat/completions", body, timeout=600)
+            except OSError as e:
+                self.stop()
+                raise ServerDied(f"{self.url} hung in the warm-up: {e}") from None
             return self
         self.stop()
         raise ServerDied(f"{self.url} did not come up, see {self.log.name}")
 
-    def post(self, path, body, timeout=120):
+    def post(self, path, body, timeout=None):
         data = json.dumps(body).encode()
         request = urllib.request.Request(self.url + path, data, {"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as r:
-                return json.load(r)
+            with urllib.request.urlopen(request, timeout=timeout or CALL_TIMEOUT) as r:
+                reply = json.load(r)
+            self.timeouts = 0
+            return reply
         except urllib.error.HTTPError as e:
-            raise ValueError(f"HTTP {e.code}: {e.read(2000).decode(errors='replace')}") from None
+            self.timeouts = 0
+            error = Rejected if e.code == 400 else ValueError
+            raise error(f"HTTP {e.code}: {e.read(2000).decode(errors='replace')}") from None
         except (OSError, http.client.HTTPException) as e:
+            if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+                self.timeouts += 1
+                if self.timeouts < MAX_TIMEOUTS:
+                    raise
+                self.stop()
+                raise ServerDied(f"{self.url} hung: {MAX_TIMEOUTS} timeouts in a row, see {self.log.name}") from None
             try:
                 code = self.process.wait(2)  # after a crash the connection drops before the exit code is there
             except subprocess.TimeoutExpired:
@@ -150,11 +181,9 @@ class Server:
         self.log.close()
 
 
-def chat(server, messages, max_tokens=256, **extra):
-    """One chat call -> the fields of a result row."""
-    body = {"messages": messages, "max_tokens": max_tokens, **SAMPLING,
-            "chat_template_kwargs": {"enable_thinking": False}, **extra}
-    reply = server.post("/v1/chat/completions", body)
+def chat(server, messages, request):
+    """One chat call with config()["request"] -> the fields of a result row."""
+    reply = server.post("/v1/chat/completions", {"messages": messages, **request})
     choice, timings = reply["choices"][0], reply.get("timings") or {}
     latency = timings["prompt_ms"] + timings["predicted_ms"] if timings else None
     return {
@@ -167,10 +196,11 @@ def chat(server, messages, max_tokens=256, **extra):
 
 
 # --- jobs
-def job_id(variant, part, model_sha256):
-    """release_id = 12 hex digits of the canonical JSON of the variant's config."""
-    release = hashlib.sha256(json.dumps(variant, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
-    return f"{release}-{part}-{model_sha256[:12]}-{LLAMA}"
+def job_id(config, part, prompts):
+    """prompts: row id -> what is sent for it (messages, or a raw prompt), so new wording is a new job."""
+    content = json.dumps([config, prompts], sort_keys=True, ensure_ascii=False)
+    release = hashlib.sha256(content.encode()).hexdigest()[:12]
+    return f"{release}-{part}-{MODELS[config['model']][2][:12]}-{LLAMA}"
 
 
 def load(part, folder=DATA):
@@ -178,8 +208,8 @@ def load(part, folder=DATA):
 
 
 def on_both_gpus(jobs):
-    """Each GPU takes the next job(gpu) from one queue; the first error stops both."""
-    queue, errors, lock = list(jobs), [], threading.Lock()
+    """Each GPU takes the next job(gpu) from one queue. An error stops both, but a dead server only ends its own job."""
+    queue, errors, died, lock = list(jobs), [], [], threading.Lock()
 
     def worker(gpu):
         while True:
@@ -189,6 +219,8 @@ def on_both_gpus(jobs):
                 job = queue.pop(0)
             try:
                 job(gpu)
+            except ServerDied as e:
+                died.append(e)
             except BaseException as e:
                 errors.append(e)
 
@@ -199,14 +231,28 @@ def on_both_gpus(jobs):
         t.join()
     if errors:
         raise next((e for e in errors if not isinstance(e, Stop)), errors[0])
+    if died:
+        raise died[0]
 
 
-def run_model(session, command, model, gpu, name, work):
-    """Start a server for the model, run work(server), stop it."""
+def run_model(session, command, model, gpu, name, config, work):
+    """Start a server, run work(server), stop it. work must be resumable: if the server dies, both run once more.
+
+    To record a server that never starts as a result, catch ServerDied around this call and pass it on to
+    session.run_job(..., expected=(ServerDied,)).
+    """
+    try:
+        return _run_model(session, command, model, gpu, name, config, work)
+    except ServerDied as e:
+        print(f"{name}: {e}; starting it again", flush=True)
+        return _run_model(session, command, model, gpu, name, config, work)
+
+
+def _run_model(session, command, model, gpu, name, config, work):
     # shortcut: fixed 900 s guess for start and warm-up (measured up to 262 s), use real timings if sessions get tight
     if not session.can_start(900):
         raise Stop
-    server = Server(command, model, gpu, session.logs / f"{name}.log")
+    server = Server(command, model, gpu, session.logs / f"{name}.log", config["server"])
     session.add_server(server)
     try:
         server.wait()
@@ -218,17 +264,19 @@ def run_model(session, command, model, gpu, name, work):
 def pipeline(session, command, temp, get_model=get_model):
     """Smoke run: 5 sentences for each model. Tasks 0.3-0.5 replace this body."""
     rows = load("smoke")[:5]
+    prompts = {r["id"]: [{"role": "user", "content": r["input"]}] for r in rows}
 
     def plan(name):
-        job = job_id({"model": name, "prompt": "smoke"}, "smoke5", MODELS[name][2])
+        conf = config(name, max_tokens=32)
+        job = job_id(conf, "smoke5", prompts)
         session.plan(job, rows)
 
         def ask(server):
-            session.run_job(job, rows, lambda row: chat(server, [{"role": "user", "content": row["input"]}], 32))
+            session.run_job(job, rows, lambda row: chat(server, prompts[row["id"]], conf["request"]))
 
         def run(gpu):
             if not session.is_done(job):
-                run_model(session, command, get_model(name, temp), gpu, name, ask)
+                run_model(session, command, get_model(name, temp), gpu, name, conf, ask)
 
         return run
 

@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 if "--list-devices" in sys.argv:
@@ -28,6 +29,8 @@ class Handler(BaseHTTPRequestHandler):
         content = body["messages"][-1]["content"]
         if content == "bad":
             return self.reply(400, {"error": "no schema"})
+        if content == "hang":
+            time.sleep(60)
         if content == "die":
             os._exit(3)
         self.reply(200, {

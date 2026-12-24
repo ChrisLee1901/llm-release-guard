@@ -113,10 +113,12 @@ class Session:
             mark = json.loads(done.read_text(encoding="utf-8"))
             raw = path.read_bytes()
             if mark["sha256"] == hashlib.sha256(raw).hexdigest() and mark["rows"] == raw.count(b"\n"):
-                return True
+                planned = self.jobs.get(job_id)
+                if planned is None or [r["id"] for r in parse(raw)] == planned:
+                    return True
         except (OSError, ValueError, KeyError, TypeError):
             pass
-        self.warnings.append(f"{job_id}: .done does not match its file, running it again")
+        self.warnings.append(f"{job_id}: .done does not match its file or the planned rows, running it again")
         path.unlink(missing_ok=True)
         done.unlink()
         return False
@@ -128,7 +130,7 @@ class Session:
                 raise Stop
             rows = {r["id"]: r for r in self.rows(job_id)}
             ids = self.jobs[job_id]
-            if set(rows) != set(ids) or any(r.get("error") and r.get("attempt", 1) == 1 for r in rows.values()):
+            if any(i not in rows or (rows[i].get("error") and rows[i].get("attempt", 1) == 1) for i in ids):
                 return
             path = self._path(job_id, ".jsonl")
             self._write(path, [rows[i] for i in ids])  # retried rows go back to their place
@@ -139,8 +141,11 @@ class Session:
         """Count the job as left to do, even if this session never reaches it."""
         self.jobs[job_id] = [r["id"] for r in rows]
 
-    def run_job(self, job_id, rows, call) -> bool:
-        """call(row) -> dict for each row that has no result yet. True when the job is done."""
+    def run_job(self, job_id, rows, call, expected=()) -> bool:
+        """call(row) -> dict for each row that has no result yet. True when the job is done.
+
+        Exceptions listed in `expected` are results: stored as "failed", never retried.
+        """
         self.plan(job_id, rows)
         if self.is_done(job_id):
             return True
@@ -152,6 +157,8 @@ class Session:
                 raise Stop
             try:
                 result = call(row)
+            except expected as e:
+                result = {"failed": f"{type(e).__name__}: {e}"}
             except (OSError, ValueError, KeyError) as e:  # network, timeout, malformed reply
                 result = {"error": f"{type(e).__name__}: {e}"}
             if row["id"] in self.retry.get(job_id, ()):

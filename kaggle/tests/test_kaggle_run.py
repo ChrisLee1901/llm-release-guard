@@ -22,15 +22,19 @@ class FakeKaggle:
 
     def __init__(self, plan=()):
         self.plan, self.pushes = list(plan), []
+        self.quota_left = "28.98h"
         self.kernels = {}  # slug -> [end, polls left]
 
     def __call__(self, cmd, **kw):
         assert cmd[:2] == ["uvx", "kaggle"]
-        code, out = getattr(self, "_".join(cmd[2:4]))(*cmd[4:])
+        code, out = getattr(self, "_".join(cmd[2:4]).replace("-", "_"))(*cmd[4:])
         return CompletedProcess(cmd, code, out, "")
 
     def config_view(self):
         return 0, "- username: me\n- auth_method: OAUTH\n"
+
+    def quota__v(self):
+        return 0, f"resource,used,remaining,total,refreshAt\nGPU,1h,{self.quota_left},30.00h,2026-12-26T00:00:00\nTPU,0h,20.00h,20.00h,x\n"
 
     def kernels_push(self, flag, folder, *rest):
         assert flag == "-p" and list(rest) == ["--accelerator", "NvidiaTeslaT4"]
@@ -116,6 +120,15 @@ def test_new_build_runs_even_after_a_finished_one(start):
     fake.kernels = {"me/lrg-phase0-a": [session(4, build="old"), -1], "me/lrg-phase0-b": [session(5, build="old"), -1]}
     start(fake)
     assert fake.pushes == [("me/lrg-phase0-a", ["me/lrg-phase0-b"])]
+
+
+@pytest.mark.parametrize(("left", "message"), [("1.99h", "1.99 h.*2026-12-26"), ("?", "quota")])
+def test_low_or_unreadable_quota_never_pushes(start, left, message):
+    fake = FakeKaggle([session(1)])
+    fake.quota_left = left
+    with pytest.raises(SystemExit, match=message):
+        start(fake)
+    assert fake.pushes == []
 
 
 def test_unreadable_status_never_pushes(start, monkeypatch):
