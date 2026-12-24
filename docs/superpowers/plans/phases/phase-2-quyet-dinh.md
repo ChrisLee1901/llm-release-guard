@@ -66,9 +66,9 @@ Thứ tự luật, gặp luật nào trước thì dừng:
 
 **Files:** Create `scripts/simulate_gate.py`; Test `tests/core/test_gate_simulation.py`
 
-- [ ] Seed cố định, 800 lần mỗi ca, `n=600`, 10% câu đổi kết quả, một chỉ số chính, không lát cắt, chỉ số lỗi không đổi. Assert: không đổi → `ROLLBACK` ≤ 7%; `PROMOTE` ≥ 85%; tụt 10 điểm → `ROLLBACK` ≥ 99%; tụt đúng 5 điểm → `PROMOTE` ≤ 7%.
-- [ ] Assert thêm với hai chỉ số chính (đúng cấu hình `massive-json`), `n=600`, không đổi, 2% và 20% câu đổi kết quả: `ROLLBACK` ≤ 7% ở cả hai.
-- [ ] Script (ghi đè `min_samples` theo từng `n`) in bảng theo `n` ∈ {100, 300, 600, 900} và mức tụt ∈ {0, 1, 2, 3, 5, 10, 20}, cho một và hai chỉ số chính, ở 10% câu đổi; thêm bảng `n=600` ở 2%, 5% và 20% câu đổi (bỏ ô có mức tụt lớn hơn tỉ lệ đổi). Ghi `docs/gate-power.md`, nêu rõ ngay đầu: bản tụt thật 1-2 điểm bị gỡ khá thường xuyên, vì phép kiểm "tệ hơn" so với 0 (ADR 0002). Không sửa luật để số này đẹp hơn. Phải xong trong khoảng một phút.
+- [x] Seed cố định, 800 lần mỗi ca, `n=600`, 10% câu đổi kết quả, một chỉ số chính, không lát cắt, chỉ số lỗi không đổi. Assert: không đổi → `ROLLBACK` ≤ 7%; `PROMOTE` ≥ 85%; tụt 10 điểm → `ROLLBACK` ≥ 99%; tụt đúng 5 điểm → `PROMOTE` ≤ 7%.
+- [x] Assert thêm với hai chỉ số chính (đúng cấu hình `massive-json`), `n=600`, không đổi, 2% và 20% câu đổi kết quả: `ROLLBACK` ≤ 7% ở cả hai.
+- [x] Script (ghi đè `min_samples` theo từng `n`) in bảng theo `n` ∈ {100, 300, 600, 900} và mức tụt ∈ {0, 1, 2, 3, 5, 10, 20}, cho một và hai chỉ số chính, ở 10% câu đổi; thêm bảng `n=600` ở 2%, 5% và 20% câu đổi (bỏ ô có mức tụt lớn hơn tỉ lệ đổi). Ghi `docs/gate-power.md`, nêu rõ ngay đầu: bản tụt thật 1-2 điểm bị gỡ khá thường xuyên, vì phép kiểm "tệ hơn" so với 0 (ADR 0002). Không sửa luật để số này đẹp hơn. Phải xong trong khoảng một phút.
 
 ### Task 2.4: `decide`, `lrg gate` và `lrg selftest` 🤖
 
