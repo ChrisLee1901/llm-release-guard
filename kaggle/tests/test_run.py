@@ -32,10 +32,10 @@ def fake_fetch(model, models):
 def play(tmp_path, monkeypatch):
     monkeypatch.setattr("lrg.run.server.verified", lambda model, path: path)
 
-    def go(specs, work="w", previous=None, **kw):
+    def go(specs, work="w", previous=None, fetch=fake_fetch, **kw):
         env = {"build": "b1"}
         phase0.main(FAKE, env, tmp_path, tmp_path / work, previous, elapsed0=0,
-                    pipeline=lambda *a: run.pipeline(*a, specs=specs, fetch=fake_fetch), **kw)
+                    pipeline=lambda *a: run.pipeline(*a, specs=specs, fetch=fetch), **kw)
         return tmp_path / work, json.loads((tmp_path / work / "progress.json").read_text("utf-8"))
 
     return go
@@ -123,3 +123,27 @@ def test_dead_server_leaves_the_job_open_and_the_rest_runs(play, monkeypatch):
     monkeypatch.setattr(run, "Server", server)
     _, progress = play(QA)
     assert progress["left"] == 1 and progress["done"] == 2 and progress["error"] is None
+
+
+def test_a_transient_smoke_error_is_left_for_the_next_session(play, monkeypatch):
+    real, seen = run.chat, []
+
+    def chat(url, body, *timeout):
+        seen.append(body)
+        return {"output": "", "error": "timeout"} if len(seen) == 5 else real(url, body, *timeout)
+
+    monkeypatch.setattr(run, "chat", chat)
+    # not a difference from Phase 0: kaggle_run.py stops on an error but goes on after an open job
+    _, progress = play([{"release": "releases/massive-json/stable.toml", "split": "smoke"}, *QA])
+    assert progress["error"] is None and not progress["finished"] and progress["progressed"] and progress["done"] == 0
+
+
+def test_a_failed_download_leaves_only_its_job_open(play):
+    def fetch(model, models):
+        if model["file"] == "Qwen3.5-0.8B-UD-Q2_K_XL.gguf":
+            raise OSError("503")
+        return fake_fetch(model, models)
+
+    q2 = {"release": "releases/massive-json/bad-q2.toml", "split": "smoke"}
+    _, progress = play([q2, *QA], fetch=fetch)
+    assert progress["error"] is None and progress["left"] == 1 and progress["done"] == 3

@@ -71,3 +71,9 @@ Có một khác biệt đã biết: runner gửi câu đầu một lần để l
 ## Nhật ký
 
 Chưa có thay đổi nào sau khi có kết quả.
+
+- **2026-12-25, trước khi có bất kỳ kết quả nào** (review trước lượt chạy). Không đổi ngưỡng, model hay bản lỗi mẫu.
+  - `bfcl` chọn lại 100 câu: bộ lọc bỏ sót đáp án có object nằm trong danh sách (`simple_96`), câu mà evaluator không bao giờ chấm đúng được. Bỏ câu này làm mẫu ngẫu nhiên cùng seed đổi theo.
+  - Câu `smoke` bị lỗi hạ tầng (timeout, server chết) không còn bị tính là "khác Phase 0": notebook dừng phiên và phiên sau chạy tiếp. Output khác thật thì vẫn dừng như trên.
+  - Tải model hỏng chỉ để ngỏ việc đó, không dừng các việc khác.
+  - Đã đọc mã nguồn llama.cpp `b13701`: `enum` ở gốc được hỗ trợ khi ép schema, và lời gọi công cụ của Qwen3.5 (dạng XML) được đọc đúng kiểu dữ liệu. Vẫn chưa chạy thật.

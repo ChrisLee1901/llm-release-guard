@@ -1,6 +1,7 @@
 """Run kaggle/jobs.json on both GPUs, resumable through Session. Kaggle glue only: the calls are in src/lrg/run."""
 
 import hashlib
+import http.client
 import json
 import socket
 import threading
@@ -55,7 +56,7 @@ def build_splits(specs, root, tries=3):
     for attempt in range(tries):
         try:
             return build_data.main()
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:  # the second: a download cut short
             if attempt == tries - 1:
                 raise
             print(f"build_data: {e!r}, trying again", flush=True)
@@ -111,8 +112,8 @@ def pipeline(session, command, temp, *, root=ROOT, specs=None, fetch=fetch_model
         for _ in range(2):
             try:
                 return serve(job, gpu)
-            except ServerDied as e:
-                print(f"{job.id}: {e}", flush=True)
+            except (ServerDied, OSError) as e:  # OSError: the model download failed
+                print(f"{job.id}: {e!r}", flush=True)
         print(f"{job.id}: left open for the next session", flush=True)
 
     def both(todo):
@@ -121,6 +122,8 @@ def pipeline(session, command, temp, *, root=ROOT, specs=None, fetch=fetch_model
     checks = [j for j in jobs if (j.spec["release"], part(j.spec)) == ("releases/massive-json/stable.toml", "smoke")]
     both(checks)
     for job in checks:
+        if not session.is_done(job.id):  # a timeout or a dead server is not a difference: try again next session
+            raise Stop
         if wrong := phase0_differences(session.rows(job.id), root):
             raise RuntimeError(f"DỪNG: {len(wrong)}/100 output khác Phase 0, id: {', '.join(sorted(wrong)[:10])}")
         print("100/100 output giống Phase 0", flush=True)

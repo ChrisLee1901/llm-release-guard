@@ -130,8 +130,9 @@ def bfcl_rows(questions, answers):
         if name != function["name"]:
             dropped["name_mismatch"] += 1
             continue
-        # the evaluator compares whole values; BFCL's {key: [accepted]} objects would never match
-        if any(isinstance(v, dict) for accepted in arguments.values() for v in accepted):
+        # the evaluator compares whole values; BFCL's {key: [accepted]} objects would never match, in a list either
+        values = [v for accepted in arguments.values() for v in accepted]
+        if any(isinstance(x, dict) for v in values for x in (v if isinstance(v, list) else [v])):
             dropped["nested_answer"] += 1
             continue
         safe = name.replace(".", "_")

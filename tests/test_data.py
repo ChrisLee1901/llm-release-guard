@@ -68,8 +68,9 @@ def test_bfcl():
     pairs[0] = bfcl(0, truth={"x": [{"k": ["v"]}]})  # nested object answers cannot be scored
     pairs[1] = bfcl(1, description="y" * 5000)
     pairs[2][1]["ground_truth"] = [{"hypot": {}}]  # upstream answer under another name
+    pairs[3] = bfcl(3, truth={"x": [[{"k": ["v"]}]]})  # the same inside a list
     rows, dropped = build.bfcl_rows([q for q, _ in pairs], [a for _, a in reversed(pairs)])
-    assert len(rows) == 100 and dropped == {"nested_answer": 1, "name_mismatch": 1, "too_long": 1}
+    assert len(rows) == 100 and dropped == {"nested_answer": 2, "name_mismatch": 1, "too_long": 1}
     row = rows[0]
     function = row["tools"][0]["function"]
     assert function["name"] == row["expected"]["name"] == "math_hypot"

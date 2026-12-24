@@ -40,7 +40,7 @@ and would drop this section). Sources and licences: `data/ATTRIBUTION.md`.
 |---|---|---|---|---|
 | `examples`, `smoke`, `offline`, `probe1`-`3`, `truth` (`.jsonl`) | above | `structured`, `exact` | yes | none (longest input 184 characters) |
 | `xquad.jsonl` | 100 | `short_text` | yes | 0 |
-| `bfcl.jsonl` | 100 | `structured` (tool calls) | yes | 4 with nested-object answers, 1 whose answer names another function (`simple_363`), 0 too long |
+| `bfcl.jsonl` | 100 | `structured` (tool calls) | yes | 5 with nested-object answers (one inside a list), 1 whose answer names another function (`simple_363`), 0 too long |
 | `wikilingua.jsonl` | 100 | `free_text` | **no** (CC BY-NC-SA) | 45 sections over the length limit, in the first 200 articles |
 
 Total input is `input` + `context` + `tools` (as JSON), at most 4,000 characters, filtered before
