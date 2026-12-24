@@ -36,12 +36,12 @@ Xong phase thì tự merge vào main.
 
 Công thức: `se = sqrt(max(Σ(d-mean)², 1)) / n`; `low/high = mean ∓ z(1-alpha)·se`, `z` lấy từ `statistics.NormalDist`. Chặn dưới bằng 1 để dữ liệu toàn hoà không cho khoảng rộng bằng 0.
 
-- [ ] Test với `n=300`, `alpha=0.05`, sai số `1e-3`: 
+- [x] Test với `n=300`, `alpha=0.05`, sai số `1e-3`: 
   - toàn 0 → `(0, -0.0055, 0.0055)`.
   - 30 câu tụt, 0 câu tăng → mean `-0.1`, high `-0.0715`.
   - 22 tụt, 16 tăng → mean `-0.02`, low `-0.0537`, high `0.0137`.
-- [ ] `n=0` → `ValueError`.
-- [ ] Ghi `# shortcut:` xấp xỉ chuẩn, cần `min_samples` ≥ 100; muốn n nhỏ hơn thì đổi sang phép kiểm chính xác.
+- [x] `n=0` → `ValueError`.
+- [x] Ghi `# shortcut:` xấp xỉ chuẩn, cần `min_samples` ≥ 100; muốn n nhỏ hơn thì đổi sang phép kiểm chính xác.
 
 ### Task 2.2: Cổng offline 🤖
 
