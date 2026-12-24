@@ -75,6 +75,6 @@ Thứ tự luật, gặp luật nào trước thì dừng:
 **Files:** Modify `src/lrg/cli.py`, `src/lrg/core/gate.py`; Create `src/lrg/core/report.py`, `examples/{stable,good,bad}.jsonl`; Test `tests/test_cli.py`
 **Produces:** `score_pairs(contract, pairs: list[tuple[Row, Row]]) -> list[ScoredPair]`; `decide(contract, pairs, *, stable_id, candidate_id, anchor=None) -> Verdict` = `score_pairs` rồi `decide_scores`; `find_failures(contract, pairs, limit: int) -> list[Failure]`; `verdict_json(v) -> str`; `verdict_markdown(v, failures: Sequence[Failure], lang: Literal["vi","en"]) -> str`.
 
-- [ ] Test mã thoát 0, 1, 2, 3 đúng bảng CLI; lỗi đầu vào in ra stderr có số dòng, không in traceback.
-- [ ] `selftest` qua khi chạy lại cho `PROMOTE` **và** bản lỗi cho `ROLLBACK`; còn lại thoát 1 và nói vế nào hỏng.
-- [ ] Markdown có: kết luận, một câu giải thích, bảng chỉ số kèm khoảng, tối đa 5 câu bị sai. Output của model đặt trong code fence dài hơn chuỗi backtick dài nhất trong output.
+- [x] Test mã thoát 0, 1, 2, 3 đúng bảng CLI; lỗi đầu vào in ra stderr có số dòng, không in traceback.
+- [x] `selftest` qua khi chạy lại cho `PROMOTE` **và** bản lỗi cho `ROLLBACK`; còn lại thoát 1 và nói vế nào hỏng.
+- [x] Markdown có: kết luận, một câu giải thích, bảng chỉ số kèm khoảng, tối đa 5 câu bị sai. Output của model đặt trong code fence dài hơn chuỗi backtick dài nhất trong output.

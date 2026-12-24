@@ -1,11 +1,13 @@
-"""Offline gate: paired scores in, one of four decisions out. It never looks at model text."""
+"""Offline gate: paired scores in, one of four decisions out. decide_scores never looks at model text."""
 
+import json
 from collections.abc import Sequence
 from math import ceil
 from statistics import fmean
 
+from lrg.core.evaluators import evaluate
 from lrg.core.stats import paired_interval, worse_p
-from lrg.core.types import Contract, MetricResult, ScoredPair, Verdict
+from lrg.core.types import Contract, Failure, MetricResult, Row, ScoredPair, Verdict
 
 ERROR_METRIC = "no_error"  # 1 = no error and no hard_fail
 MAX_STABLE_ERRORS = 0.05
@@ -107,3 +109,53 @@ def decide_scores(
     if unsure:
         return verdict("HOLD", unsure + notes)
     return verdict("PROMOTE", ["not_worse", *notes])
+
+
+def score_pairs(contract: Contract, pairs: list[tuple[Row, Row]]) -> list[ScoredPair]:
+    return [
+        ScoredPair(
+            id=s.id,
+            stable=evaluate(s, contract),
+            candidate=evaluate(c, contract),
+            stable_error=bool(s.error),
+            candidate_error=bool(c.error),
+            stable_latency_ms=s.latency_ms,
+            candidate_latency_ms=c.latency_ms,
+            stable_tokens=s.completion_tokens,
+            candidate_tokens=c.completion_tokens,
+            slices=s.slices,
+        )
+        for s, c in pairs
+    ]
+
+
+def decide(
+    contract: Contract,
+    pairs: list[tuple[Row, Row]],
+    *,
+    stable_id: str,
+    candidate_id: str,
+    anchor: list[tuple[Row, Row]] | None = None,
+) -> Verdict:
+    return decide_scores(
+        contract,
+        score_pairs(contract, pairs),
+        stable_id=stable_id,
+        candidate_id=candidate_id,
+        anchor=None if anchor is None else score_pairs(contract, anchor),
+    )
+
+
+def _shown(row):
+    calls = json.dumps(row.tool_calls, ensure_ascii=False) if row.tool_calls else ""
+    return row.output or calls or row.error or ""
+
+
+def find_failures(contract: Contract, pairs: list[tuple[Row, Row]], limit: int) -> list[Failure]:
+    """Rows the candidate gets wrong and the stable release gets right."""
+    failures = []
+    for (s, c), p in zip(pairs, score_pairs(contract, pairs), strict=True):
+        broke = p.candidate.hard_fail and not p.stable.hard_fail
+        if broke or any(p.candidate.values[m] < p.stable.values[m] for m in contract.primary):
+            failures.append(Failure(s.id, s.input, s.expected, _shown(s), _shown(c), p.candidate.reasons))
+    return failures[:limit]

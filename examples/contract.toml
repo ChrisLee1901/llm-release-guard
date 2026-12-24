@@ -1,0 +1,7 @@
+# The three .jsonl files next to this one are made up by hand-written rules, not model output.
+name = "example-sums"
+family = "exact"
+primary = ["match"]
+
+[options]
+number_format = "vi"
