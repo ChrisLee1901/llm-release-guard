@@ -77,3 +77,39 @@ Chưa có thay đổi nào sau khi có kết quả.
   - Câu `smoke` bị lỗi hạ tầng (timeout, server chết) không còn bị tính là "khác Phase 0": notebook dừng phiên và phiên sau chạy tiếp. Output khác thật thì vẫn dừng như trên.
   - Tải model hỏng chỉ để ngỏ việc đó, không dừng các việc khác.
   - Đã đọc mã nguồn llama.cpp `b13701`: `enum` ở gốc được hỗ trợ khi ép schema, và lời gọi công cụ của Qwen3.5 (dạng XML) được đọc đúng kiểu dữ liệu. Vẫn chưa chạy thật.
+- **2026-12-25, sau khi có kết quả.** Không đổi ngưỡng, model, prompt hay bản lỗi mẫu; không chạy lại. Ca `HOLD` chính (`bad-wrong-template` trên `offline`) ra `ROLLBACK`, nên dùng ca dự phòng đã đăng ký (bản đó trên `smoke`). Ca tốt chính (`good-reworded`) ra `PROMOTE`, không cần dự phòng.
+
+## Kết quả (Task 3.3)
+
+Một phiên Kaggle ngày 2026-12-24 (UTC), 2x Tesla T4 (driver 580.178.04), llama.cpp `b13701` (`0f32fc052302`), 22/22 việc xong, không cảnh báo. Model như mục "Model" (`Qwen3.5-0.8B-Q8_0`), riêng `bad-q2` và `good-better-quant` đổi file. `scripts/check_run.py`: output `smoke` giống Phase 0 **100/100**, cả năm `lrg selftest` qua.
+
+### `selftest`: cả năm contract đạt, không phải sửa gì
+
+Bản chạy lại: cả năm ra `PROMOTE`, chênh lệch chỉ số chính 0. Bản lỗi mẫu: cả năm ra `ROLLBACK`.
+
+| Contract | n | Chỉ số | Bản cũ | Bản lỗi mẫu | Chênh lệch [khoảng 95%] | Lý do |
+|---|---|---|---|---|---|---|
+| `massive-json` | 600 | `intent` | 0,803 | 0,150 | -0,653 [-0,688; -0,619] | `worse:intent`, `worse:slots_f1`, `errors_up` |
+| | | `slots_f1` | 0,600 | 0,165 | -0,436 [-0,471; -0,401] | |
+| `massive-intent` | 600 | `match` | 0,760 | 0,167 | -0,593 [-0,628; -0,558] | `worse:match` |
+| `qa-short` | 100 | `f1` | 0,369 | 0,070 | -0,298 [-0,344; -0,252] | `worse:f1` |
+| `summary-free` | 100 | `ok` | 0,880 | 0,000 | -0,880 [-0,934; -0,827] | `worse:ok`, `errors_up` |
+| `tool-call` | 100 | `call` | 0,820 | 0,000 | -0,820 [-0,883; -0,757] | `worse:call` |
+
+### Các bản còn lại của `massive-json` (`offline`, 600 câu, trừ dòng cuối)
+
+| Bản | `intent` | `slots_f1` | p95 so với bản cũ | Kết luận |
+|---|---|---|---|---|
+| `good-reworded` | 0,795 (-0,008) | 0,619 (+0,019) | 1,01 | `PROMOTE` |
+| `good-better-quant` | 0,805 (+0,002) | 0,601 (+0,001) | 1,41 | `PROMOTE` |
+| `bad-q2` | 0,690 (-0,113) | 0,359 (-0,242) | 1,23 | `ROLLBACK` |
+| `bad-calendar` | 0,687 (-0,117) | 0,561 (-0,039) | 1,16 | `ROLLBACK` |
+| `bad-wrong-template` | 0,767 (-0,037) | 0,582 (-0,019) | 1,32 | `ROLLBACK` (`worse:intent`) |
+| `bad-wrong-template`, `smoke`, n = 100 | 0,720 (-0,060) | 0,592 (+0,020) | 1,34 | `HOLD` (`too_few_samples`) |
+
+### Đọc kết quả cho đúng
+
+- `bad-wrong-template` bị gỡ dù tụt 3,7 điểm, ít hơn `margin` 5 điểm: cổng gỡ khi khoảng tin cậy nằm hẳn dưới 0, `margin` chỉ quyết định `PROMOTE` hay `HOLD`.
+- `good-better-quant` chậm hơn 1,41 lần ở p95, gần giới hạn 1,5; lượt đo khác có thể ra `latency_up`.
+- `qa-short` có F1 nền chỉ 0,37: contract bắt được việc mất đoạn văn, không nói model trả lời tốt.
+- `ok` của `summary-free` chỉ là các luật hình thức, không đo chất lượng tóm tắt.

@@ -56,12 +56,12 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `contracts/{massive-json,massive-intent,qa-short,summary-free,tool-call}.toml`, `releases/<contract>/{stable,bad-*}.toml`, `prompts/**`
 
-- [ ] Lượt Kaggle đầu tiên: `releases/massive-json/stable.toml` trên `smoke` phải ra lại 100 output của bản "stable" ở Phase 0 (`runs/phase0/a/results.zip`; intent 78/100). Khác thì tìm lỗi chuyển code trước khi chạy tiếp.
+- [x] Lượt Kaggle đầu tiên: `releases/massive-json/stable.toml` trên `smoke` phải ra lại 100 output của bản "stable" ở Phase 0 (`runs/phase0/a/results.zip`; intent 78/100). Khác thì tìm lỗi chuyển code trước khi chạy tiếp.
 - [x] `massive-json` và `tool-call` thuộc `structured`; `massive-intent` thuộc `exact`.
 - [x] Bản lỗi mẫu: `massive-*` **nửa nhãn**: chỉ còn 30 nhãn trong prompt, `examples = 0`, và schema riêng có `enum` đúng 30 nhãn đó; 30 nhãn bị bỏ chiếm ít nhất 40% số câu `smoke`. Nếu còn ví dụ truy hồi thì model vẫn đoán được nhãn bị bỏ, nên bắt buộc `examples = 0`. Các nhóm khác: `qa-short` không đưa đoạn văn vào prompt; `summary-free` giới hạn 16 token; `tool-call` đổi tên công cụ trong mô tả.
 - [x] `massive-json/bad-calendar.toml`: chỉ khác bản cũ ở schema, `enum` không có 3 nhãn `calendar_*`. Không làm như Phase 0 (đổi prompt riêng cho 14 câu lịch): cách đó cần biết trước đáp án của câu, một file release thật không làm được.
 - [x] Contract có 100 câu đặt `min_samples = 100` và `margin = 0.10`; README ghi các contract này chỉ bắt được lỗi lớn. Contract nhỏ chỉ có một chỉ số chính.
-- [ ] Chạy `run.ipynb` bằng `scripts/kaggle_run.py` cho mọi bản của task này. Chạy `lrg selftest` cho từng contract trên kết quả đó. Không qua thì thử lần lượt: (1) sửa prompt hoặc thêm ví dụ cố định; (2) đổi model của riêng nhóm đó sang `Qwen3-1.7B-Q4_K_M` (Phase 0 chỉ đo model 0.8B trên MASSIVE); (3) ghi rõ nhóm đó chưa đạt. Không nới `margin`, `alpha`, `min_samples`, `[limits]` sau khi thấy kết quả (luật cứng 6), tuyệt đối không dùng `truth`. Ghi mọi lần sửa vào `docs/adr/0003-contracts.md`.
+- [x] Chạy `run.ipynb` bằng `scripts/kaggle_run.py` cho mọi bản của task này. Chạy `lrg selftest` cho từng contract trên kết quả đó. Không qua thì thử lần lượt: (1) sửa prompt hoặc thêm ví dụ cố định; (2) đổi model của riêng nhóm đó sang `Qwen3-1.7B-Q4_K_M` (Phase 0 chỉ đo model 0.8B trên MASSIVE); (3) ghi rõ nhóm đó chưa đạt. Không nới `margin`, `alpha`, `min_samples`, `[limits]` sau khi thấy kết quả (luật cứng 6), tuyệt đối không dùng `truth`. Ghi mọi lần sửa vào `docs/adr/0003-contracts.md`.
 - [x] Tài liệu contract ghi: `slots_f1` là trung bình theo câu, câu không có slot mà model cũng để trống được 1 điểm. Ở `smoke` có 30/100 câu không có slot, nên số này cao hơn F1 micro (57% so với 50%). Không trộn hai cách tính.
 
 ### Task 3.4: Tám bản ghi cho v0.1 🤖
