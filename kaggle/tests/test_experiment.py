@@ -43,6 +43,10 @@ def test_variants_differ_only_where_they_should(path):
     assert differs["reworded"] == differs["half-labels"] == everything
     assert not differs["rerun"] and not differs["q2"] and not differs["max-16-tokens"] and not differs["card-params"]
 
+    order = [r["id"] in differs["broken-calendar"] for r in jobs["broken-calendar"]["rows"]]
+    assert order == sorted(order)  # one switch of system prompt, so cache misses cannot look like a slower variant
+    assert all(j["rows"] == SMOKE for n, j in jobs.items() if n != "broken-calendar")
+
     half = jobs["half-labels"]
     kept = set(ex.half_labels())
     for prompt in half["prompts"].values():

@@ -132,6 +132,8 @@ def chatml(msgs):
 
 def make_job(model, path, style, rows, part, *, system=SYSTEM, labels=None, wrong_template=False, no_calendar=False, **options):
     """One job = one model + one configuration + the prompt of every row."""
+    # damaged rows last: alternating system prompts would miss the prompt cache and look like a slower variant
+    rows = sorted(rows, key=lambda r: no_calendar and "calendar" in r["slices"])
     labels = labels or intents()
     if path == "chat-schema":
         wrapper = {"name": "massive", "strict": True, "schema": schema(labels)}
