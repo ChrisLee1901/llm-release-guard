@@ -37,7 +37,7 @@ Xong phase thì tự merge vào main.
 - [ ] Workflow chạy trên mọi PR, không lọc `paths` ở `on:`, vì check bắt buộc mà bị bỏ qua sẽ treo PR. Job đầu xác định PR có đổi `prompts/**`, `releases/**`, `contracts/**`, `src/lrg/**` không. Job cuối `model-ok` luôn chạy (`if: always()`): xanh khi không cần kiểm hoặc cổng không trả `ROLLBACK`, đỏ khi job kiểm lỗi. Dùng `pull_request`, không dùng `pull_request_target`; quyền chỉ đọc.
 - [ ] Runner `ubuntu-latest`, llama.cpp bản CPU Linux đã ghim, `Qwen3.5-0.8B-Q4_K_M` (533 MB) trong `actions/cache` theo SHA-256.
 - [ ] Chạy bản ở nhánh gốc và bản trong PR trên `smoke` **trong cùng một job**, không cache kết quả: CPU của các runner khác nhau có thể cho kết quả khác nhau. Contract đọc từ nhánh gốc để PR không tự nới ngưỡng.
-- [ ] Bắt mã thoát của `lrg gate`: 1 và 3 thì đỏ, 2 thì xanh kèm cảnh báo, vì 100 câu không đủ kết luận lỗi nhỏ.
+- [ ] Bắt mã thoát của `lrg gate`: 1 và 3 thì đỏ, 2 thì xanh kèm cảnh báo, vì 100 câu không đủ kết luận lỗi nhỏ. Báo cáo ghi thẳng: cổng CI chỉ đáng tin với lỗi từ khoảng 10 điểm trở lên; lỗi nhỏ hơn do cổng 600 câu trên Kaggle lo.
 - [ ] Ghi báo cáo Markdown vào `$GITHUB_STEP_SUMMARY`, nên không cần quyền ghi và chạy được với PR từ fork.
 - [ ] `timeout-minutes: 60`. Đo thời gian thật; quá lâu thì giảm `examples` ở cả hai bản, không giảm số câu.
 

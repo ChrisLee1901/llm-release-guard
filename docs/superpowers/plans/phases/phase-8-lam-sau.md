@@ -32,7 +32,7 @@ Xong phase thì tự merge vào main.
 
 - [ ] XQuAD-vi 600 câu, WikiLingua-vi 300 đoạn, BFCL 300 câu gồm cả loại nhiều công cụ. Bộ nào không đủ thì dùng tối đa hiện có và ghi số thật.
 - [ ] Đặt `margin = 0.05` khi có từ 600 câu, `0.08` khi có 300 câu. Chạy lại `selftest`.
-- [ ] Mỗi contract thêm 3 bản lỗi khác họ và 2 bản vô hại. Ghi bản nào bị bỏ sót.
+- [ ] Mỗi contract thêm 3 bản lỗi khác họ và 2 bản vô hại. Chỉ lấy họ ở cột "Dùng để chỉnh" của Task 9.1; họ giữ kín để dành cho Phase 9. Bản vô hại phải đổi output của ít nhất một câu, vì chạy lại y hệt không thử được gì. Ghi bản nào bị bỏ sót.
 
 ### Task 8.2: Kiểm tra khó hơn 🤖
 

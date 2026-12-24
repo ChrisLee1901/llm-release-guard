@@ -44,9 +44,14 @@ Xong phase thì tự merge vào main.
 | Prompt cũ lệch schema | | 3 |
 | Hỏng riêng một nhóm câu | | 2 |
 
-- [ ] 20 bản vô hại cùng tỉ lệ chỉnh/giữ kín: viết lại prompt, đổi thứ tự ví dụ, nén nhẹ, đổi tham số không ảnh hưởng, chạy lại.
+- [ ] Bản giữ kín phải là biến thể chưa từng chạy: không dùng khuôn `[INST]` (Phase 0) hay nhóm `calendar` (Phase 0, 3, 7). `protocol.md` nói rõ hai họ này đã được thấy ở Phase 0, chỉ biến thể là mới.
+- [ ] "Ví dụ gắn nhãn sai" cần một trường mới `prompt.examples_file`, tính vào `release_id` theo nội dung file.
+- [ ] 20 bản vô hại cùng tỉ lệ chỉnh/giữ kín: viết lại prompt, đổi số ví dụ (6 hoặc 10 thay cho 8), nén nhẹ, đổi tham số không ảnh hưởng, chạy lại. Tối đa 3 bản có output giống hệt bản cũ (ở Phase 0, chạy lại cho 100/100 câu giống từng ký tự, nên cổng không thể sai với chúng). Báo tỉ lệ chặn nhầm cả khi tính và khi bỏ các bản này.
+- [ ] Bản có lấy mẫu ngẫu nhiên chạy một seed, ghi trước trong `protocol.md`.
 - [ ] Bốn cổng: (1) chỉ sống/chết; (2) thêm lỗi, độ trễ, token; (3) điểm trung bình tụt quá 5 điểm thì gỡ; (4) cổng của repo.
-- [ ] Nhãn thật: mức tụt trên 1.000 câu `truth` (MASSIVE); nhóm khác dùng phần dữ liệu chưa từng dùng, ít hơn thì ghi rõ. Tụt > 5 điểm là xấu, < 2 điểm là tốt, còn lại là vùng xám.
+- [ ] Nhãn thật: mức tụt trên 1.000 câu `truth` (MASSIVE); nhóm khác dùng phần dữ liệu chưa từng dùng, ít hơn thì ghi rõ. Tụt > 5 điểm ở **bất kỳ** chỉ số chính nào là xấu, < 2 điểm ở **mọi** chỉ số chính là tốt, còn lại là vùng xám. Dùng cùng chỉ số theo câu với cổng, kèm khoảng tin cậy của mức tụt.
+- [ ] Nhãn vận hành, tách khỏi nhãn chất lượng: p95 hoặc token trung bình trên `truth` vượt `[limits]` là "vượt giới hạn". Bản tốt về chất lượng nhưng vượt giới hạn mà bị gỡ vì `latency_up`/`tokens_up` thì đếm riêng, không tính là chặn nhầm; không vượt mà vẫn bị gỡ thì là chặn nhầm. Giữ nguyên tỉ lệ 1,5, không loại bản nào vì độ trễ sau khi đã chạy.
+- [ ] Ghi dự đoán trước khi chạy, lấy từ `docs/gate-power.md`: bản "tốt" tụt thật 1-2 điểm vẫn hay bị gỡ. Chặn nhầm báo tách hai nhóm: tụt ≤ 0 điểm và tụt từ trên 0 tới dưới 2 điểm.
 - [ ] Commit và gắn tag `protocol-v1` **trước** khi chạy bản giữ kín. Đổi sau đó phải ghi lý do công khai.
 
 ### Task 9.2: Chạy trên Kaggle 🤖
@@ -56,11 +61,11 @@ Xong phase thì tự merge vào main.
 - [ ] Khối lượng tối đa nếu cả 40 bản dùng cỡ MASSIVE: 136.000 lượt. Hai GPU làm song song:
   - 40 × (600 offline + 1.000 truth) = 64.000 lượt, chia đôi → 32.000 lượt mỗi GPU.
   - 40 × 900 thăm dò, bản cũ và bản mới chạy cùng lúc → 36.000 lượt mỗi GPU.
-- [ ] Tổng 68.000 lượt mỗi GPU. Ở mức **giả định** 1 giây mỗi lượt là khoảng 19 giờ, tức 2 phiên. Thay bằng độ trễ đo ở Phase 0.
+- [ ] Tổng 68.000 lượt mỗi GPU. Theo số đo Phase 0 (0,185-0,264 giây mỗi lượt) là 3,5-5 giờ; tới 10,2 giờ nếu 10 bản ngoài MASSIVE luôn viết đủ 256 token. Dự trù 1-2 phiên. Không bật traffic mô phỏng ở phần này, vì con số trên chưa tính nó.
 - [ ] Dừng ở 11:30 và chạy tiếp bằng `Session`; bỏ qua mọi file đã xong. Một lần canary không chia qua hai phiên.
-- [ ] Trước phiên dài, chạy thử 2 bản trọn vẹn để bắt lỗi sớm.
+- [ ] Trước phiên dài, chạy thử 2 bản trọn vẹn để bắt lỗi sớm: một bản MASSIVE và một bản của nhóm viết dài nhất (`summary-free`), cả hai thuộc phần dùng để chỉnh. Tính lại tổng giờ từ hai bản này.
 - [ ] Chế độ thí nghiệm cho bản bị chặn offline vẫn đi vào canary, để đo riêng từng lớp. Cờ này không có trong CLI thường.
-- [ ] Dự kiến vượt 50 giờ GPU thì giảm `truth` xuống 600 câu trước khi khoá protocol, không cắt giữa chừng.
+- [ ] Dự kiến vượt 30 giờ GPU (hạn mức một tuần) thì giảm `truth` xuống 600 câu trước khi khoá protocol, không cắt giữa chừng.
 
 ### Task 9.3: Phân tích 🤖
 
