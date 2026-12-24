@@ -31,6 +31,13 @@ def test_unicode_line_separator_stays_inside_a_string():
         (line("3", slices="qa"), "slices"),
         (line("3", latency_ms="fast"), "latency_ms"),
         (line("3", tool_calls=[1]), "tool_calls"),
+        (line("3", latency_ms=float("nan")), "JSON"),
+        (line("3").replace("}", ', "latency_ms": 1e999}'), "latency_ms"),
+        (line("3", latency_ms=-1), "latency_ms"),
+        (line("3", latency_ms=10**400), "latency_ms"),
+        (line("3", completion_tokens=-1), "completion_tokens"),
+        (line("3").replace("}", ', "output": "x"}'), "JSON"),
+        (line("3").replace("}", ', "expected": ' + "[" * 900 + "]" * 900 + "}"), "JSON"),
     ],
 )
 def test_bad_line_is_reported_with_its_number(bad, message):

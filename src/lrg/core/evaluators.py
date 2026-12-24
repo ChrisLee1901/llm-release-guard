@@ -1,17 +1,16 @@
 """One deterministic scorer per output family. No model ever judges another."""
 
 import importlib.util
-import json
-import math
 import re
 import sys
 import unicodedata
 from collections import Counter
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 
 from lrg.core.config import ConfigError
-from lrg.core.text import chrf, f1, normalize, token_f1
+from lrg.core.text import DuplicateKey, chrf, f1, loads, normalize, token_f1
 from lrg.core.types import Contract, Row, Score
 
 
@@ -23,7 +22,10 @@ def evaluate(row: Row, contract: Contract) -> Score:
         "free_text": _free_text,
         "custom": _custom,
     }[contract.family]
-    return family(row, contract)
+    score = family(row, contract)
+    if missing := [m for m in contract.primary if m not in score.values]:
+        raise ConfigError(f"row {row.id}: không có chỉ số {', '.join(missing)}, chỉ có {', '.join(score.values)}")
+    return score
 
 
 def _error(row, names):
@@ -37,36 +39,25 @@ def _expected(row):
 
 
 def _canon(value):
-    """Comparable form of a JSON value: strings normalised, key order ignored, true is not 1."""
+    """Comparable form of a JSON value: strings normalised, key order ignored, true is not 1, [] is not {}."""
     if isinstance(value, str):
         return normalize(value)
     if isinstance(value, bool):
-        return ("bool", value)
+        return (bool, value)
     if isinstance(value, list):
         return tuple(map(_canon, value))
     if isinstance(value, dict):
-        return tuple(sorted((k, _canon(v)) for k, v in value.items()))
+        return frozenset((k, _canon(v)) for k, v in value.items())
     return value
-
-
-class _DuplicateKey(ValueError):
-    pass
-
-
-def _unique(pairs):
-    d = dict(pairs)
-    if len(d) != len(pairs):
-        raise _DuplicateKey
-    return d
 
 
 def _load(text):
     """(object, None), or (None, reason) when the text is not exactly one JSON object with unique keys."""
     try:
-        d = json.loads(text, object_pairs_hook=_unique)
-    except _DuplicateKey:
+        d = loads(text)
+    except DuplicateKey:
         return None, "duplicate_key"
-    except (ValueError, RecursionError):
+    except ValueError:
         return None, "not_json"
     return (d, None) if isinstance(d, dict) else (None, "not_object")
 
@@ -79,19 +70,18 @@ GROUPED = {  # thousands must come in groups of three, so "1.5" is never read as
 }
 
 
-def _float(value, number_format):
-    if isinstance(value, (int, float)):
-        return float(value)
+PLAIN = r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?"  # no nan, inf, 1_000 or exponents that overflow
+
+
+def _decimal(value, number_format):
+    """Exact, so that long ids do not collapse and a tolerance needs no slack for rounding."""
     text = str(value).strip()
-    if number_format:
+    if number_format and isinstance(value, str):
         shape, thousands, point = GROUPED[number_format]
         if not re.fullmatch(shape, text):
             return None
         text = text.replace(thousands, "").replace(point, ".")
-    try:
-        return float(text)
-    except ValueError:
-        return None
+    return Decimal(text) if re.fullmatch(PLAIN, text) else None
 
 
 def _exact(row, contract):
@@ -105,11 +95,11 @@ def _exact(row, contract):
             return Score(row.id, {"match": 0.0}, reasons=("no_match",))
         output = found[-1].group(1 if found[-1].re.groups else 0) or ""
     numeric = "number_format" in o or "tolerance" in o or isinstance(expected, (int, float))
-    a, b = (_float(v, o.get("number_format")) if numeric else None for v in (output, expected))
+    a, b = (_decimal(v, o.get("number_format")) if numeric else None for v in (output, expected))
     if a is None or b is None:
         match = normalize(output) == normalize(str(expected))
     else:
-        match = abs(a - b) <= o.get("tolerance", 0) + 1e-9
+        match = abs(a - b) <= Decimal(str(o.get("tolerance", 0)))
     return Score(row.id, {"match": float(match)})
 
 
@@ -142,14 +132,14 @@ def _structured(row, contract):
     if row.error:
         return _error(row, ["valid", *names.values()])
     got, reason = _load(row.output)
+    problems = [reason] if reason else []
     if got is not None:
         required = contract.options.get("required", list(expected))
-        problems = [f"missing:{k}" for k in required if k not in got]
+        problems += [f"missing:{k}" for k in required if k not in got]
         problems += [f"extra:{k}" for k in got if k not in expected and k not in required]
         problems += [f"type:{k}" for k, v in expected.items() if k in got and not _same_shape(v, got[k])]
-        reason = ",".join(problems)
-    if reason or got is None:
-        return Score(row.id, dict.fromkeys(["valid", *names.values()], 0.0), True, tuple((reason or "").split(",")))
+    if problems or got is None:
+        return Score(row.id, dict.fromkeys(["valid", *names.values()], 0.0), True, tuple(problems))
     values = {"valid": 1.0}
     for key, want in expected.items():
         if isinstance(want, dict):
@@ -178,7 +168,8 @@ def _tool_call(row, contract):
         return _error(row, values)
     expected = _expected(row)
     wanted = expected.get("arguments") if isinstance(expected, dict) else None
-    if not isinstance(wanted, dict) or not all(isinstance(v, list) for v in wanted.values()):
+    named = isinstance(expected, dict) and isinstance(expected.get("name"), str)
+    if not named or not isinstance(wanted, dict) or not all(isinstance(v, list) for v in wanted.values()):
         raise ValueError(f"row {row.id}: expected phải là {{name, arguments: {{tham số: [giá trị]}}}}")
     calls = [c for c in map(_call, row.tool_calls) if c]
     if not calls or len(calls) < len(row.tool_calls):
@@ -225,7 +216,7 @@ def _numbers(text):
 def _violations(row, options):
     text = normalize(row.output)
     words = text.split()
-    if not text:
+    if all(unicodedata.category(c)[0] in "CZ" for c in text):  # nothing visible, zero-width characters included
         yield "empty"
     if row.finish_reason == "length":
         yield "truncated"
@@ -260,7 +251,10 @@ def _function(path, name):
     if spec is None or spec.loader is None:
         raise ConfigError(f"không nạp được {path}")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except (Exception, SystemExit) as e:  # an exit code of 0 here would read as PROMOTE
+        raise ConfigError(f"không nạp được {path}: {e!r}") from e
     function = getattr(module, name, None)
     if not callable(function):
         raise ConfigError(f"{path} không có hàm {name}")
@@ -276,10 +270,14 @@ def _custom(row, contract):
     path = Path(file).resolve()
     if not path.is_relative_to(Path.cwd().resolve()) or not path.is_file():
         raise ConfigError(f"options.function phải là file trong thư mục đang chạy: {file}")
-    values = _function(path, name)(row)
-    if not isinstance(values, dict) or not set(contract.primary) <= set(values):
-        raise ConfigError(f"hàm chấm phải trả dict có đủ: {', '.join(contract.primary)}")
+    function = _function(path, name)
+    try:
+        values = function(row)
+    except (Exception, SystemExit) as e:
+        raise ConfigError(f"row {row.id}: hàm chấm lỗi: {e!r}") from e
+    if not isinstance(values, dict):
+        raise ConfigError("hàm chấm phải trả dict")
     for key, value in values.items():
-        if not isinstance(value, (int, float)) or math.isnan(value) or not 0 <= value <= 1:
+        if not isinstance(value, (int, float)) or not 0 <= value <= 1:
             raise ConfigError(f"hàm chấm: {key} = {value!r} không nằm trong [0, 1]")
     return Score(row.id, {k: float(v) for k, v in values.items()})

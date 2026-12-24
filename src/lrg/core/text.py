@@ -1,8 +1,40 @@
-"""Text normalisation and overlap scores, standard library only."""
+"""Strict JSON, text normalisation and overlap scores, standard library only."""
 
+import json
 import re
 import unicodedata
 from collections import Counter
+from typing import Any
+
+
+class DuplicateKey(ValueError):
+    pass
+
+
+def _unique(pairs):
+    d = dict(pairs)
+    if len(d) != len(pairs):
+        raise DuplicateKey("khoá lặp")
+    return d
+
+
+def _constant(name):
+    raise ValueError(f"{name} không phải JSON")
+
+
+def loads(text: str) -> Any:
+    """json.loads for untrusted text: ValueError on repeated keys, NaN, Infinity and more than 50 levels."""
+    try:
+        value = json.loads(text, object_pairs_hook=_unique, parse_constant=_constant)
+    except RecursionError:
+        raise ValueError("lồng quá sâu") from None
+    # what the parser accepts can still overflow the stack of code that walks the value
+    level = [value]
+    for _ in range(50):
+        level = [v for x in level if isinstance(x, (dict, list)) for v in (x.values() if isinstance(x, dict) else x)]
+        if not level:
+            return value
+    raise ValueError("lồng quá sâu")
 
 
 def normalize(s: str) -> str:
@@ -17,6 +49,8 @@ def f1(hits: int, total: int) -> float:
 
 def token_f1(a: str, b: str) -> float:
     x, y = (Counter(re.findall(r"\w+", normalize(s))) for s in (a, b))
+    if not x and not y:  # only symbols, or nothing
+        return float(normalize(a) == normalize(b))
     return f1((x & y).total(), x.total() + y.total())
 
 

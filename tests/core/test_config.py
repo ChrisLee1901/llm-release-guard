@@ -75,11 +75,18 @@ def test_defaults(tmp_path):
         ('primary = ["intent", "slots_f1"]', "primary = []", "primary"),
         ("min_samples = 300", "min_samples = 0", "min_samples"),
         ('name = "massive-json"', "name =", "TOML"),
+        ('name = "massive-json"', "name = " + "[" * 5000, "TOML"),
+        ("latency_p95_ratio = 1.5", "latency_p95_ratio = inf", "limits"),
     ],
 )
 def test_bad_contract(old, new, message):
     with pytest.raises(ConfigError, match=message):
         parse_contract(change(old, new))
+
+
+def test_infinite_tolerance_would_accept_every_number():
+    with pytest.raises(ConfigError, match="tolerance"):
+        parse_contract('name = "n"\nfamily = "exact"\nprimary = ["match"]\n[options]\ntolerance = inf\n')
 
 
 def repo(tmp_path, text=RELEASE, prompt="Phân loại câu.\n"):

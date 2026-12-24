@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import re
 import tomllib
 from dataclasses import asdict
@@ -30,7 +31,7 @@ class ConfigError(ValueError):
 def _toml(text):
     try:
         return tomllib.loads(text)
-    except tomllib.TOMLDecodeError as e:
+    except (tomllib.TOMLDecodeError, RecursionError) as e:
         raise ConfigError(f"TOML hỏng: {e}") from e
 
 
@@ -43,7 +44,7 @@ def _keys(table, allowed, where):
 
 
 def _number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and abs(value) < math.inf
 
 
 def _strings(value):

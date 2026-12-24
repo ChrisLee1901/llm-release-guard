@@ -1,8 +1,8 @@
 """Read JSONL result files (they may be uploaded by a user) and pair two of them."""
 
-import json
 from dataclasses import replace
 
+from lrg.core.text import loads
 from lrg.core.types import Row
 
 
@@ -16,6 +16,11 @@ def _is(*types):
     return lambda v: isinstance(v, types) and not isinstance(v, bool)
 
 
+def _size(*types):
+    # NaN and infinity would make every "too slow" comparison false
+    return lambda v: _is(*types)(v) and 0 <= v <= 1e12
+
+
 def _list_of(kind):
     return lambda v: isinstance(v, list) and all(isinstance(x, kind) for x in v)
 
@@ -24,8 +29,8 @@ def _list_of(kind):
 OPTIONAL = {
     "tool_calls": _list_of(dict),
     "finish_reason": _is(str),
-    "latency_ms": _is(int, float),
-    "completion_tokens": _is(int),
+    "latency_ms": _size(int, float),
+    "completion_tokens": _size(int),
     "error": _is(str),
     "slices": _list_of(str),
 }
@@ -33,8 +38,8 @@ OPTIONAL = {
 
 def _row(text, number):
     try:
-        d = json.loads(text)
-    except (ValueError, RecursionError) as e:
+        d = loads(text)
+    except ValueError as e:
         raise InputError(f"JSON hỏng ({e})", number) from e
     if not isinstance(d, dict):
         raise InputError("mỗi dòng phải là một JSON object", number)
@@ -47,7 +52,7 @@ def _row(text, number):
     for key, valid in OPTIONAL.items():
         if (value := d.get(key)) is not None:
             if not valid(value):
-                raise InputError(f"sai kiểu {key!r}", number)
+                raise InputError(f"sai kiểu hoặc giá trị {key!r}", number)
             fields[key] = tuple(value) if isinstance(value, list) else value
     return Row(d["id"], d["input"], d["output"], d.get("expected"), **fields)
 
