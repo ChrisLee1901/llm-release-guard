@@ -24,7 +24,7 @@ def test_notebook_matches_sources():
     built = build_notebooks.build()
     assert (KAGGLE / "phase0.ipynb").read_text(encoding="utf-8") == built
     cells = [c["source"] for c in json.loads(built)["cells"]]
-    for path in (KAGGLE / "src").glob("*.py"):
+    for path in (KAGGLE / "src" / f"{name}.py" for name in build_notebooks.PHASE0):
         assert f"%%writefile /kaggle/temp/lrg/src/{path.name}\n{path.read_text(encoding='utf-8')}" in cells
     for source in cells:
         if not source.startswith("%%"):

@@ -62,7 +62,7 @@ class Session:
 
 1. **Tính giờ từ lúc phiên bắt đầu**, không phải từ lúc script chạy: `elapsed0` lấy từ tuổi của tiến trình số 1 (`ps -o etimes= -p 1`), không đọc được thì cộng dư 5 phút.
 2. **Hai mốc:** 11:20 ngừng gửi câu mới và chờ câu đang chạy; 11:30 mọi thứ đã lưu và notebook kết thúc bình thường. Có luồng canh giờ riêng để vẫn dừng được khi một lượt gọi bị treo.
-3. **Mã việc** `job_id` = `release_id` + phần dữ liệu + hash model + bản llama.cpp. Kết quả ở `out/<job_id>.jsonl`, xong thì có `out/<job_id>.done` chứa số dòng và SHA-256.
+3. **Mã việc** `job_id` = `release_id` + phần dữ liệu + hash model + bản llama.cpp + 8 ký tự băm của mọi request (ADR 0003). Kết quả ở `out/<job_id>.jsonl`, xong thì có `out/<job_id>.done` chứa số dòng và SHA-256.
 4. **Phiên sau:** `kaggle_run.py` gắn output phiên trước qua `kernel_sources`. Tài liệu Kaggle không nói notebook gắn được chính nó, nên dùng luân phiên hai notebook `<tên>-a` và `<tên>-b`, mỗi cái gắn cái kia. Notebook chép toàn bộ sang `/kaggle/working`, nên mỗi output luôn chứa kết quả cộng dồn và chỉ cần gắn phiên gần nhất.
    - Có `.done` và khớp hash → **bỏ qua cả file**.
    - Có file dở → **bỏ qua các `id` đã có**, làm tiếp phần còn lại. Dòng cuối ghi dở thì xoá dòng đó.

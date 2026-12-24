@@ -33,7 +33,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pyright]
 include = ["src", "tests"]
-extraPaths = ["scripts", "kaggle/src"]
+extraPaths = ["scripts", "kaggle/src", "tests/fakes"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
@@ -42,4 +42,4 @@ venv = ".venv"
 testpaths = ["tests", "kaggle/tests"]
 # tests/test_data.py and kaggle/tests/test_data.py share a name
 addopts = "--import-mode=importlib"
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "tests/fakes"]

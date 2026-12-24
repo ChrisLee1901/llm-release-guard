@@ -1,0 +1,14 @@
+# 100 rows: this contract only catches large drops. See contracts/README.md.
+name = "qa-short"
+family = "short_text"
+margin = 0.10
+alpha = 0.05
+min_samples = 100
+primary = ["f1"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[selftest]
+known_bad = "releases/qa-short/bad-no-context.toml"

@@ -1,0 +1,3 @@
+You label Vietnamese voice-assistant requests.
+Reply with one JSON string and nothing else: the intent of the request.
+The intent is exactly one of: alarm_remove, alarm_set, audio_volume_down, audio_volume_mute, audio_volume_other, cooking_query, cooking_recipe, datetime_query, email_addcontact, email_query, general_greet, general_joke, general_quirky, iot_coffee, iot_hue_lightchange, iot_hue_lightoff, iot_hue_lightup, lists_createoradd, lists_remove, music_settings, play_music, qa_definition, qa_factoid, qa_stock, recommendation_events, social_post, social_query, takeaway_order, transport_taxi, transport_ticket.

@@ -1,0 +1,17 @@
+# 100 rows: this contract only catches large drops. See contracts/README.md.
+name = "tool-call"
+family = "structured"
+margin = 0.10
+alpha = 0.05
+min_samples = 100
+primary = ["call"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[options]
+mode = "tool_call"
+
+[selftest]
+known_bad = "releases/tool-call/bad-renamed-tool.toml"

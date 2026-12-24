@@ -1,0 +1,42 @@
+"""Download the model of a release: uv run python scripts/fetch_model.py releases/massive-json/stable.toml"""
+
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from lrg.core.config import load_release
+from lrg.run.server import MODELS, model_path, verified
+
+
+def url(model):
+    return f"https://huggingface.co/{model['repo']}/resolve/{model.get('revision', 'main')}/{model['file']}"
+
+
+def fetch(model, models, tries=3):
+    """The file gets its name only after its hash matches."""
+    path = model_path(model, models)
+    if path.exists():
+        return verified(model, path)
+    models.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    try:
+        for attempt in range(tries):
+            try:
+                with urllib.request.urlopen(url(model), timeout=60) as r, part.open("wb") as f:
+                    while chunk := r.read(1 << 20):
+                        f.write(chunk)
+                verified(model, part)
+                break
+            except (OSError, ValueError):  # ModelError: a cut download has the wrong hash
+                if attempt == tries - 1:
+                    raise
+                time.sleep(5 * (attempt + 1))
+        return part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    for name in sys.argv[1:]:
+        print(fetch(load_release(Path(name)).model, MODELS))
