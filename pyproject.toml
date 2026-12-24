@@ -1,0 +1,41 @@
+[project]
+name = "llm-release-guard"
+version = "0.1.0.dev0"
+description = "Zero-cost release gate for LLM prompts, quantizations and settings"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+run = ["httpx", "scikit-learn"]
+serve = ["fastapi", "uvicorn", "httpx", "prometheus-client"]
+
+[project.scripts]
+lrg = "lrg.cli:main"
+
+[dependency-groups]
+dev = ["ruff", "pyright", "pytest"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "lrg"
+
+# Phase 0 code is left as it ran (the notebook embeds kaggle/src), so it is not linted or formatted.
+[tool.ruff]
+line-length = 120
+extend-exclude = ["*.md", "kaggle", "scripts/analyze_phase0.py", "scripts/kaggle_run.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "kaggle/tests"]

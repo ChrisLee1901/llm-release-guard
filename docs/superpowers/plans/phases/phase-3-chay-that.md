@@ -32,8 +32,9 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `scripts/build_data.py`, `data/splits/*.jsonl`, `data/splits/README.md`, `data/ATTRIBUTION.md`; Test `tests/test_data.py`
 
-- [ ] MASSIVE: chuyển logic từ Phase 0, sinh đủ các phần trong `00-shared.md`.
+- [ ] MASSIVE: chuyển logic từ Phase 0, sinh đủ các phần trong `00-shared.md`. Hash `ids` phải khớp bảng đã khoá trong `data/splits/README.md`; lệch thì dừng tìm lỗi, không ghi đè bảng.
 - [ ] XQuAD-vi 100 câu (`short_text`), WikiLingua-vi 100 đoạn (`free_text`), BFCL loại `simple` 100 câu (gọi công cụ, tiếng Anh): ghép `possible_answer/` theo `id`, đổi kiểu `dict` thành `object`, đổi dấu chấm trong tên hàm thành `_` ở cả câu hỏi lẫn đáp án. Phase 8 sẽ tăng số lượng.
+- [ ] Câu quá dài làm tràn `-c 4096` và bị tính nhầm là lỗi: chỉ lấy câu có tổng input ≤ 4.000 ký tự, lọc trước khi chạy model, ghi số câu bị bỏ.
 - [ ] Test: các phần không giao nhau theo `id` và theo câu đã chuẩn hoá; chạy lại cho file giống từng byte; mỗi nguồn có tên, link, giấy phép, và thay đổi đã làm trong `ATTRIBUTION.md`.
 - [ ] Đọc lại trang giấy phép gốc của từng bộ trước khi commit phần trích. Chưa rõ thì chỉ commit script tải, không commit dữ liệu.
 
@@ -43,6 +44,8 @@ Xong phase thì tự merge vào main.
 **Consumes:** `load_release`, `release_id`, `Row`.
 **Produces:** `build_messages(release, item, examples) -> list[dict]`; `run_split(release, items, base_url, out: Path) -> RunSummary`; context manager `llama_server(release, port) -> str` trả URL.
 
+- [ ] Đường gọi đúng như mục "Quyết định" của `docs/adr/0001-kha-thi.md`. Chuyển `messages`, `nearest`, `schema` từ `kaggle/src/experiment.py` và phần khởi động, làm nóng server từ `kaggle/src/phase0.py`; giữ TF-IDF bằng thư viện chuẩn, không đổi sang scikit-learn, để prompt giống Phase 0 từng ký tự. `[server] chat_template` là chuỗi Jinja viết thẳng trong TOML (nên nằm trong `release_id`), runner truyền qua `--jinja --chat-template`.
+- [ ] Độ trễ so được: hai bản chạy cùng thứ tự câu; sau mỗi lần khởi động server (kể cả khi chạy tiếp) gửi câu đầu một lần để làm nóng và không ghi kết quả lần đó. Test bằng server giả.
 - [ ] Server giả nói đúng giao thức OpenAI, điều khiển được: trả lời đúng/sai theo `id`, trễ, lỗi 500, đóng kết nối. Trả cả `timings` để thử được ca chậm.
 - [ ] Test: bị ngắt sau 40/100 câu rồi chạy lại → chỉ gọi 60 câu còn lại; file đầu ra ghi `release_id`, khác `release_id` thì từ chối ghi tiếp; timeout 30 s thành `error="timeout"`, không dừng cả lượt.
 - [ ] Test: lệnh dựng server có đủ cờ bắt buộc trong `00-shared.md`; hash model sai → từ chối chạy.
@@ -53,15 +56,18 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `contracts/{massive-json,massive-intent,qa-short,summary-free,tool-call}.toml`, `releases/<contract>/{stable,bad-*}.toml`, `prompts/**`
 
+- [ ] Lượt Kaggle đầu tiên: `releases/massive-json/stable.toml` trên `smoke` phải ra lại 100 output của bản "stable" ở Phase 0 (`runs/phase0/a/results.zip`; intent 78/100). Khác thì tìm lỗi chuyển code trước khi chạy tiếp.
 - [ ] `massive-json` và `tool-call` thuộc `structured`; `massive-intent` thuộc `exact`.
 - [ ] Bản lỗi mẫu: `massive-*` **nửa nhãn**: chỉ còn 30 nhãn trong prompt, `examples = 0`, và schema riêng có `enum` đúng 30 nhãn đó; 30 nhãn bị bỏ chiếm ít nhất 40% số câu `smoke`. Nếu còn ví dụ truy hồi thì model vẫn đoán được nhãn bị bỏ, nên bắt buộc `examples = 0`. Các nhóm khác: `qa-short` không đưa đoạn văn vào prompt; `summary-free` giới hạn 16 token; `tool-call` đổi tên công cụ trong mô tả.
+- [ ] `massive-json/bad-calendar.toml`: chỉ khác bản cũ ở schema, `enum` không có 3 nhãn `calendar_*`. Không làm như Phase 0 (đổi prompt riêng cho 14 câu lịch): cách đó cần biết trước đáp án của câu, một file release thật không làm được.
 - [ ] Contract có 100 câu đặt `min_samples = 100` và `margin = 0.10`; README ghi các contract này chỉ bắt được lỗi lớn. Contract nhỏ chỉ có một chỉ số chính.
-- [ ] Chạy `run.ipynb` bằng `scripts/kaggle_run.py` cho mọi bản của task này. Chạy `lrg selftest` cho từng contract trên kết quả đó. Không qua thì sửa contract hoặc prompt trên dữ liệu gate, tuyệt đối không dùng `truth`. Ghi mọi lần sửa vào `docs/adr/0002-contracts.md`.
+- [ ] Chạy `run.ipynb` bằng `scripts/kaggle_run.py` cho mọi bản của task này. Chạy `lrg selftest` cho từng contract trên kết quả đó. Không qua thì thử lần lượt: (1) sửa prompt hoặc thêm ví dụ cố định; (2) đổi model của riêng nhóm đó sang `Qwen3-1.7B-Q4_K_M` (Phase 0 chỉ đo model 0.8B trên MASSIVE); (3) ghi rõ nhóm đó chưa đạt. Không nới `margin`, `alpha`, `min_samples`, `[limits]` sau khi thấy kết quả (luật cứng 6), tuyệt đối không dùng `truth`. Ghi mọi lần sửa vào `docs/adr/0003-contracts.md`.
+- [ ] Tài liệu contract ghi: `slots_f1` là trung bình theo câu, câu không có slot mà model cũng để trống được 1 điểm. Ở `smoke` có 30/100 câu không có slot, nên số này cao hơn F1 micro (57% so với 50%). Không trộn hai cách tính.
 
 ### Task 3.4: Tám bản ghi cho v0.1 🤖
 
 **Files:** Create `scripts/export_replay.py`, `web/public/data/{index,<id>}.json`; Test `tests/test_replay.py`
 **Produces:** `ReplayRecord` JSON: `{schema: 1, id, title: {vi, en}, contract, change: {vi, en}, recorded_at, hardware, verdict, failures: [{input, expected, stable, candidate}] (tối đa 20)}`.
 
-- [ ] Ghi 8 ca: mỗi nhóm một bản lỗi; MASSIVE thêm một bản tốt, một bản Q2, một bản chỉ hỏng nhóm `calendar`, một bản cho kết luận `HOLD`. Kết quả thật không ra `HOLD` thì thay bằng ca khác, không dàn dựng.
+- [ ] Ghi 8 ca: mỗi nhóm một bản lỗi; MASSIVE thêm một bản tốt, một bản Q2, `bad-calendar`, một bản cho kết luận `HOLD`. Các bản MASSIVE chạy trên `offline` (600 câu). Bản thử cho `HOLD` là sai chat template (`[INST]` như Phase 0): ở n = 100 nó ra `HOLD`, ở 600 câu có thể thành `ROLLBACK`. Kết quả thật không ra `HOLD` thì thay bằng ca khác, không dàn dựng.
 - [ ] Test: mọi file khớp schema, tổng dưới 2 MB, không chứa đường dẫn máy hay tên người dùng Windows.
