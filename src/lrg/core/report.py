@@ -9,6 +9,8 @@ from typing import Literal
 from lrg.core.types import Failure, Verdict
 
 MAX_FAILURES = 5
+# terminal escapes and bidirectional overrides; newline and tab stay
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 
 TEXT = {
     "vi": {
@@ -40,23 +42,33 @@ def verdict_json(v: Verdict) -> str:
     return json.dumps(asdict(v), ensure_ascii=False, indent=2, allow_nan=False)
 
 
+def printable(text: str) -> str:
+    return CONTROL.sub("\ufffd", text)
+
+
+def _name(text):
+    """A name from the contract as a code span: no markup, links or extra table cells."""
+    return "`" + " ".join(printable(text).split()).replace("`", "'").replace("|", "\\|") + "`"
+
+
 def _table(header, metrics):
     rows = [
-        f"| {m.name} | {m.stable:.3f} | {m.candidate:.3f} | {m.delta:+.3f} | {m.low:+.3f} .. {m.high:+.3f} |"
+        f"| {_name(m.name)} | {m.stable:.3f} | {m.candidate:.3f} | {m.delta:+.3f} | {m.low:+.3f} .. {m.high:+.3f} |"
         for m in metrics
     ]
     return [header, "|---|---|---|---|---|", *rows]
 
 
 def _fenced(text):
+    text = printable(text)
     fence = "`" * max(3, 1 + max(map(len, re.findall("`+", text)), default=0))
     return [fence, text, fence]
 
 
 def verdict_markdown(v: Verdict, failures: Sequence[Failure], lang: Literal["vi", "en"]) -> str:
     t = TEXT[lang]
-    lines = [f"# {v.decision}: {v.contract}", "", t[v.decision], ""]
-    lines += [f"{t['reasons']}: {', '.join(v.reasons)}. {t['rows']}: {v.n}."]
+    lines = [f"# {v.decision}: {_name(v.contract)}", "", t[v.decision], ""]
+    lines += [f"{t['reasons']}: {', '.join(map(_name, v.reasons))}. {t['rows']}: {v.n}."]
     if v.metrics:
         lines += ["", *_table(t["header"], v.metrics)]
     if v.slices:

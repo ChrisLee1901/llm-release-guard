@@ -81,7 +81,8 @@ def parse_contract(text: str) -> Contract:
     margin, alpha, min_samples = d.get("margin", 0.05), d.get("alpha", 0.05), d.get("min_samples", 300)
     _check(_number(margin) and 0 < margin < 1, "margin phải nằm trong (0, 1)")
     _check(_number(alpha) and 0 < alpha < 0.5, "alpha phải nằm trong (0, 0.5)")
-    _check(_number(min_samples) and isinstance(min_samples, int) and min_samples >= 1, "min_samples phải >= 1")
+    # the interval in stats.py is a normal approximation
+    _check(_number(min_samples) and isinstance(min_samples, int) and min_samples >= 100, "min_samples phải >= 100")
     slices = d.get("slices", [])
     _check(_strings(slices), "slices phải là danh sách chuỗi")
     _check(len(slices) <= 6, "slices: tối đa 6 lát cắt")

@@ -11,6 +11,7 @@ from lrg.core.types import Contract, Failure, MetricResult, Row, ScoredPair, Ver
 
 ERROR_METRIC = "no_error"  # 1 = no error and no hard_fail
 MAX_STABLE_ERRORS = 0.05
+MIN_COVERAGE = 0.95  # with more numbers missing, the unseen rows could be the whole tail above p95
 MIN_SLICE = 30
 
 
@@ -30,7 +31,8 @@ def _p95(values):
 
 
 def _slow_or_long(contract, pairs):
-    """(reasons to roll back, notes about missing numbers)."""
+    """(reasons to roll back, limits that cannot be checked because numbers are missing)."""
+    answered = sum(not (p.stable_error or p.candidate_error) for p in pairs)
     up, notes = [], []
     for ratio, name, stat, numbers in (
         (contract.latency_p95_ratio, "latency", _p95, [(p.stable_latency_ms, p.candidate_latency_ms) for p in pairs]),
@@ -39,9 +41,9 @@ def _slow_or_long(contract, pairs):
         if ratio is None:
             continue
         both = [(s, c) for s, c in numbers if s is not None and c is not None]
-        if not both:
+        if not both or len(both) < MIN_COVERAGE * answered:
             notes.append(f"no_{name}_data")
-        elif stat([c for _, c in both]) > ratio * stat([s for s, _ in both]):
+        if both and stat([c for _, c in both]) > ratio * stat([s for s, _ in both]):
             up.append(f"{name}_up")
     return up, notes
 
@@ -102,13 +104,23 @@ def decide_scores(
     if dropped := _holm({key: [c - s for s, c in v] for key, v in sliced.items()}, alpha):
         return verdict("HOLD", [*(f"slice_drop:{s}" for s in dict.fromkeys(s for s, _ in dropped)), *notes])
     if anchor is not None:
+        # an anchor that failed or is short would be easy to beat
+        if sum(p.stable_error for p in anchor) >= MAX_STABLE_ERRORS * len(anchor):
+            return verdict("HOLD", ["infra_unhealthy", *notes])
+        if len(anchor) < contract.min_samples:
+            return verdict("HOLD", ["too_few_samples", *notes])
         low = {m: _result(m, _values(anchor, m), alpha).low for m in contract.primary}
         if far := [f"anchor_drop:{m}" for m in low if low[m] <= -contract.margin]:
             return verdict("HOLD", far + notes)
-    unsure = [f"inconclusive:{r.name}" for r in metrics[: len(values)] if r.low <= -contract.margin]
-    if unsure:
+    # a stable release at or below the margin cannot drop by more than the margin, so passing would prove nothing
+    unsure = [
+        f"inconclusive:{r.name}"
+        for r in metrics[: len(values)]
+        if r.low <= -contract.margin or r.stable <= contract.margin
+    ]
+    if unsure or notes:
         return verdict("HOLD", unsure + notes)
-    return verdict("PROMOTE", ["not_worse", *notes])
+    return verdict("PROMOTE", ["not_worse"])
 
 
 def score_pairs(contract: Contract, pairs: list[tuple[Row, Row]]) -> list[ScoredPair]:

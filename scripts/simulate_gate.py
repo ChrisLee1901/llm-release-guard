@@ -67,7 +67,8 @@ so với `margin` (ADR 0002). Luật giữ nguyên.
 
 Đây là số **mô phỏng**, không phải đo trên model. Sinh bằng `uv run python scripts/simulate_gate.py`
 (seed {SEED}, {REPS} lần mỗi dòng), `margin` 0,05, `alpha` 0,05, `min_samples` đặt bằng `n`, không lát cắt,
-không câu lỗi. Mỗi câu đổi kết quả độc lập trên từng chỉ số; hai chỉ số cùng tụt một mức và độc lập với nhau.
+không câu lỗi. Mọi dòng dùng chung seed; sai số do mô phỏng tới khoảng ±3,5 điểm phần trăm mỗi ô (95%).
+Mỗi câu đổi kết quả độc lập trên từng chỉ số; hai chỉ số cùng tụt một mức và độc lập với nhau.
 
 ## Theo số câu, 10% câu đổi kết quả
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from lrg.core.config import load_contract
 from lrg.core.gate import decide, find_failures
 from lrg.core.io import InputError, pair, read_rows
-from lrg.core.report import MAX_FAILURES, verdict_json, verdict_markdown
+from lrg.core.report import MAX_FAILURES, printable, verdict_json, verdict_markdown
 
 EXIT = {"PROMOTE": 0, "ROLLBACK": 1, "HOLD": 2, "PAUSE": 2}
 BAD_INPUT = 3
@@ -73,7 +73,8 @@ def _selftest(args):
         verdict, _ = _decide(contract, stable, path)
         if verdict.decision != want:
             failed = 1
-            print(f"selftest hỏng: {flag} cần {want}, ra {verdict.decision} ({', '.join(verdict.reasons)})")
+            reasons = printable(", ".join(verdict.reasons))
+            print(f"selftest hỏng: {flag} cần {want}, ra {verdict.decision} ({reasons})")
     if not failed:
         print("selftest qua: chạy lại cho PROMOTE, bản lỗi cho ROLLBACK")
     return failed
@@ -101,11 +102,11 @@ def main(argv: list[str] | None = None) -> None:
     if isinstance(sys.stdout, io.TextIOWrapper):
         # a Windows console defaults to cp1252, and model output may hold lone surrogates
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    args = _parser().parse_args(argv)
     try:
+        args = _parser().parse_args(argv)
         code = args.run(args)
     except (ValueError, OSError) as e:  # ConfigError and InputError are ValueErrors
-        print(f"lrg: {e}", file=sys.stderr)
+        print(f"lrg: {printable(str(e))}", file=sys.stderr)
         code = BAD_INPUT
     except Exception as e:  # anything else would exit 1, which reads as ROLLBACK
         print(f"lrg: lỗi không lường trước: {e!r}", file=sys.stderr)

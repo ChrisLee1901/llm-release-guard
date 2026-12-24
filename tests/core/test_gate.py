@@ -107,9 +107,14 @@ def test_limits(limit, field, reason):
     assert (v.decision, v.reasons) == ("ROLLBACK", (reason,))
     assert decide(pairs(**dict[str, Any]({field: (100, 140)})), c).decision == "PROMOTE"
     kw = {field: (100, None)}
-    v = decide(pairs(**kw), c)
-    assert v.decision == "PROMOTE"
-    assert f"no_{'latency' if field == 'lat' else 'tokens'}_data" in v.reasons
+    missing = f"no_{'latency' if field == 'lat' else 'tokens'}_data"
+    # a limit in the contract that cannot be checked is missing evidence, also when a few numbers did arrive
+    for p in (pairs(**kw), [*pairs(n=200, **dict[str, Any]({field: (100, 100)})), *pairs(n=100, **kw)]):
+        v = decide(p, c)
+        assert (v.decision, v.reasons) == ("HOLD", (missing,))
+    # failed calls have no numbers and are judged by the error metric instead
+    p = [*pairs(n=296, **dict[str, Any]({field: (100, 100)})), *(pair(i, error=(True, True)) for i in range(4))]
+    assert decide(p, c).decision == "PROMOTE"
 
 
 def test_p95_is_nearest_rank_over_pairs_with_both_numbers():
@@ -123,3 +128,16 @@ def test_anchor():
     v = decide(pairs(), anchor=pairs(drops=10))
     assert (v.decision, v.reasons) == ("HOLD", ("anchor_drop:match",))
     assert decide(pairs(), anchor=pairs()).decision == "PROMOTE"
+
+
+@pytest.mark.parametrize("right", [0, 15])
+def test_a_stable_release_that_is_almost_always_wrong_proves_nothing(right):
+    v = decide([pair(i, float(i < right), float(i < right)) for i in range(300)])
+    assert (v.decision, v.reasons) == ("HOLD", ("inconclusive:match",))
+
+
+def test_a_broken_or_small_anchor_proves_nothing():
+    broken = [pair(i, 0.0, 1.0, error=(True, False)) for i in range(300)]
+    assert (v := decide(pairs(), anchor=broken)).decision == "HOLD"
+    assert v.reasons == ("infra_unhealthy",)
+    assert decide(pairs(), anchor=pairs(n=299)).reasons == ("too_few_samples",)

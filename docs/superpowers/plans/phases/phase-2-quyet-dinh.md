@@ -53,10 +53,10 @@ Thứ tự luật, gặp luật nào trước thì dừng:
 1. Tỉ lệ dòng của bản cũ có `stable_error` (timeout, 5xx, mất kết nối; **không** tính `hard_fail`) ≥ 5% → `PAUSE`, `infra_unhealthy`.
 2. `n < min_samples` → `HOLD`, `too_few_samples`.
 3. Với `m` chỉ số chính cộng 1 chỉ số lỗi (1 = không lỗi, không `hard_fail`): `high < 0` ở mức `alpha/(m+1)` → `ROLLBACK`, `worse:<metric>` hoặc `errors_up`.
-4. p95 độ trễ hoặc trung bình token vượt tỉ lệ trong `[limits]` → `ROLLBACK`, `latency_up` hoặc `tokens_up`. p95 lấy theo hạng gần nhất như Phase 0, chỉ trên các cặp có đủ số của cả hai bản. Thiếu số liệu thì bỏ qua và ghi chú trong lý do.
+4. p95 độ trễ hoặc trung bình token vượt tỉ lệ trong `[limits]` → `ROLLBACK`, `latency_up` hoặc `tokens_up`. p95 lấy theo hạng gần nhất như Phase 0, chỉ trên các cặp có đủ số của cả hai bản. Thiếu số liệu (quá 5% số cặp không lỗi) thì không `PROMOTE`: `HOLD`, `no_latency_data` hoặc `no_tokens_data` (sửa khi review, ADR 0002).
 5. Lát cắt có từ 30 câu, kiểm "tệ hơn" theo Holm trên mọi lát cắt → `HOLD`, `slice_drop:<slice>`.
-6. Có bản neo và `low ≤ -margin` so với neo → `HOLD`, `anchor_drop:<metric>`.
-7. Mọi chỉ số chính có `low > -margin` ở mức `alpha` → `PROMOTE`, `not_worse`. Còn lại → `HOLD`, `inconclusive:<metric>`.
+6. Có bản neo: neo lỗi ≥ 5% → `HOLD`, `infra_unhealthy`; neo ít hơn `min_samples` → `HOLD`, `too_few_samples`; `low ≤ -margin` so với neo → `HOLD`, `anchor_drop:<metric>`.
+7. Mọi chỉ số chính có `low > -margin` ở mức `alpha` → `PROMOTE`, `not_worse`, trừ khi bản cũ có điểm ≤ `margin` (không thể tụt quá `margin` nên không chứng minh được gì). Còn lại → `HOLD`, `inconclusive:<metric>`.
 
 - [x] Test một ca cho mỗi luật với `n=300`: 30/0 → `ROLLBACK`; 22/16 → `HOLD` `inconclusive`; giống hệt → `PROMOTE`; `n=50` → `HOLD`; cả hai lỗi 10% → `PAUSE`; candidate thiếu 40 câu → `ROLLBACK`; trung bình ổn nhưng một lát cắt 40 câu tụt 15 câu, các lát cắt khác tăng bù 15 câu → `HOLD` `slice_drop`; p95 gấp đôi → `ROLLBACK` `latency_up`.
 - [x] Test bản cũ có 10% `hard_fail` nhưng không lỗi hạ tầng, bản mới giống hệt → `PROMOTE`, không `PAUSE`.

@@ -73,7 +73,7 @@ def test_defaults(tmp_path):
         ("tokens_ratio", "token_ratio", "token_ratio"),
         ("required =", "requird =", "requird"),
         ('primary = ["intent", "slots_f1"]', "primary = []", "primary"),
-        ("min_samples = 300", "min_samples = 0", "min_samples"),
+        ("min_samples = 300", "min_samples = 99", "min_samples"),
         ('name = "massive-json"', "name =", "TOML"),
         ('name = "massive-json"', "name = " + "[" * 5000, "TOML"),
         ("latency_p95_ratio = 1.5", "latency_p95_ratio = inf", "limits"),

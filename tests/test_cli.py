@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from lrg.core.config import load_contract
 from lrg.core.gate import find_failures
 from lrg.core.io import pair, read_rows
 from lrg.core.report import verdict_markdown
-from lrg.core.types import Failure, Verdict
+from lrg.core.types import Failure, MetricResult, Verdict
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
 
@@ -138,3 +139,37 @@ def test_examples_are_usable_from_another_folder(tmp_path, monkeypatch):
         shutil.copy(f, tmp_path)
     monkeypatch.chdir(tmp_path)
     assert gate("good.jsonl", stable=Path("stable.jsonl"), contract=Path("contract.toml")) == 0
+
+
+def test_a_crash_before_the_command_runs_is_not_a_rollback(monkeypatch):
+    def missing(name):
+        raise ModuleNotFoundError(name)
+
+    monkeypatch.setattr(cli, "version", missing)
+    assert gate(EXAMPLES / "good.jsonl") == 3
+
+
+def test_markdown_shows_names_from_files_as_plain_text():
+    name = "x`|\n# <img src=x> ![a](http://b)"
+    m = MetricResult(name, 300, 1.0, 1.0, 0.0, 0.0, 0.0)
+    text = verdict_markdown(Verdict("HOLD", (name,), (m,), (m,), 300, name, "s", "k"), [], "en")
+    assert "\n# <img" not in text
+    for line in text.splitlines():
+        if "<img" in line:
+            outside = re.sub(r"`[^`]*`", "", line)
+            assert "<img" not in outside and "![" not in outside
+            assert not line.startswith("|") or len(re.findall(r"(?<!\\)\|", line)) == 6
+
+
+def test_control_characters_never_reach_the_terminal(tmp_path, capsys):
+    hostile = "\x1b]0;owned\x07\x1b[2J\r\x9b1m\u202eabc"
+    text = verdict_markdown(
+        Verdict("HOLD", ("x",), (), (), 300, "c", "s", "k"), [Failure("i", "a\nb\tc", "e", "ok", hostile, ())], "vi"
+    )
+    assert "a\nb\tc" in text
+    path = tmp_path / "c.jsonl"
+    path.write_text(json.dumps({"id": hostile, "input": "x", "output": "1"}), encoding="utf-8")
+    assert gate(path) == 3
+    err = capsys.readouterr().err
+    assert "id lạ" in err
+    assert not set(hostile) - set("]0;owned[2J1mabc") & set(text + err)
