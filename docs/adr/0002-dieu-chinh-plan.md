@@ -47,3 +47,12 @@ Phase 9 gọi bản tụt dưới 2 điểm là "tốt", nên tỉ lệ chặn n
 - Đổi phép kiểm "tệ hơn" sang so với -2 điểm: giảm chặn nhầm, nhưng là nới luật. Muốn làm thì cần ADR riêng và chạy lại.
 - Tăng `truth` hoặc số bản phát hành dù còn dư hạn mức: phần chia đã khoá, và 40 bản là phạm vi đã duyệt.
 - Phase 5 và 10, spec, `00-shared.md`: không cần sửa.
+
+## Bổ sung sau review Phase 2 (2026-12-25)
+
+Luật cứng 8 đòi "thiếu bằng chứng thì `HOLD`, không bao giờ `PROMOTE`", nhưng luật 2.2 vẫn cho qua vài ca. Ta sửa theo luật cứng. Các sửa đổi này chỉ biến `PROMOTE` thành `HOLD`; `margin`, `alpha` và tỉ lệ 1,5 giữ nguyên. Kết luận trên dữ liệu Phase 0 và mô phỏng không đổi.
+
+- Contract có `[limits]` mà quá 5% số cặp không lỗi thiếu số đo: `HOLD`, `no_latency_data` hoặc `no_tokens_data`. Trước đây chỉ ghi chú rồi `PROMOTE`. Mốc 5% vì phần thiếu có thể chính là đuôi trên p95. Không có số đo thì bỏ giới hạn đó khỏi contract.
+- Điểm bản cũ ≤ `margin` ở một chỉ số chính: `HOLD`, `inconclusive:<metric>`. Bản cũ gần như sai hết thì bản mới không thể tụt quá `margin`, nên phép kiểm luôn qua.
+- Bản neo lỗi từ 5% hoặc ít hơn `min_samples` câu: `HOLD`.
+- `min_samples` trong contract phải từ 100, đúng giới hạn của phép xấp xỉ chuẩn (Task 2.1).
