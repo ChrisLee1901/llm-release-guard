@@ -32,30 +32,33 @@ Xong phase thì tự merge vào main.
 
 ### Task 4.1: Cổng model trên PR 🤖
 
-**Files:** Create `.github/workflows/model-gate.yml`, `releases/ci/*.toml`, `contracts/ci-massive.toml` (`min_samples = 100`, `margin = 0.10`, `primary = ["intent"]`, không `slices`, không `latency_p95_ratio`)
+**Files:** Create `.github/workflows/model-gate.yml`, `releases/ci/*.toml`, `contracts/ci-massive.toml` (`min_samples = 100`, `margin = 0.10`, `primary = ["intent"]`, không `slices`, không `latency_p95_ratio`); Test `tests/test_ci_gate.py`
+
+**Đã có từ Phase 3:** `lrg run` (chạy tiếp được, cần chạy ở gốc repo), biến môi trường `LLAMA_SERVER` và `LRG_MODELS`, `scripts/fetch_model.py` (kiểm hash). `releases/massive-json/*.toml` là bản ghi của thí nghiệm, có test khoá request theo Phase 0: **không sửa**. Bản được kiểm trên PR là `releases/ci/stable.toml`: như `massive-json/stable` nhưng `contract = "ci-massive"` và file model Q4_K_M.
 
 - [ ] Workflow chạy trên mọi PR, không lọc `paths` ở `on:`, vì check bắt buộc mà bị bỏ qua sẽ treo PR. Job đầu xác định PR có đổi `prompts/**`, `releases/**`, `contracts/**`, `src/lrg/**` không. Job cuối `model-ok` luôn chạy (`if: always()`): xanh khi không cần kiểm hoặc cổng không trả `ROLLBACK`, đỏ khi job kiểm lỗi. Dùng `pull_request`, không dùng `pull_request_target`; quyền chỉ đọc.
-- [ ] Runner `ubuntu-latest`, llama.cpp bản CPU Linux đã ghim, `Qwen3.5-0.8B-Q4_K_M` (533 MB) trong `actions/cache` theo SHA-256.
-- [ ] Chạy bản ở nhánh gốc và bản trong PR trên `smoke` **trong cùng một job**, không cache kết quả: CPU của các runner khác nhau có thể cho kết quả khác nhau. Contract đọc từ nhánh gốc để PR không tự nới ngưỡng.
-- [ ] Bắt mã thoát của `lrg gate`: 1 và 3 thì đỏ, 2 thì xanh kèm cảnh báo, vì 100 câu không đủ kết luận lỗi nhỏ. Báo cáo ghi thẳng: cổng CI chỉ đáng tin với lỗi từ khoảng 10 điểm trở lên; lỗi nhỏ hơn do cổng 600 câu trên Kaggle lo.
-- [ ] Ghi báo cáo Markdown vào `$GITHUB_STEP_SUMMARY`, nên không cần quyền ghi và chạy được với PR từ fork.
+- [ ] Runner `ubuntu-latest`, llama.cpp bản CPU đã ghim: `llama-b13701-bin-ubuntu-x64.tar.gz`, SHA-256 `f7d24325a81b07f5fcf4d60c25ec57322904082b19fd614bb567e5849acdb119`. Model `Qwen3.5-0.8B-Q4_K_M.gguf` (533 MB, cùng `revision` với `massive-json/stable`), SHA-256 `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517`, để trong `actions/cache` theo SHA-256.
+- [ ] Chạy bản ở nhánh gốc và bản trong PR trên `smoke` **trong cùng một job**, không cache kết quả: CPU của các runner khác nhau có thể cho kết quả khác nhau. Contract **và lệnh `lrg gate`** lấy từ nhánh gốc để PR không tự nới ngưỡng hay sửa cổng; mỗi bên dùng `lrg run` của chính mình, chạy trong worktree riêng. Nhánh gốc chưa có `releases/ci/stable.toml` (chỉ xảy ra ở PR tạo ra nó) thì so bản trong PR với chính nó và ghi rõ trong báo cáo.
+- [ ] Bắt mã thoát của `lrg gate`: 1 và 3 thì đỏ. Mã 2 gộp hai kết luận, nên đọc `decision` trong JSON: `HOLD` thì xanh kèm cảnh báo, vì 100 câu không đủ kết luận lỗi nhỏ; `PAUSE` thì **đỏ**, vì hạ tầng lỗi nghĩa là chưa kiểm được gì. Thiếu file hoặc giá trị lạ cũng đỏ. Test bảng quyết định này. Báo cáo ghi thẳng: cổng CI chỉ đáng tin với lỗi từ khoảng 10 điểm trở lên; lỗi nhỏ hơn do cổng 600 câu trên Kaggle lo.
+- [ ] Ghi báo cáo Markdown vào `$GITHUB_STEP_SUMMARY`, nên không cần quyền ghi và chạy được với PR từ fork. Hai bên có cùng `release_id` thì ghi thẳng "bản phát hành CI không đổi, chỉ kiểm code chạy"; PR đổi file trong `releases/` ngoài `releases/ci/` thì ghi rõ thay đổi đó không được CI chạy model.
+- [ ] Mỗi lượt gọi có hạn 30 giây (`client.TIMEOUT`), đặt cho T4. Đo độ trễ trên runner CPU trước: có câu bị `timeout` thì thêm `--timeout` cho `lrg run`, vì từ 5% câu lỗi là cổng ra `PAUSE`.
 - [ ] `timeout-minutes: 60`. Đo thời gian thật; quá lâu thì giảm `examples` ở cả hai bản, không giảm số câu.
 
 ### Task 4.2: Kiểm tra bảo mật và phụ thuộc 🤖
 
-- [ ] Bật CodeQL (Python, JavaScript), Dependabot hằng tuần (`uv`, `npm`, `github-actions`, `docker`), quét secret bằng `gitleaks` trong CI.
+- [ ] Bật CodeQL (Python; thêm JavaScript khi `web/package.json` đã có, nếu không job sẽ đỏ), Dependabot hằng tuần (`uv`, `github-actions`; thêm `npm` cùng lúc với web, `docker` ở Phase 6), quét secret bằng `gitleaks` trong CI.
 - [ ] Test `tests/test_workflows.py`: mọi `uses:` ghim SHA 40 ký tự; không có `pull_request_target`; `runs-on` chỉ thuộc nhãn chuẩn miễn phí; `upload-artifact` có `retention-days: 3`.
 
 ### Task 4.3: Phát hành 🤖
 
 **Files:** Create `.github/workflows/{pages,release}.yml`
 
-- [ ] `pages.yml`: push `main` → build wheel, build web, kiểm tra, deploy. Chỉ job deploy có `pages: write` và `id-token: write`.
+- [ ] `pages.yml` (làm sau khi Task 5.2 đã vào `main`): push `main` → build wheel, build web, kiểm tra, deploy. Chỉ job deploy có `pages: write` và `id-token: write`.
 - [ ] `release.yml`: tag `v*` → chạy lại CI, build wheel, tạo GitHub Release kèm `SHA256SUMS`. Ở v1.0 thêm ảnh Docker lên GHCR, đặt public.
-- [ ] Dùng `gh api` bật Pages với nguồn GitHub Actions, và bảo vệ nhánh `main` yêu cầu `ci-ok` **và** `model-ok`. Không yêu cầu số người duyệt PR, vì Claude tự merge khi check xanh.
+- [ ] Dùng `gh api` bật Pages với nguồn GitHub Actions, và bảo vệ nhánh `main` yêu cầu `ci-ok` **và** `model-ok`. Không yêu cầu số người duyệt PR, vì Claude tự merge khi check xanh. Chỉ bật bảo vệ sau khi cả hai check đã chạy xong ít nhất một lần; từ đó mọi thay đổi vào `main` đi qua PR.
 
 ### Task 4.4: Bằng chứng cổng hoạt động 🤖
 
-- [ ] PR A: viết lại prompt cùng nghĩa. Kỳ vọng: không đỏ.
-- [ ] PR B: dùng bản lỗi "nửa nhãn" ở Task 3.3. Kỳ vọng: đỏ với `worse:intent`. Để PR ở trạng thái đóng, gắn nhãn `demo`, dẫn link từ README.
+- [ ] PR A: `releases/ci/stable.toml` trỏ sang `prompts/massive-json/v2.md` (prompt của `good-reworded`). Kỳ vọng: không đỏ.
+- [ ] PR B: `releases/ci/stable.toml` lấy phần `[prompt]` của `releases/massive-json/bad-half-labels.toml`. Kỳ vọng: `model-ok` đỏ với `worse:intent`, còn `ci-ok` vẫn xanh, để thấy test thường không bắt được lỗi này. Để PR ở trạng thái đóng, gắn nhãn `demo`, dẫn link từ README.
 - [ ] Kết quả khác kỳ vọng thì ghi lại và tìm nguyên nhân bằng `superpowers:systematic-debugging`, không hạ ngưỡng cho xanh.

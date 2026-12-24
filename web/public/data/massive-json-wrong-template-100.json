@@ -12,6 +12,10 @@
  },
  "recorded_at": "2026-12-24",
  "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "model": {
+  "stable": "Qwen3.5-0.8B-Q8_0.gguf",
+  "candidate": "Qwen3.5-0.8B-Q8_0.gguf"
+ },
  "verdict": {
   "decision": "HOLD",
   "reasons": [
@@ -249,5 +253,6 @@
    "stable": "{\"intent\": \"alarm_set\", \"slots\": {}}",
    "candidate": "{\"intent\": \"general_joke\", \"slots\": {\"joke_type\": [\"hay\"]}}"
   }
- ]
+ ],
+ "failures_total": 14
 }

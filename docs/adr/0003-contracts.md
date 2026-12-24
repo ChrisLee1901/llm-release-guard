@@ -109,7 +109,10 @@ Bản chạy lại: cả năm ra `PROMOTE`, chênh lệch chỉ số chính 0. B
 
 ### Đọc kết quả cho đúng
 
-- `bad-wrong-template` bị gỡ dù tụt 3,7 điểm, ít hơn `margin` 5 điểm: cổng gỡ khi khoảng tin cậy nằm hẳn dưới 0, `margin` chỉ quyết định `PROMOTE` hay `HOLD`.
+- `bad-wrong-template` bị gỡ dù tụt 3,7 điểm (khoảng 95%: -5,4 tới -2,0), ít hơn `margin` 5 điểm: cổng gỡ khi khoảng tin cậy nằm hẳn dưới 0, `margin` chỉ quyết định `PROMOTE` hay `HOLD`. Đây là hệ quả đã biết của luật (ADR 0002), không phải lỗi, nhưng `margin` không có nghĩa là "tụt dưới 5 điểm thì được qua". Trong 3,7 điểm có một câu (`15427`) đúng nhãn nhưng JSON trùng khoá nên bị tính hỏng.
+- `selftest` là phép thử dễ. Hai bản lỗi hỏng gần như theo định nghĩa: `bad-renamed-tool` sai tên hàm ở mọi lời gọi, `bad-16-tokens` bị cắt ở 100/100 câu. Qua `selftest` chứng minh contract nối đúng dây, không chứng minh bắt được lỗi nhỏ.
+- Bản chạy lại cho output y hệt, nên `PROMOTE` ở đó chỉ cho thấy hệ thống lặp lại được, không đo tỉ lệ chặn nhầm. Việc đó thuộc Phase 9.
+- `good-reworded` được `PROMOTE` nhưng lát `qa` (65 câu) tụt 4,6 điểm intent, khoảng chưa hiệu chỉnh nằm dưới 0. Sau hiệu chỉnh Holm cho nhiều lát thì không đủ để ra `slice_drop`.
 - `good-better-quant` chậm hơn 1,41 lần ở p95, gần giới hạn 1,5; lượt đo khác có thể ra `latency_up`.
-- `qa-short` có F1 nền chỉ 0,37: contract bắt được việc mất đoạn văn, không nói model trả lời tốt.
+- `qa-short` có F1 nền chỉ 0,37: contract bắt được việc mất đoạn văn, không nói model trả lời tốt. Đếm thêm sau khi có kết quả, không dùng để quyết định: 82/100 output của bản cũ có chứa đáp án nhưng chỉ 9/100 trùng khớp, vì model hay viết cả câu thay vì câu trả lời ngắn nhất. F1 ở đây vì vậy phạt độ dài là chính; bản mới viết ngắn hơn có thể tăng F1 mà không trả lời đúng hơn.
 - `ok` của `summary-free` chỉ là các luật hình thức, không đo chất lượng tóm tắt.

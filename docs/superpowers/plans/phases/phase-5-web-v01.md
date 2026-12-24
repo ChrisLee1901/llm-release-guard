@@ -6,7 +6,7 @@
 
 ## Cách chạy phase này bằng Sonnet
 
-**Trước khi chạy:** Phase 2 và 3 đã merge vào `main`. Bạn tự gõ lệnh `/design` ở Task 5.1 và chọn hướng **trước**, rồi mới dán prompt dưới.
+**Trước khi chạy:** Phase 2 và 3 đã merge vào `main`. Không cần chọn thiết kế: người dùng đã uỷ quyền Task 5.1 cho subagent `opus` (2026-12-25).
 
 1. Mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`.
 2. Dán prompt:
@@ -19,7 +19,7 @@ Chỉ mở spec/research khi một task ghi rõ cần, hoặc khi plan chưa rõ
 Làm trên nhánh `phase-5` tách từ main (hoặc nhánh `task-<id>` nếu chạy song song bằng worktree).
 Tự làm hết, kể cả push, merge vào main, tạo repo, gắn tag và chạy Kaggle, theo mục
 "Tự làm và khi nào hỏi" trong 00-shared.md. Chỉ hỏi tôi ở step có nhãn 👤.
-Tôi đã chọn hướng thiết kế ở Task 5.1; hỏi tôi file hoặc link thiết kế nếu chưa thấy trong repo.
+Task 5.1: giao một subagent opus dùng skill hallmark tự chọn hướng thiết kế, không hỏi tôi.
 Đánh dấu [x] từng step khi xong. Commit theo từng task.
 Xong phase thì tự merge vào main.
 ```
@@ -29,12 +29,14 @@ Xong phase thì tự merge vào main.
 
 ---
 
-### Task 5.1: Thiết kế bằng `/design` 👤 chạy lệnh và chọn, 🤖 ghi lại
+### Task 5.1: Thiết kế 🤖 (người dùng uỷ quyền)
 
-- [ ] 👤 Chạy trong Claude Code:
+Ngày 2026-12-25 người dùng giao mọi quyết định cho `opus`, nên bước này không còn là 👤. Người dùng vẫn đổi được hướng sau khi xem.
+
+- [ ] Subagent `opus` dùng skill `hallmark` với đề bài:
 
 ```
-/design Trang demo "llm-release-guard": trạm kiểm định cho bản phát hành LLM.
+Trang demo "llm-release-guard": trạm kiểm định cho bản phát hành LLM.
 Người xem: nhà tuyển dụng và kỹ sư AI, có 60 giây. Song ngữ VI/EN, sáng/tối, dùng được trên điện thoại.
 Màn 1: một ca thật, bản mới vẫn trả 200 OK nhưng sai, và trạm kiểm định gỡ nó.
 Màn 2: phát lại 8 bản phát hành, mỗi ca có thay đổi, kết luận, chỉ số kèm khoảng tin cậy, câu sai cạnh nhau.
@@ -44,7 +46,7 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 Đưa ra 3 hướng khác hẳn nhau.
 ```
 
-- [ ] 👤 Chọn một hướng; trả lời "tuỳ bạn" thì Claude chọn và ghi lý do. Nếu `/design` không có trên tài khoản, dùng skill `hallmark` với cùng nội dung.
+- [ ] Chính subagent đó chọn một hướng, ghi lý do và hai hướng bị loại vào `docs/design-system.md`, nêu rõ là `opus` chọn theo uỷ quyền.
 - [ ] 🤖 Ghi màu, chữ, khoảng cách, thành phần vào `docs/design-system.md`. Biểu đồ khoảng tin cậy theo skill `dataviz`.
 
 ### Task 5.2: Khung web và phần phát lại 🤖
@@ -53,7 +55,13 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 
 - [ ] `base: "/llm-release-guard/"`; điều hướng bằng hash để tải lại trang không 404.
 - [ ] Test: output `<img src=x onerror=alert(1)>` hiện nguyên văn dạng chữ; không dùng `dangerouslySetInnerHTML`; hai file ngôn ngữ đủ khoá như nhau; dữ liệu lỗi thì hiện thông báo và nút thử lại.
-- [ ] Mỗi ca ghi rõ "đã ghi ngày ..., trên phần cứng ..."; không để người xem tưởng đang chạy trực tiếp.
+- [ ] Mỗi ca ghi rõ "đã ghi ngày ..., trên phần cứng ...", tên file model hai bên (`model`) và số câu; không để người xem tưởng đang chạy trực tiếp.
+- [ ] `web/public/data/` đã có sẵn từ Task 3.4: tạo khung Vite mà không xoá nó. Bản ghi do `scripts/export_replay.py` sinh, không sửa tay.
+- [ ] Câu sai: ghi "hiện 20 trên `failures_total`". Ca `PROMOTE` cũng có câu sai, phải giải thích là bản tốt vẫn sai vài câu. `summary-free` có danh sách rỗng nhưng `failures_total` > 0: ghi "không hiện vì giấy phép", không ghi "không có câu sai". `expected` có thể là chuỗi, danh sách hoặc object.
+- [ ] Biểu đồ vẽ cả mốc 0 và `-margin` (lấy từ contract). Ca sai template ghi rõ 100 câu là `HOLD`, cùng bản đó trên 600 câu là `ROLLBACK`. Ca `qa-short` ghi F1 nền chỉ 0,37.
+- [ ] Mọi mã trong `verdict.reasons` có câu giải thích ở cả hai ngôn ngữ; test quét tám bản ghi và bảng mã ở `00-shared.md`.
+- [ ] Hiện nguồn và giấy phép cạnh mỗi ca theo `data/ATTRIBUTION.md` (MASSIVE CC BY 4.0, XQuAD CC BY-SA 4.0, BFCL Apache 2.0).
+- [ ] Thêm job `web` vào `ci.yml` (`pnpm install --frozen-lockfile`, kiểm kiểu, unit test, build, Playwright) và cho `ci-ok` phụ thuộc nó; bật CodeQL JavaScript và Dependabot `npm`.
 
 ### Task 5.3: Tự thử trong trình duyệt 🤖
 
@@ -62,7 +70,7 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 **Produces:** `src/lrg/core/browser.py`: `run(contract_toml: str, stable: str, candidate: str) -> str`, trả JSON `{ok: true, verdict, failures, markdown: {vi, en}}` hoặc `{ok: false, error, line}`.
 
 - [ ] Pyodide 314.0.8 tự host cùng trang, chạy trong Web Worker, chỉ tải khi mở màn này. Nạp wheel của repo bằng `unpackArchive`.
-- [ ] Có 5 mẫu contract chọn sẵn và nút "dùng file mẫu". Giới hạn 10 MB và 20.000 dòng mỗi file, báo trước khi xử lý.
+- [ ] Có 5 mẫu contract chọn sẵn và nút "dùng file mẫu". File mẫu là bản sao nhỏ của kết quả thật cho MASSIVE, ghi nguồn, hoặc `examples/` (dữ liệu tự viết, phải ghi rõ là không phải output của model). Không dùng dữ liệu WikiLingua (CC BY-NC-SA). `runs/` không có trên CI, nên file mẫu phải được commit. Giới hạn 10 MB và 20.000 dòng mỗi file, báo trước khi xử lý.
 - [ ] Test: ba cặp file mẫu cho kết luận trùng khớp `lrg gate`; dòng hỏng thì hiện số dòng; `family="custom"` bị từ chối; khi xử lý không có request mạng nào.
 - [ ] Kết luận tải về được dạng JSON và Markdown.
 
@@ -74,7 +82,8 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 
 ### Task 5.5: Ra mắt v0.1 🤖
 
-- [ ] README tiếng Anh: vấn đề trong 2 câu, link demo, kết quả thật, chạy thử trong 3 lệnh, cách cắm dữ liệu riêng, sơ đồ, **giới hạn**, repo liên quan. Thêm `README.vi.md` tóm tắt.
+- [ ] README tiếng Anh: vấn đề trong 2 câu, link demo, kết quả thật, chạy thử trong 3 lệnh, cách cắm dữ liệu riêng, sơ đồ, **giới hạn**, repo liên quan. Ba lệnh dùng `examples/`, không cần GPU hay model. Mục giới hạn lấy từ "Đọc kết quả cho đúng" ở ADR 0003: bản tụt nhẹ dưới `margin` vẫn bị gỡ, `qa-short` F1 nền 0,37, contract 100 câu chỉ bắt lỗi lớn, `ok` không đo chất lượng, chưa đo tỉ lệ chặn nhầm. Thêm `README.vi.md` tóm tắt.
 - [ ] Thử theo README trong thư mục sạch, từ clone tới kết luận.
 - [ ] Chạy `/code-review` và `superpowers:verification-before-completion`.
+- [ ] Đổi `version` trong `pyproject.toml` từ `0.1.0.dev0` thành `0.1.0` (kèm `uv.lock`) trước khi gắn tag.
 - [ ] Đủ điều kiện ở `00-shared.md` thì gắn tag `v0.1.0`, rồi mở link demo thật kiểm lại. Dòng CV mẫu: *"Built a zero-cost release gate for LLMs that blocks prompt and quantization regressions across 4 output types; runs in GitHub Actions and in the browser."*

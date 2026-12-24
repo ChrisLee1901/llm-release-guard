@@ -14,7 +14,7 @@ from pathlib import Path
 import check_run  # also puts kaggle/src on sys.path
 import run
 
-from lrg.core.config import load_contract
+from lrg.core.config import load_contract, load_release
 from lrg.core.gate import decide, find_failures
 from lrg.core.io import pair, read_rows
 
@@ -138,12 +138,12 @@ CASES = [
 
 
 def judge(contract, pairs, stable_id, candidate_id):
-    """(verdict, failures) as they go into a record."""
+    """(verdict, failures, number of all failures) as they go into a record."""
     verdict = asdict(decide(contract, pairs, stable_id=stable_id, candidate_id=candidate_id))
-    failures = [] if contract.name in NO_TEXT else find_failures(contract, pairs, MAX_FAILURES)
-    return verdict, [
-        {"input": f.input, "expected": f.expected, "stable": f.stable, "candidate": f.candidate} for f in failures
-    ]
+    failures = find_failures(contract, pairs, len(pairs))
+    shown = [] if contract.name in NO_TEXT else failures[:MAX_FAILURES]
+    texts = [{"input": f.input, "expected": f.expected, "stable": f.stable, "candidate": f.candidate} for f in shown]
+    return verdict, texts, len(failures)
 
 
 def _side(path):
@@ -154,10 +154,9 @@ def _side(path):
 
 def _record(files, contract_name, release, split, case_id, title, change, recorded_at, hardware):
     contract = load_contract(ROOT / "contracts" / f"{contract_name}.toml")
-    (stable, stable_id), (candidate, candidate_id) = (
-        _side(files[f"releases/{contract_name}/{name}.toml", split]) for name in ("stable", release)
-    )
-    verdict, failures = judge(contract, pair(stable, candidate), stable_id, candidate_id)
+    paths = [f"releases/{contract_name}/{name}.toml" for name in ("stable", release)]
+    (stable, stable_id), (candidate, candidate_id) = (_side(files[path, split]) for path in paths)
+    verdict, failures, total = judge(contract, pair(stable, candidate), stable_id, candidate_id)
     return {
         "schema": 1,
         "id": case_id,
@@ -166,8 +165,10 @@ def _record(files, contract_name, release, split, case_id, title, change, record
         "change": dict(zip(("vi", "en"), change, strict=True)),
         "recorded_at": recorded_at,
         "hardware": hardware,
+        "model": dict(zip(("stable", "candidate"), (load_release(ROOT / p).model["file"] for p in paths), strict=True)),
         "verdict": verdict,
         "failures": failures,
+        "failures_total": total,
     }
 
 

@@ -29,7 +29,7 @@ Người dùng đã cho phép (2026-12-25): commit, push, mở PR, merge vào `m
 1. Cần đăng nhập hoặc thao tác mà chỉ chủ tài khoản làm được.
 2. Phase 0 ra NO-GO.
 3. Có khả năng phát sinh chi phí, hoặc phải phá một luật cứng trong `CLAUDE.md`.
-4. Hướng thiết kế web (Task 5.1).
+4. ~~Hướng thiết kế web (Task 5.1).~~ Người dùng đã uỷ quyền ngày 2026-12-25: subagent `opus` tự chọn.
 
 Khi buộc phải hỏi: gộp mọi thứ vào một lần, ghi đúng lệnh hoặc nút cần bấm, và làm tiếp các việc không phụ thuộc. Lựa chọn khác thì tự quyết, ghi vào ADR.
 
