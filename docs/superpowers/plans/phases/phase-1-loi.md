@@ -58,18 +58,18 @@ Xong phase thì tự merge vào main.
 **Files:** Create `src/lrg/core/evaluators.py`, `src/lrg/core/text.py`; Test `tests/core/test_evaluators.py`
 **Produces:** `evaluate(row: Row, contract: Contract) -> Score`; `text.normalize(s) -> str`, `text.token_f1(a, b) -> float`, `text.chrf(hyp, ref) -> float`.
 
-- [ ] Chung: `row.error` khác rỗng → mọi giá trị 0, `hard_fail=True`, lý do `error`.
-- [ ] **exact**, chỉ số `match`: `"Alarm_Set "` khớp `"alarm_set"`; `"1.234,5"` khớp `1234.5` khi `number_format="vi"`; `tolerance=0.01` thì `3.14` khớp `3.145`; `"Đáp án: B"` khớp `"B"` khi có `pattern="([A-D])\\b"`.
-- [ ] **structured**, chỉ số `valid`, mỗi trường vô hướng một chỉ số, mỗi trường dạng map một chỉ số `<tên>_f1`:
+- [x] Chung: `row.error` khác rỗng → mọi giá trị 0, `hard_fail=True`, lý do `error`.
+- [x] **exact**, chỉ số `match`: `"Alarm_Set "` khớp `"alarm_set"`; `"1.234,5"` khớp `1234.5` khi `number_format="vi"`; `tolerance=0.01` thì `3.14` khớp `3.145`; `"Đáp án: B"` khớp `"B"` khi có `pattern="([A-D])\\b"`.
+- [x] **structured**, chỉ số `valid`, mỗi trường vô hướng một chỉ số, mỗi trường dạng map một chỉ số `<tên>_f1`:
   - JSON có chữ thừa bên ngoài → `valid=0`, `hard_fail=True`, `reasons=("not_json",)`.
   - thiếu `slots` → `valid=0`, lý do `missing:slots`.
   - `slots` dự đoán đúng 1 trong 2, không thừa → `slots_f1 == 2/3`; cả hai rỗng → `1.0`.
   - khoá JSON lặp → `hard_fail`.
   - gọi công cụ: đúng tên và tham số → `call=1`; đúng tên sai tham số → `call=0`, `call_name=1`; thứ tự tham số không ảnh hưởng. `expected`: mỗi tham số là danh sách giá trị được chấp nhận, có `""` nghĩa là được phép bỏ qua (`{"unit": ["units", ""]}`). Tham số lạ → `call=0`.
-- [ ] **short_text**, chỉ số `f1`: `expected` là danh sách thì lấy điểm cao nhất; giữ dấu tiếng Việt (`"ma"` khác `"má"`); `"năm 1945"` so `"1945"` → `2/3`.
-- [ ] **free_text**, chỉ số `ok` (1 nếu không vi phạm), thêm `chrf` khi có đáp án mẫu. Vi phạm: `empty`; `truncated` (`finish_reason="length"`); `repetition` (một 4-gram từ lặp từ 5 lần); `wrong_language` (contract `language="vi"`, văn bản từ 40 ký tự và dưới 2% ký tự có dấu tiếng Việt); `new_number` (số trong output không có trong input, chỉ khi `check_numbers=true`). Mẫu câu từ chối chỉ thêm lý do `warn:refusal`, không đổi điểm.
-- [ ] **custom**: `options.function = "checks/my.py:score"`, hàm nhận `Row`, trả `dict[str, float]`. Giá trị ngoài [0,1] hoặc NaN → `ConfigError`. Chỉ nạp được qua CLI; trong trình duyệt trả lỗi rõ ràng.
-- [ ] Ghi `# shortcut:` cho kiểm tra ngôn ngữ và số: là phép xấp xỉ, nâng cấp khi thêm ngôn ngữ khác.
+- [x] **short_text**, chỉ số `f1`: `expected` là danh sách thì lấy điểm cao nhất; giữ dấu tiếng Việt (`"ma"` khác `"má"`); `"năm 1945"` so `"1945"` → `2/3`.
+- [x] **free_text**, chỉ số `ok` (1 nếu không vi phạm), thêm `chrf` khi có đáp án mẫu. Vi phạm: `empty`; `truncated` (`finish_reason="length"`); `repetition` (một 4-gram từ lặp từ 5 lần); `wrong_language` (contract `language="vi"`, văn bản từ 40 ký tự và dưới 2% ký tự có dấu tiếng Việt); `new_number` (số trong output không có trong input, chỉ khi `check_numbers=true`). Mẫu câu từ chối chỉ thêm lý do `warn:refusal`, không đổi điểm.
+- [x] **custom**: `options.function = "checks/my.py:score"`, hàm nhận `Row`, trả `dict[str, float]`. Giá trị ngoài [0,1] hoặc NaN → `ConfigError`. Chỉ nạp được qua CLI; trong trình duyệt trả lỗi rõ ràng.
+- [x] Ghi `# shortcut:` cho kiểm tra ngôn ngữ và số: là phép xấp xỉ, nâng cấp khi thêm ngôn ngữ khác.
 
 ### Task 1.4: Đọc và ghép hai file 🤖
 
