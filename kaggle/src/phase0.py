@@ -109,7 +109,7 @@ class Server:
         self.process = subprocess.Popen([*command, *args], env=server_env(command, gpu), stdout=self.log, stderr=self.log)
 
     def wait(self, timeout=300):
-        """Wait until ready, then warm up: on a T4 the first use compiles the CUDA kernels (1 to 3 minutes)."""
+        """Wait until ready, then warm up: on a T4 the first use compiles the CUDA kernels (up to 4.5 minutes)."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self.process.poll() is not None:
@@ -120,7 +120,7 @@ class Server:
                 time.sleep(0.3)
                 continue
             body = {"messages": [{"role": "user", "content": "một hai ba " * 300}], "max_tokens": 16}
-            self.post("/v1/chat/completions", body, timeout=300)
+            self.post("/v1/chat/completions", body, timeout=600)
             return self
         self.stop()
         raise ServerDied(f"{self.url} did not come up, see {self.log.name}")
@@ -203,8 +203,8 @@ def on_both_gpus(jobs):
 
 def run_model(session, command, model, gpu, name, work):
     """Start a server for the model, run work(server), stop it."""
-    # shortcut: fixed 600 s guess for start and warm-up (measured up to 195 s), use real timings if sessions get tight
-    if not session.can_start(600):
+    # shortcut: fixed 900 s guess for start and warm-up (measured up to 262 s), use real timings if sessions get tight
+    if not session.can_start(900):
         raise Stop
     server = Server(command, model, gpu, session.logs / f"{name}.log")
     session.add_server(server)
