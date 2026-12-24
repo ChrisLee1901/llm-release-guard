@@ -145,6 +145,7 @@ class Session:
         """call(row) -> dict for each row that has no result yet. True when the job is done.
 
         Exceptions listed in `expected` are results: stored as "failed", never retried.
+        One with a true `mid_run` is never a result: the server that was working is gone, so the caller restarts it.
         """
         self.plan(job_id, rows)
         if self.is_done(job_id):
@@ -158,6 +159,8 @@ class Session:
             try:
                 result = call(row)
             except expected as e:
+                if getattr(e, "mid_run", False):
+                    raise
                 result = {"failed": f"{type(e).__name__}: {e}"}
             except (OSError, ValueError, KeyError) as e:  # network, timeout, malformed reply
                 result = {"error": f"{type(e).__name__}: {e}"}

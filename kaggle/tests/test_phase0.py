@@ -157,10 +157,22 @@ def test_second_death_stops_the_job_only(tmp_path):
 
 
 def test_expected_failures_are_results_and_finish_the_job(tmp_path):
-    s, rows, starts = play(tmp_path, ["bad", "a", "die", "b"], (phase0.Rejected, phase0.ServerDied))
+    s, rows, starts = play(tmp_path, ["bad", "a", "unparsed"], (phase0.Rejected, phase0.ServerDied))
     assert starts == 1 and s.error is None and s.is_done("job")
-    assert "HTTP 400" in rows[0]["failed"] and rows[1]["output"] == "A"
-    assert "ServerDied" in rows[2]["failed"] and "ServerDied" in rows[3]["failed"]
+    assert "HTTP 400" in rows[0]["failed"] and rows[1]["output"] == "A" and "HTTP 500" in rows[2]["failed"]
+
+
+def test_crash_mid_run_is_never_recorded_as_a_result(tmp_path):
+    s, rows, starts = play(tmp_path, ["a", "die", "b"], (phase0.Rejected, phase0.ServerDied))
+    assert starts == 2 and "ServerDied" in s.error and not s.is_done("job")
+    assert [r["output"] for r in rows] == ["A"]
+
+
+def test_server_that_cannot_warm_up_never_started(tmp_path, monkeypatch):
+    monkeypatch.setenv("FAKE_BROKEN", "m.gguf")
+    with pytest.raises(phase0.ServerDied) as e:
+        phase0.Server(FAKE, "m.gguf", 0, tmp_path / "s.log", []).wait()
+    assert not e.value.mid_run
 
 
 def test_unexpected_http_400_is_an_error_and_keeps_the_job_open(tmp_path):
@@ -192,30 +204,3 @@ def test_on_both_gpus_uses_both_and_prefers_the_real_error():
 
     with pytest.raises((ValueError, session.Stop)):
         phase0.on_both_gpus([stop, crash])
-
-
-def test_full_flow_with_fake_server_then_resume(tmp_path):
-    def run(name, previous, elapsed0=0.0):
-        work = tmp_path / "input" / name
-        work.mkdir(parents=True)
-        fake = lambda s, c, t: phase0.pipeline(s, c, t, get_model=lambda n, _: n)  # noqa: E731
-        phase0.main(FAKE, ENV, tmp_path, work, previous, fake, elapsed0=elapsed0)
-        return work
-
-    late = run("late", None, session.STOP - 300)  # no time to start a server
-    assert phase0.message(late) == "CÒN 5 VIỆC"
-    one = run("one", late)
-    assert phase0.message(one) == "XONG TẤT CẢ"
-    results = sorted((one / "out").glob("*.jsonl"))
-    assert len(results) == 5
-    for path in results:
-        rows = [json.loads(line) for line in path.read_text("utf-8").splitlines()]
-        assert [r["output"] for r in rows] == [r["input"].upper() for r in phase0.load("smoke")[:5]]
-    with zipfile.ZipFile(one / "results.zip") as z:
-        names = z.namelist()
-    assert "env.json" in names and "progress.json" in names and any(n.startswith("logs/") for n in names)
-    assert phase0.previous_output(tmp_path / "input") == one
-    assert phase0.previous_output(tmp_path / "none") is None
-    two = run("two", one)
-    assert not json.loads((two / "progress.json").read_text("utf-8"))["progressed"]
-    assert phase0.message(two) == "XONG TẤT CẢ"

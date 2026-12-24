@@ -22,12 +22,12 @@ def build():
     cells = [
         "import os\nos.makedirs('/kaggle/temp/lrg/src')\nos.makedirs('/kaggle/temp/lrg/data')",
         *(f"%%writefile /kaggle/temp/lrg/src/{name}\n{source}" for name, source in sources.items()),
-        "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, '/kaggle/temp/lrg/src')\nimport phase0\n\n"
+        "import sys\nfrom pathlib import Path\n\nsys.path.insert(0, '/kaggle/temp/lrg/src')\nimport experiment\nimport phase0\n\n"
         "command = phase0.install(Path('/kaggle/temp'))\ndevices = phase0.check_gpus(command)",
         f"import base64, bz2\n\nfor name, blob in {json.dumps(blobs)}.items():\n"
         "    Path('/kaggle/temp/lrg/data', name).write_bytes(bz2.decompress(base64.b64decode(blob)))",
         f"env = phase0.environment(devices, {version!r})\n"
-        "phase0.main(command, env, previous=phase0.previous_output())",
+        "phase0.main(command, env, previous=phase0.previous_output(), pipeline=experiment.pipeline)",
         "print(phase0.message())",
     ]
     notebook = {

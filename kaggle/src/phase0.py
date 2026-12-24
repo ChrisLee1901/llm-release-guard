@@ -1,4 +1,4 @@
-"""Phase 0 on Kaggle T4 x2: tools, models, servers and the job loop."""
+"""Phase 0 on Kaggle T4 x2: tools, models, servers and the job loop. The experiment itself is in experiment.py."""
 
 import hashlib
 import http.client
@@ -29,9 +29,13 @@ Q3_17 = ("unsloth/Qwen3-1.7B-GGUF", "d7f544eead698dbd1f15126ef60b45a1e1933222")
 MODELS = {
     "Qwen3.5-0.8B-Q8_0.gguf": (*Q35_08, "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"),
     "Qwen3.5-0.8B-UD-Q2_K_XL.gguf": (*Q35_08, "8d992fef3b0bd269eb4ef2ed492b2b02f9027a055d6a764b700f4092593c9909"),
+    "Qwen3.5-0.8B-UD-Q8_K_XL.gguf": (*Q35_08, "167183aecc0735359970e977c21a88c7d69112be06aa5d2df27c0d2a23662805"),
     "Qwen3.5-2B-Q4_K_M.gguf": (*Q35_2, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"),
     "Qwen3.5-2B-UD-Q2_K_XL.gguf": (*Q35_2, "dbcf28421dece9c86884f9da5a2291c8214be7920623f1fcb663ed8f58b38ccb"),
+    "Qwen3.5-2B-UD-Q6_K_XL.gguf": (*Q35_2, "2f956e57c27b3f257916825d9d3bc174269f3df9c6fcf87a64da666c0e7a518a"),
     "Qwen3-1.7B-Q4_K_M.gguf": (*Q3_17, "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"),
+    "Qwen3-1.7B-UD-Q2_K_XL.gguf": (*Q3_17, "4a76542930ebab924832e9fe5d1970122564c026411162ee48a4d503b1a16f5f"),
+    "Qwen3-1.7B-UD-Q6_K_XL.gguf": (*Q3_17, "9e7232c93d12498a74a19826c367681314d86d5e468dacc6afe24bc6adbd7754"),
 }
 SERVER_ARGS = ["--fit", "off", "-ngl", "99", "--parallel", "1", "--cache-ram", "256"]
 CALL_TIMEOUT = 120
@@ -89,6 +93,7 @@ def server_env(command, gpu=None):
     env["CUDA_CACHE_MAXSIZE"] = str(4 << 30)  # keep the kernels compiled for the T4, see Server.wait
     if gpu is not None:
         env["CUDA_VISIBLE_DEVICES"] = str(gpu)
+        env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"  # same numbers as nvidia-smi
     return env
 
 
@@ -104,11 +109,15 @@ def check_gpus(command):
 
 # --- server
 class ServerDied(RuntimeError):
-    """The server exited, or hung and was stopped."""
+    """The server exited, or hung and was stopped. mid_run: it had started and answered the warm-up."""
+
+    def __init__(self, message, mid_run=False):
+        super().__init__(message)
+        self.mid_run = mid_run
 
 
 class Rejected(ValueError):
-    """HTTP 400: the server does not accept this request."""
+    """The server does not accept this request (HTTP 400), or cannot parse what the model wrote for it."""
 
 
 def config(model, *, ctx=4096, server=(), max_tokens=256, **request):
@@ -139,9 +148,9 @@ class Server:
             body = {"messages": [{"role": "user", "content": "một hai ba " * 300}], "max_tokens": 16}
             try:
                 self.post("/v1/chat/completions", body, timeout=600)
-            except OSError as e:
+            except (OSError, ValueError, ServerDied) as e:
                 self.stop()
-                raise ServerDied(f"{self.url} hung in the warm-up: {e}") from None
+                raise ServerDied(f"{self.url} failed in the warm-up: {e}") from None
             return self
         self.stop()
         raise ServerDied(f"{self.url} did not come up, see {self.log.name}")
@@ -156,20 +165,22 @@ class Server:
             return reply
         except urllib.error.HTTPError as e:
             self.timeouts = 0
-            error = Rejected if e.code == 400 else ValueError
-            raise error(f"HTTP {e.code}: {e.read(2000).decode(errors='replace')}") from None
+            text = e.read(2000).decode(errors="replace")
+            # HTTP 500 with this text (common/chat.cpp) is about the model's output, not about the server
+            final = e.code == 400 or "output that does not match the expected" in text
+            raise (Rejected if final else ValueError)(f"HTTP {e.code}: {text}") from None
         except (OSError, http.client.HTTPException) as e:
             if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
                 self.timeouts += 1
                 if self.timeouts < MAX_TIMEOUTS:
                     raise
                 self.stop()
-                raise ServerDied(f"{self.url} hung: {MAX_TIMEOUTS} timeouts in a row, see {self.log.name}") from None
+                raise ServerDied(f"{self.url} hung: {MAX_TIMEOUTS} timeouts in a row, see {self.log.name}", True) from None
             try:
                 code = self.process.wait(2)  # after a crash the connection drops before the exit code is there
             except subprocess.TimeoutExpired:
                 raise OSError(repr(e)) from None
-            raise ServerDied(f"{self.url} exited with {code}, see {self.log.name}") from None
+            raise ServerDied(f"{self.url} exited with {code}, see {self.log.name}", True) from None
 
     def stop(self):
         self.process.terminate()
@@ -193,6 +204,29 @@ def chat(server, messages, request):
         "completion_tokens": reply["usage"]["completion_tokens"],
         "cached_tokens": timings.get("cache_n"),
     }
+
+
+def complete(server, prompt, request):
+    """One /completion call on a ready-made prompt, same fields as chat()."""
+    reply = server.post("/completion", {"prompt": prompt, **request})
+    timings = reply["timings"]
+    return {
+        "output": reply["content"],
+        "finish_reason": "length" if reply["stop_type"] == "limit" else "stop",
+        "latency_ms": timings["prompt_ms"] + timings["predicted_ms"],
+        "completion_tokens": reply["tokens_predicted"],
+        "cached_tokens": timings.get("cache_n"),
+    }
+
+
+def gpu_memory(gpu):
+    """MiB in use. llama-server reserves its buffers when it loads, so after the warm-up this is the peak."""
+    try:
+        out = subprocess.run(["nvidia-smi", "-i", str(gpu), "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return int(out.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 # --- jobs
@@ -238,8 +272,8 @@ def on_both_gpus(jobs):
 def run_model(session, command, model, gpu, name, config, work):
     """Start a server, run work(server), stop it. work must be resumable: if the server dies, both run once more.
 
-    To record a server that never starts as a result, catch ServerDied around this call and pass it on to
-    session.run_job(..., expected=(ServerDied,)).
+    To record a server that never starts as a result, catch ServerDied around this call and raise it again in
+    session.run_job(..., expected=(ServerDied,)). run_job refuses to record one with mid_run.
     """
     try:
         return _run_model(session, command, model, gpu, name, config, work)
@@ -261,28 +295,6 @@ def _run_model(session, command, model, gpu, name, config, work):
         server.stop()
 
 
-def pipeline(session, command, temp, get_model=get_model):
-    """Smoke run: 5 sentences for each model. Tasks 0.3-0.5 replace this body."""
-    rows = load("smoke")[:5]
-    prompts = {r["id"]: [{"role": "user", "content": r["input"]}] for r in rows}
-
-    def plan(name):
-        conf = config(name, max_tokens=32)
-        job = job_id(conf, "smoke5", prompts)
-        session.plan(job, rows)
-
-        def ask(server):
-            session.run_job(job, rows, lambda row: chat(server, prompts[row["id"]], conf["request"]))
-
-        def run(gpu):
-            if not session.is_done(job):
-                run_model(session, command, get_model(name, temp), gpu, name, conf, ask)
-
-        return run
-
-    on_both_gpus([plan(name) for name in MODELS])
-
-
 # --- notebook entry points
 def previous_output(root=Path("/kaggle/input")):
     """The mounted output of the previous session: the one with the highest session number."""
@@ -297,7 +309,7 @@ def environment(devices, build):
             "models": {k: dict(zip(("repo", "commit", "sha256"), v, strict=True)) for k, v in MODELS.items()}}
 
 
-def main(command, env, temp=Path("/kaggle/temp"), work=Path("/kaggle/working"), previous=None, pipeline=pipeline, **kw):
+def main(command, env, temp=Path("/kaggle/temp"), work=Path("/kaggle/working"), previous=None, *, pipeline, **kw):
     kw.setdefault("elapsed0", session_age())
     session = Session(work, previous, build=env["build"], **kw)
     (work / "env.json").write_text(json.dumps(env, ensure_ascii=False, indent=1), encoding="utf-8")
