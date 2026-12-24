@@ -76,8 +76,8 @@ Xong phase thì tự merge vào main.
 **Files:** Create `src/lrg/core/io.py`; Test `tests/core/test_io.py`
 **Produces:** `read_rows(text: str) -> list[Row]`, `pair(stable, candidate) -> list[tuple[Row, Row]]`, `class InputError(ValueError)` có `line: int | None`.
 
-- [ ] Test: dòng 3 hỏng JSON → `InputError` với `line == 3`; `id` trùng → nêu `id` và dòng; dòng trống bỏ qua; BOM và CRLF đọc được; thiếu `output` → nêu dòng; file rỗng → `InputError`.
-- [ ] Test ghép: candidate thiếu `id` → tạo `Row` với `error="missing"`; candidate có `id` lạ → `InputError`; `input` cùng `id` mà khác nhau → `InputError`.
+- [x] Test: dòng 3 hỏng JSON → `InputError` với `line == 3`; `id` trùng → nêu `id` và dòng; dòng trống bỏ qua; BOM và CRLF đọc được; thiếu `output` → nêu dòng; file rỗng → `InputError`.
+- [x] Test ghép: candidate thiếu `id` → tạo `Row` với `error="missing"`; candidate có `id` lạ → `InputError`; `input` cùng `id` mà khác nhau → `InputError`.
 
 ### Task 1.5: Chốt phase 🤖
 
