@@ -32,11 +32,11 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `scripts/build_data.py`, `data/splits/*.jsonl`, `data/splits/README.md`, `data/ATTRIBUTION.md`; Test `tests/test_data.py`
 
-- [ ] MASSIVE: chuyển logic từ Phase 0, sinh đủ các phần trong `00-shared.md`. Hash `ids` phải khớp bảng đã khoá trong `data/splits/README.md`; lệch thì dừng tìm lỗi, không ghi đè bảng.
-- [ ] XQuAD-vi 100 câu (`short_text`), WikiLingua-vi 100 đoạn (`free_text`), BFCL loại `simple` 100 câu (gọi công cụ, tiếng Anh): ghép `possible_answer/` theo `id`, đổi kiểu `dict` thành `object`, đổi dấu chấm trong tên hàm thành `_` ở cả câu hỏi lẫn đáp án. Phase 8 sẽ tăng số lượng.
-- [ ] Câu quá dài làm tràn `-c 4096` và bị tính nhầm là lỗi: chỉ lấy câu có tổng input ≤ 4.000 ký tự, lọc trước khi chạy model, ghi số câu bị bỏ.
-- [ ] Test: các phần không giao nhau theo `id` và theo câu đã chuẩn hoá; chạy lại cho file giống từng byte; mỗi nguồn có tên, link, giấy phép, và thay đổi đã làm trong `ATTRIBUTION.md`.
-- [ ] Đọc lại trang giấy phép gốc của từng bộ trước khi commit phần trích. Chưa rõ thì chỉ commit script tải, không commit dữ liệu.
+- [x] MASSIVE: chuyển logic từ Phase 0, sinh đủ các phần trong `00-shared.md`. Hash `ids` phải khớp bảng đã khoá trong `data/splits/README.md`; lệch thì dừng tìm lỗi, không ghi đè bảng.
+- [x] XQuAD-vi 100 câu (`short_text`), WikiLingua-vi 100 đoạn (`free_text`), BFCL loại `simple` 100 câu (gọi công cụ, tiếng Anh): ghép `possible_answer/` theo `id`, đổi kiểu `dict` thành `object`, đổi dấu chấm trong tên hàm thành `_` ở cả câu hỏi lẫn đáp án. Phase 8 sẽ tăng số lượng.
+- [x] Câu quá dài làm tràn `-c 4096` và bị tính nhầm là lỗi: chỉ lấy câu có tổng input ≤ 4.000 ký tự, lọc trước khi chạy model, ghi số câu bị bỏ.
+- [x] Test: các phần không giao nhau theo `id` và theo câu đã chuẩn hoá; chạy lại cho file giống từng byte; mỗi nguồn có tên, link, giấy phép, và thay đổi đã làm trong `ATTRIBUTION.md`.
+- [x] Đọc lại trang giấy phép gốc của từng bộ trước khi commit phần trích. Chưa rõ thì chỉ commit script tải, không commit dữ liệu.
 
 ### Task 3.2: Runner 🤖
 

@@ -1,0 +1,300 @@
+{"id": "11743", "input": "sự kiện hội chợ sách nào sẽ diễn ra tuần sau ở hà nội", "expected": {"intent": "recommendation_events", "slots": {"event_name": ["hội chợ sách"], "date": ["tuần sau"], "place_name": ["hà nội"]}}, "slices": ["recommendation"]}
+{"id": "14609", "input": "giải thích cho tôi cách hoạt động của lực hấp dẫn", "expected": {"intent": "qa_factoid", "slots": {}}, "slices": ["qa"]}
+{"id": "1834", "input": "phát các bài hát được nghe nhiều nhất của tôi", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "312", "input": "ở đây quá tối", "expected": {"intent": "iot_hue_lighton", "slots": {}}, "slices": ["iot"]}
+{"id": "10925", "input": "tạo một danh sách mới các hóa đơn chưa thanh toán của tôi", "expected": {"intent": "lists_createoradd", "slots": {"list_name": ["hóa đơn chưa thanh toán"]}}, "slices": ["lists"]}
+{"id": "11693", "input": "có bộ phim nào mới hôm nay không", "expected": {"intent": "recommendation_movies", "slots": {"date": ["hôm nay"]}}, "slices": ["recommendation"]}
+{"id": "11621", "input": "các sự kiện đang diễn ra gần tôi", "expected": {"intent": "recommendation_events", "slots": {}}, "slices": ["recommendation"]}
+{"id": "16653", "input": "tôi có nhận được email nào trong vòng một giờ trước không", "expected": {"intent": "email_query", "slots": {"time": ["một giờ trước"]}}, "slices": ["email"]}
+{"id": "9459", "input": "vui lòng phát nhạc đồng quê hàng đầu", "expected": {"intent": "play_music", "slots": {"music_genre": ["nhạc đồng quê"]}}, "slices": ["play"]}
+{"id": "16396", "input": "gửi email đến hùng", "expected": {"intent": "email_sendemail", "slots": {"person": ["hùng"]}}, "slices": ["email"]}
+{"id": "711", "input": "đọc những tiêu đề từ tờ tuổi trẻ", "expected": {"intent": "news_query", "slots": {"media_type": ["tờ tuổi trẻ"]}}, "slices": ["news"]}
+{"id": "536", "input": "đặt báo thức lúc ba giờ chiều", "expected": {"intent": "alarm_set", "slots": {"time": ["ba giờ chiều"]}}, "slices": ["alarm"]}
+{"id": "10290", "input": "hãy chơi pinball", "expected": {"intent": "play_game", "slots": {"game_name": ["pinball"]}}, "slices": ["play"]}
+{"id": "11928", "input": "sự kiện gì đang diễn ra ở hải phòng", "expected": {"intent": "recommendation_events", "slots": {"place_name": ["hải phòng"]}}, "slices": ["recommendation"]}
+{"id": "15100", "input": "bao xa là", "expected": {"intent": "qa_factoid", "slots": {}}, "slices": ["qa"]}
+{"id": "8753", "input": "lan lên lịch hẹn với bác sĩ vào thứ sáu lúc hai giờ chiều", "expected": {"intent": "calendar_set", "slots": {"event_name": ["hẹn với bác sĩ"], "date": ["thứ sáu"], "time": ["hai giờ chiều"]}}, "slices": ["calendar"]}
+{"id": "11666", "input": "tôi đang tìm một vài chiếc váy bán có thể tìm cửa hàng bán quần áo trong vòng một dặm không", "expected": {"intent": "recommendation_locations", "slots": {"business_type": ["váy"], "place_name": ["trong vòng một dặm"]}}, "slices": ["recommendation"]}
+{"id": "11721", "input": "phim hài nào tôi có thể xem trong rạp xung quanh hà nội", "expected": {"intent": "recommendation_movies", "slots": {"movie_type": ["hài"], "place_name": ["hà nội"]}}, "slices": ["recommendation"]}
+{"id": "9051", "input": "tạo một lời nhắc sự kiện đám cưới minh lan vào thứ ba", "expected": {"intent": "calendar_set", "slots": {"event_name": ["đám cưới minh lan"], "date": ["thứ ba"]}}, "slices": ["calendar"]}
+{"id": "9189", "input": "nhắc tôi cuộc họp trong một giờ", "expected": {"intent": "calendar_set", "slots": {"event_name": ["cuộc họp"], "time": ["một giờ"]}}, "slices": ["calendar"]}
+{"id": "2420", "input": "có gì mới ở vnexpress", "expected": {"intent": "news_query", "slots": {"media_type": ["vnexpress"]}}, "slices": ["news"]}
+{"id": "5107", "input": "google xáo trộn danh sách phát", "expected": {"intent": "music_settings", "slots": {"player_setting": ["xáo trộn"]}}, "slices": ["music"]}
+{"id": "2810", "input": "thắp sáng đèn phòng khách", "expected": {"intent": "iot_hue_lightup", "slots": {"house_place": ["phòng khách"]}}, "slices": ["iot"]}
+{"id": "11245", "input": "có bao nhiêu mục trong danh sách phải làm của tôi", "expected": {"intent": "lists_query", "slots": {"list_name": ["phải làm"]}}, "slices": ["lists"]}
+{"id": "5181", "input": "làm ơn phát bài hát này một lần nữa", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "11200", "input": "bỏ danh sách việc cần làm", "expected": {"intent": "lists_remove", "slots": {"list_name": ["việc cần làm"]}}, "slices": ["lists"]}
+{"id": "11849", "input": "những bộ phim nào đang chiếu tại rạp chiếu phim gần tôi", "expected": {"intent": "recommendation_movies", "slots": {"place_name": ["rạp chiếu phim"]}}, "slices": ["recommendation"]}
+{"id": "9968", "input": "các thành phần nào có thể sử dụng để thay thế rượu trắng", "expected": {"intent": "cooking_recipe", "slots": {"ingredient": ["rượu trắng"]}}, "slices": ["cooking"]}
+{"id": "5672", "input": "ở hà nội việt nam là mấy giờ", "expected": {"intent": "datetime_query", "slots": {"place_name": ["hà nội việt nam"]}}, "slices": ["datetime"]}
+{"id": "10520", "input": "tìm danh sách và bỏ táo", "expected": {"intent": "lists_remove", "slots": {}}, "slices": ["lists"]}
+{"id": "5651", "input": "mở ổ chuyển đổi thông minh", "expected": {"intent": "iot_wemo_on", "slots": {"device_type": ["ổ chuyển đổi thông minh"]}}, "slices": ["iot"]}
+{"id": "2583", "input": "tên bài hát là gì", "expected": {"intent": "music_query", "slots": {}}, "slices": ["music"]}
+{"id": "115", "input": "chỉnh âm lượng nhỏ đi", "expected": {"intent": "audio_volume_down", "slots": {"change_amount": ["nhỏ đi"]}}, "slices": ["audio"]}
+{"id": "2757", "input": "tin tức mới về chính trị", "expected": {"intent": "news_query", "slots": {"news_topic": ["chính trị"]}}, "slices": ["news"]}
+{"id": "2272", "input": "làm ơn phát những bản nhạc pop hàng đầu của tôi", "expected": {"intent": "play_music", "slots": {"music_genre": ["pop"], "music_descriptor": ["hàng đầu"]}}, "slices": ["play"]}
+{"id": "16330", "input": "trả lời cảm ơn", "expected": {"intent": "email_sendemail", "slots": {}}, "slices": ["email"]}
+{"id": "15795", "input": "bạn có thể vui lòng gửi một email đến vy không", "expected": {"intent": "email_sendemail", "slots": {"person": ["vy"]}}, "slices": ["email"]}
+{"id": "7732", "input": "đặt lịch sinh nhật của minh vào mỗi ngày ba tháng sáu", "expected": {"intent": "calendar_set", "slots": {"event_name": ["sinh nhật"], "person": ["của minh"], "date": ["mỗi ngày ba tháng sáu"]}}, "slices": ["calendar"]}
+{"id": "1953", "input": "bản nhạc nào đang được phát", "expected": {"intent": "music_query", "slots": {}}, "slices": ["music"]}
+{"id": "5453", "input": "tôi có cần áo khoác sau mười giờ sáng hay không", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["áo khoác"], "time": ["sau mười giờ sáng"]}}, "slices": ["weather"]}
+{"id": "6677", "input": "nghiên cứu không gian", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "6628", "input": "dự báo hà nội", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "8287", "input": "vui lòng xóa cuộc họp tôi có với oanh tối nay", "expected": {"intent": "calendar_remove", "slots": {"event_name": ["cuộc họp"], "person": ["oanh"], "timeofday": ["tối nay"]}}, "slices": ["calendar"]}
+{"id": "13024", "input": "gửi thư điện tử cho bạn bè", "expected": {"intent": "email_sendemail", "slots": {}}, "slices": ["email"]}
+{"id": "6259", "input": "thời tiết hôm nay có nắng", "expected": {"intent": "general_quirky", "slots": {"date": ["hôm nay"]}}, "slices": ["general"]}
+{"id": "2863", "input": "thay đổi màu đèn thành màu xanh dương", "expected": {"intent": "iot_hue_lightchange", "slots": {"color_type": ["xanh dương"]}}, "slices": ["iot"]}
+{"id": "5581", "input": "trợi lý bật toàn bộ thư viện", "expected": {"intent": "play_music", "slots": {"player_setting": ["bật"], "music_descriptor": ["toàn bộ thư viện"]}}, "slices": ["play"]}
+{"id": "12022", "input": "bao nhiêu tiệm tạp hóa trong khu phố của tôi", "expected": {"intent": "recommendation_locations", "slots": {}}, "slices": ["recommendation"]}
+{"id": "2710", "input": "ngắt dòng điện", "expected": {"intent": "iot_hue_lightoff", "slots": {}}, "slices": ["iot"]}
+{"id": "16612", "input": "gửi email đến mẹ nói chúc mừng sinh nhật", "expected": {"intent": "email_sendemail", "slots": {"relation": ["mẹ"], "event_name": ["sinh nhật"]}}, "slices": ["email"]}
+{"id": "3968", "input": "indie", "expected": {"intent": "play_music", "slots": {"music_genre": ["indie"]}}, "slices": ["play"]}
+{"id": "1038", "input": "báo thức đến trường của tôi đã được đặt chưa", "expected": {"intent": "alarm_query", "slots": {}}, "slices": ["alarm"]}
+{"id": "14263", "input": "tỷ giá hối đoái giữa đô la mỹ và đồng euro là bao nhiêu", "expected": {"intent": "qa_currency", "slots": {"currency_name": ["euro"]}}, "slices": ["qa"]}
+{"id": "13617", "input": "kể cho tôi nghe điều kỳ lạ nhất đang xảy ra trên thế giới hôm nay", "expected": {"intent": "general_quirky", "slots": {"date": ["hôm nay"]}}, "slices": ["general"]}
+{"id": "5404", "input": "cho máy dọn dẹp tự động làm sạch nhà bếp", "expected": {"intent": "iot_cleaning", "slots": {"device_type": ["máy dọn dẹp tự động"], "house_place": ["nhà bếp"]}}, "slices": ["iot"]}
+{"id": "16723", "input": "bạn có thể xem huy đã gửi thư điện tử cho tôi về điều gì không", "expected": {"intent": "email_query", "slots": {"person": ["huy"]}}, "slices": ["email"]}
+{"id": "15014", "input": "nhật bản rộng bao nhiêu", "expected": {"intent": "qa_factoid", "slots": {"place_name": ["nhật bản"]}}, "slices": ["qa"]}
+{"id": "11399", "input": "bỏ qua đến bài tiếp theo", "expected": {"intent": "play_podcasts", "slots": {"podcast_descriptor": ["bài tiếp theo"]}}, "slices": ["play"]}
+{"id": "14617", "input": "beyonce và jay z. kết hôn khi nào", "expected": {"intent": "qa_factoid", "slots": {"person": ["beyonce", "jay z."]}}, "slices": ["qa"]}
+{"id": "14073", "input": "tỷ lệ của inr", "expected": {"intent": "qa_currency", "slots": {"currency_name": ["inr"]}}, "slices": ["qa"]}
+{"id": "10291", "input": "bắt đầu chơi spider", "expected": {"intent": "play_game", "slots": {"game_name": ["spider"]}}, "slices": ["play"]}
+{"id": "6035", "input": "mở đồng hồ", "expected": {"intent": "alarm_set", "slots": {}}, "slices": ["alarm"]}
+{"id": "15858", "input": "gửi nội dung này thông qua thư điện tử", "expected": {"intent": "email_sendemail", "slots": {}}, "slices": ["email"]}
+{"id": "6675", "input": "nếu bạn có thể nói về ba điều chúng sẽ là gì", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "8207", "input": "tôi phải làm cái gì trong buổi sáng giữa mười giờ và mười hai giờ", "expected": {"intent": "calendar_query", "slots": {"time": ["cái gì", "buổi sáng giữa mười giờ và mười hai giờ"]}}, "slices": ["calendar"]}
+{"id": "15541", "input": "gửi tweet đến dominoes về việc vận chuyển tồi tệ", "expected": {"intent": "social_post", "slots": {"media_type": ["tweet"], "business_name": ["dominoes"]}}, "slices": ["social"]}
+{"id": "3134", "input": "tôi có thể đặt mang đi ở nơi nào gần đây", "expected": {"intent": "takeaway_order", "slots": {"order_type": ["mang đi"]}}, "slices": ["takeaway"]}
+{"id": "8677", "input": "xoá cuộc họp", "expected": {"intent": "calendar_remove", "slots": {"event_name": ["cuộc họp"]}}, "slices": ["calendar"]}
+{"id": "14421", "input": "nhà hàng ý gần đây nhất ở đâu", "expected": {"intent": "recommendation_locations", "slots": {"business_type": ["nhà hàng"], "food_type": ["ý"]}}, "slices": ["recommendation"]}
+{"id": "14343", "input": "đề cập đến giá cổ phiếu của hdfc", "expected": {"intent": "qa_stock", "slots": {"business_name": ["hdfc"]}}, "slices": ["qa"]}
+{"id": "3609", "input": "vui lòng pha cà phê giúp tôi", "expected": {"intent": "iot_coffee", "slots": {}}, "slices": ["iot"]}
+{"id": "4730", "input": "mở nhạc của tôi", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "7279", "input": "nhắc tôi lấy đồ giặt là vào thứ hai tới", "expected": {"intent": "calendar_set", "slots": {"event_name": ["lấy đồ giặt là"], "date": ["thứ hai"]}}, "slices": ["calendar"]}
+{"id": "8899", "input": "thông tin chi tiết", "expected": {"intent": "calendar_query", "slots": {}}, "slices": ["calendar"]}
+{"id": "15252", "input": "cho tôi xem danh sách nơi mà người thân của tôi đã ở dựa vào những tấm hình của họ", "expected": {"intent": "social_query", "slots": {"relation": ["người thân"]}}, "slices": ["social"]}
+{"id": "10806", "input": "vui lòng cho tôi xem danh sách của tôi", "expected": {"intent": "lists_query", "slots": {}}, "slices": ["lists"]}
+{"id": "13481", "input": "đọc một bài thơ cho tôi", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "13576", "input": "chuyến lưu diễn tiếp theo là khi nào", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "10614", "input": "danh sách không nên bao gồm tất cả mặt hàng thực phẩm khô", "expected": {"intent": "lists_remove", "slots": {}}, "slices": ["lists"]}
+{"id": "2742", "input": "họ có bán mang đi không", "expected": {"intent": "takeaway_query", "slots": {"order_type": ["bán mang đi"]}}, "slices": ["takeaway"]}
+{"id": "12303", "input": "thời gian chuyến tàu hỏa từ vinh đến hội an", "expected": {"intent": "transport_query", "slots": {"transport_type": ["tàu hỏa"], "place_name": ["vinh", "hội an"]}}, "slices": ["transport"]}
+{"id": "13667", "input": "đống đa hà nội ở đâu", "expected": {"intent": "qa_factoid", "slots": {"place_name": ["đống đa hà nội"]}}, "slices": ["qa"]}
+{"id": "3530", "input": "phát một vài bài lãng mạn", "expected": {"intent": "play_music", "slots": {"music_genre": ["lãng mạn"]}}, "slices": ["play"]}
+{"id": "7486", "input": "cảnh báo hiện tại của tôi là gì", "expected": {"intent": "calendar_query", "slots": {}}, "slices": ["calendar"]}
+{"id": "6558", "input": "bạn có thích bạn gái của tôi không", "expected": {"intent": "general_quirky", "slots": {"relation": ["bạn gái"]}}, "slices": ["general"]}
+{"id": "7804", "input": "nhắc lại các nhiệm vụ công việc của tôi mỗi ngày lúc tám giờ sáng", "expected": {"intent": "calendar_set", "slots": {"general_frequency": ["mỗi ngày"], "time": ["tám giờ sáng"]}}, "slices": ["calendar"]}
+{"id": "5336", "input": "cung cấp cho tôi thời gian báo thức bạn đã cài", "expected": {"intent": "alarm_query", "slots": {}}, "slices": ["alarm"]}
+{"id": "12944", "input": "tìm một định nghĩa", "expected": {"intent": "qa_definition", "slots": {}}, "slices": ["qa"]}
+{"id": "5666", "input": "thời tiết được cập nhật theo giây bằng cách sử dụng thời tiết hoặc cập nhật dự báo từ trung tâm dự báo khí tượng thuỷ văn quốc gia hoặc weathercom đều khá kém đối với trang web của tôi", "expected": {"intent": "weather_query", "slots": {}}, "slices": ["weather"]}
+{"id": "4752", "input": "tôi có nên mặc quần ngắn hôm nay không", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["quần ngắn"], "date": ["hôm nay"]}}, "slices": ["weather"]}
+{"id": "5770", "input": "nhà hàng royale có giao đồ mang đi không", "expected": {"intent": "takeaway_query", "slots": {"business_type": ["nhà hàng"], "business_name": ["royale"], "order_type": ["mang đi"]}}, "slices": ["takeaway"]}
+{"id": "1544", "input": "tôi muốn nghe nhạc sôi động", "expected": {"intent": "play_music", "slots": {"music_descriptor": ["sôi động"]}}, "slices": ["play"]}
+{"id": "1430", "input": "tìm và bỏ vào danh sách tất cả bài hát của mỹ tâm và phát tất cả không xáo trộn", "expected": {"intent": "play_music", "slots": {"artist_name": ["mỹ tâm"], "player_setting": ["không xáo trộn"]}}, "slices": ["play"]}
+{"id": "10397", "input": "bạn có thể chơi xì phé với tôi không", "expected": {"intent": "play_game", "slots": {"game_name": ["xì phé"]}}, "slices": ["play"]}
+{"id": "15349", "input": "tôi không vui với big c vui lòng giúp tôi", "expected": {"intent": "social_post", "slots": {"business_name": ["big c"]}}, "slices": ["social"]}
+{"id": "6096", "input": "phát bài hát bởi mây trắng", "expected": {"intent": "play_music", "slots": {"artist_name": ["mây trắng"]}}, "slices": ["play"]}
+{"id": "10412", "input": "hãy cùng chơi liên minh huyền thoại", "expected": {"intent": "play_game", "slots": {"game_name": ["liên minh huyền thoại"]}}, "slices": ["play"]}
+{"id": "5342", "input": "cho tôi xem tin tức địa phương về wayne county sheriffs", "expected": {"intent": "news_query", "slots": {"news_topic": ["wayne county sheriffs"]}}, "slices": ["news"]}
+{"id": "4786", "input": "tôi có cần sưởi ấm không", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["ấm"]}}, "slices": ["weather"]}
+{"id": "9840", "input": "hãy tiếp tục sách nói tam quốc diễn nghĩa", "expected": {"intent": "play_audiobook", "slots": {"player_setting": ["tiếp tục"], "media_type": ["sách nói"], "audiobook_name": ["tam quốc diễn nghĩa"]}}, "slices": ["play"]}
+{"id": "3997", "input": "alexa có tin tức gì mới trong khu vực của tôi", "expected": {"intent": "news_query", "slots": {}}, "slices": ["news"]}
+{"id": "8039", "input": "vui lòng đặt lời nhắc tôi đi làm sau mười phút nữa", "expected": {"intent": "calendar_set", "slots": {"event_name": ["đi làm"], "time": ["mười phút"]}}, "slices": ["calendar"]}
+{"id": "9660", "input": "phát chương trình này", "expected": {"intent": "play_radio", "slots": {}}, "slices": ["play"]}
+{"id": "13651", "input": "bao nhiêu dặm trong năm k. m.", "expected": {"intent": "qa_maths", "slots": {}}, "slices": ["qa"]}
+{"id": "9002", "input": "ok google tạo lịch trình một cuộc họp với phó phòng ngày hai mươi mốt tháng ba hai nghìn mười bảy", "expected": {"intent": "calendar_set", "slots": {"event_name": ["cuộc họp"], "relation": ["phó phòng"], "date": ["hai mươi mốt tháng ba hai nghìn mười bảy"]}}, "slices": ["calendar"]}
+{"id": "3463", "input": "tôi muốn một báo thức lúc bảy giờ sáng ngày mai", "expected": {"intent": "alarm_set", "slots": {"time": ["bảy giờ sáng"], "date": ["ngày mai"]}}, "slices": ["alarm"]}
+{"id": "4558", "input": "thời tiết gần tôi như thế nào tuần này", "expected": {"intent": "weather_query", "slots": {"date": ["tuần này"]}}, "slices": ["weather"]}
+{"id": "15533", "input": "olly gửi một tweet cho bún bò huế cô hằng nói với họ rằng họ có dịch vụ khách hàng tồi tệ nhất", "expected": {"intent": "social_post", "slots": {"media_type": ["tweet"], "business_name": ["bún bò huế cô hằng"]}}, "slices": ["social"]}
+{"id": "6823", "input": "nhắc tôi đi xem phim ngoài trời cuối tuần này", "expected": {"intent": "calendar_set", "slots": {"event_name": ["xem phim ngoài trời"], "time": ["cuối tuần"]}}, "slices": ["calendar"]}
+{"id": "1805", "input": "tôi cần một chút ánh sáng nữa", "expected": {"intent": "iot_hue_lightup", "slots": {}}, "slices": ["iot"]}
+{"id": "232", "input": "cài báo thức lúc sáu giờ sáng", "expected": {"intent": "alarm_set", "slots": {"time": ["sáu giờ"], "timeofday": ["sáng"]}}, "slices": ["alarm"]}
+{"id": "707", "input": "bây giờ tôi muốn nghe chopin", "expected": {"intent": "play_music", "slots": {"artist_name": ["chopin"]}}, "slices": ["play"]}
+{"id": "9355", "input": "radio bật", "expected": {"intent": "play_radio", "slots": {}}, "slices": ["play"]}
+{"id": "13919", "input": "cho tôi biết về tiền đặt cọc vườn năng lượng mặt trời", "expected": {"intent": "qa_definition", "slots": {"definition_word": ["tiền đặt cọc vườn năng lượng mặt trời"]}}, "slices": ["qa"]}
+{"id": "4494", "input": "chuyển đèn của tôi sang màu ngẫu nhiên", "expected": {"intent": "iot_hue_lightchange", "slots": {"color_type": ["ngẫu nhiên"]}}, "slices": ["iot"]}
+{"id": "7345", "input": "thêm sinh nhật của mai là ngày mười hai tháng bảy vào lịch của tôi", "expected": {"intent": "calendar_set", "slots": {"event_name": ["sinh nhật"], "person": ["mai"], "date": ["ngày mười hai tháng bảy"]}}, "slices": ["calendar"]}
+{"id": "5182", "input": "trời sẽ trở nên lộng gió vào thứ năm phải không", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["lộng gió"], "date": ["thứ năm"]}}, "slices": ["weather"]}
+{"id": "8778", "input": "đặt thông tin lịch cho đám cưới của anh tú", "expected": {"intent": "calendar_set", "slots": {"event_name": ["đám cưới của anh tú"]}}, "slices": ["calendar"]}
+{"id": "10146", "input": "làm thế nào để bạn nấu một món trứng tráng phô mai", "expected": {"intent": "cooking_recipe", "slots": {"food_type": ["trứng tráng phô mai"]}}, "slices": ["cooking"]}
+{"id": "1943", "input": "bắt đầu dọn nhà", "expected": {"intent": "iot_cleaning", "slots": {"house_place": ["nhà"]}}, "slices": ["iot"]}
+{"id": "5728", "input": "tất cả đèn phòng tăng độ sáng", "expected": {"intent": "iot_hue_lightup", "slots": {"device_type": ["tất cả đèn"], "house_place": ["phòng"]}}, "slices": ["iot"]}
+{"id": "2889", "input": "thời tiết như thế nào ở đây", "expected": {"intent": "weather_query", "slots": {}}, "slices": ["weather"]}
+{"id": "6775", "input": "khi nào thì nó", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "8127", "input": "cuộc họp cập nhật vào lịch của tôi để phản ánh cuộc họp", "expected": {"intent": "calendar_set", "slots": {"event_name": ["phản ánh cuộc họp"]}}, "slices": ["calendar"]}
+{"id": "1557", "input": "làm ơn hiện dự báo thời tiết cho tuần này", "expected": {"intent": "weather_query", "slots": {"date": ["tuần này"]}}, "slices": ["weather"]}
+{"id": "7305", "input": "thêm vào lịch sự kiện gặp mặt chiều nay", "expected": {"intent": "calendar_set", "slots": {"event_name": ["gặp mặt"], "timeofday": ["chiều nay"]}}, "slices": ["calendar"]}
+{"id": "14918", "input": "công chúa kate có bầu bao lâu rồi", "expected": {"intent": "qa_factoid", "slots": {"person": ["công chúa kate"]}}, "slices": ["qa"]}
+{"id": "7682", "input": "tìm và xóa tất cả sự kiện cuối tuần của tôi với lê hiếu", "expected": {"intent": "calendar_remove", "slots": {"time": ["cuối tuần"], "person": ["lê hiếu"]}}, "slices": ["calendar"]}
+{"id": "10086", "input": "tìm kiếm công thức làm bánh pizza", "expected": {"intent": "cooking_recipe", "slots": {"food_type": ["pizza"]}}, "slices": ["cooking"]}
+{"id": "6482", "input": "olly hôm nay tôi bị tông xe", "expected": {"intent": "general_quirky", "slots": {"date": ["hôm nay"]}}, "slices": ["general"]}
+{"id": "10022", "input": "sử dụng google cho tôi biết cách nấu ăn", "expected": {"intent": "cooking_recipe", "slots": {}}, "slices": ["cooking"]}
+{"id": "15863", "input": "kiểm tra các email chưa đọc từ mẹ", "expected": {"intent": "email_query", "slots": {"relation": ["mẹ"]}}, "slices": ["email"]}
+{"id": "12119", "input": "vui lòng tìm các sự kiện ở vị trí của tôi", "expected": {"intent": "recommendation_events", "slots": {}}, "slices": ["recommendation"]}
+{"id": "3724", "input": "làm ơn mở người hãy quên em đi của mỹ tâm", "expected": {"intent": "play_music", "slots": {"artist_name": ["mỹ tâm"]}}, "slices": ["play"]}
+{"id": "15015", "input": "sài gòn cách nhật bản bao xa", "expected": {"intent": "transport_query", "slots": {"place_name": ["sài gòn", "nhật bản"]}}, "slices": ["transport"]}
+{"id": "741", "input": "phát các bài hát từ r. b. và soul genre", "expected": {"intent": "play_music", "slots": {"artist_name": ["r. b."], "music_genre": ["soul"]}}, "slices": ["play"]}
+{"id": "3123", "input": "phát một vài bài nhạc cho tôi", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "7852", "input": "thêm sự kiện luyện tập bóng chày lúc năm giờ chiều tối nay", "expected": {"intent": "calendar_set", "slots": {"event_name": ["luyện tập bóng chày"], "time": ["năm giờ chiều"], "timeofday": ["tối nay"]}}, "slices": ["calendar"]}
+{"id": "806", "input": "vui lòng giảm tất cả âm lượng loa", "expected": {"intent": "audio_volume_down", "slots": {}}, "slices": ["audio"]}
+{"id": "14920", "input": "cổ phiếu của tesco là bao nhiêu", "expected": {"intent": "qa_stock", "slots": {"business_name": ["tesco"]}}, "slices": ["qa"]}
+{"id": "1416", "input": "đặt vài món mang đi", "expected": {"intent": "takeaway_order", "slots": {"order_type": ["mang đi"]}}, "slices": ["takeaway"]}
+{"id": "7136", "input": "nhắc tôi về buổi hẹn ngày mai", "expected": {"intent": "calendar_set", "slots": {"event_name": ["buổi hẹn"], "date": ["ngày mai"]}}, "slices": ["calendar"]}
+{"id": "5249", "input": "olly tôi có cần mang găng tay hôm nay hay không", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["găng tay"], "date": ["hôm nay"]}}, "slices": ["weather"]}
+{"id": "4810", "input": "chuyển đổi múi giờ", "expected": {"intent": "datetime_convert", "slots": {}}, "slices": ["datetime"]}
+{"id": "5982", "input": "bạn cài đặt chuông báo cho tôi lúc nào vậy", "expected": {"intent": "alarm_query", "slots": {}}, "slices": ["alarm"]}
+{"id": "9822", "input": "nghe trần trụi giữa bầy sói từ downpour", "expected": {"intent": "play_audiobook", "slots": {"audiobook_name": ["trần trụi giữa bầy sói"], "app_name": ["downpour"]}}, "slices": ["play"]}
+{"id": "7112", "input": "cuộc họp với sếp của tôi tuần tới diễn ra khi nào", "expected": {"intent": "calendar_query", "slots": {"event_name": ["cuộc họp"], "relation": ["sếp"], "date": ["tuần tới"]}}, "slices": ["calendar"]}
+{"id": "3941", "input": "tôi muốn bạn nhớ rằng tôi thích bài hát này", "expected": {"intent": "music_likeness", "slots": {}}, "slices": ["music"]}
+{"id": "11503", "input": "nút tua lại", "expected": {"intent": "play_podcasts", "slots": {"player_setting": ["tua lại"]}}, "slices": ["play"]}
+{"id": "5064", "input": "thay màu từ sáng sang tối", "expected": {"intent": "iot_hue_lightchange", "slots": {"color_type": ["sáng", "tối"]}}, "slices": ["iot"]}
+{"id": "9489", "input": "phát chương trình âm nhạc trên rađiô", "expected": {"intent": "play_radio", "slots": {}}, "slices": ["play"]}
+{"id": "4941", "input": "cho tôi cập nhật về tin tức bão", "expected": {"intent": "news_query", "slots": {"news_topic": ["bão"]}}, "slices": ["news"]}
+{"id": "12748", "input": "tôi cần mua một vé xe lửa", "expected": {"intent": "transport_ticket", "slots": {"transport_type": ["xe lửa"]}}, "slices": ["transport"]}
+{"id": "15272", "input": "bạn có thể cho tôi biết điều gì đã xảy ra với mạng xã hội của tôi không", "expected": {"intent": "social_query", "slots": {}}, "slices": ["social"]}
+{"id": "4623", "input": "dự báo thời tiết của tuần này như thế nào", "expected": {"intent": "weather_query", "slots": {"date": ["của tuần này"]}}, "slices": ["weather"]}
+{"id": "14205", "input": "làm ơn cho tôi biết khi nào tôi có thể trở nên giàu có nếu tôi đầu tư vào cổ phiếu giảm giá hôm nay và lợi nhuận sau năm năm sẽ như thế nào", "expected": {"intent": "qa_stock", "slots": {}}, "slices": ["qa"]}
+{"id": "15064", "input": "tính tích phân gần của hàm mũ từ không đến năm", "expected": {"intent": "qa_factoid", "slots": {}}, "slices": ["qa"]}
+{"id": "14866", "input": "có bao nhiêu con sông trên thế giới", "expected": {"intent": "qa_factoid", "slots": {"place_name": ["thế giới"]}}, "slices": ["qa"]}
+{"id": "4360", "input": "tôi muốn nghe âm nhạc tuyệt vời", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "9907", "input": "phát từ điểm này của quyển sách nói này", "expected": {"intent": "play_audiobook", "slots": {"media_type": ["sách nói"]}}, "slices": ["play"]}
+{"id": "11477", "input": "phát tập của thứ mà bạn biết có ở trong danh sách chờ", "expected": {"intent": "play_podcasts", "slots": {"podcast_name": ["thứ mà"]}}, "slices": ["play"]}
+{"id": "1189", "input": "nếu bây giờ là mười giờ tối ở sài gòn thì là mấy giờ ở đà nẵng", "expected": {"intent": "datetime_convert", "slots": {"time": ["mười giờ tối"], "place_name": ["sài gòn", "đà nẵng"]}}, "slices": ["datetime"]}
+{"id": "346", "input": "dự báo thời tiết ngày mai như thế nào", "expected": {"intent": "weather_query", "slots": {"date": ["ngày mai"]}}, "slices": ["weather"]}
+{"id": "16903", "input": "gửi một phản hồi cho thư điện tử cuối cùng của tôi", "expected": {"intent": "email_sendemail", "slots": {}}, "slices": ["email"]}
+{"id": "3293", "input": "chênh lệch giờ giữa múi giờ phía đông và múi giờ thái bình dương", "expected": {"intent": "datetime_convert", "slots": {"time_zone": ["múi giờ phía đông", "thái bình dương"]}}, "slices": ["datetime"]}
+{"id": "7223", "input": "cho tôi biết ngày lễ khánh thành doanh nghiệp của bạn sâm của tôi", "expected": {"intent": "calendar_query", "slots": {"event_name": ["lễ khánh thành"], "relation": ["bạn"], "person": ["sâm"]}}, "slices": ["calendar"]}
+{"id": "12950", "input": "việt nam dùng đơn vị tiền tệ gì", "expected": {"intent": "qa_currency", "slots": {"place_name": ["việt nam"]}}, "slices": ["qa"]}
+{"id": "5105", "input": "olly tăng âm lượng lên", "expected": {"intent": "audio_volume_up", "slots": {}}, "slices": ["audio"]}
+{"id": "4836", "input": "có bất kỳ tin tức nào mới không", "expected": {"intent": "news_query", "slots": {}}, "slices": ["news"]}
+{"id": "5609", "input": "báo cáo cài đặt báo thức", "expected": {"intent": "alarm_query", "slots": {}}, "slices": ["alarm"]}
+{"id": "9280", "input": "vui lòng điều chỉnh kênh radio", "expected": {"intent": "play_radio", "slots": {}}, "slices": ["play"]}
+{"id": "11063", "input": "đọc cho tôi các danh sách của tôi", "expected": {"intent": "lists_query", "slots": {}}, "slices": ["lists"]}
+{"id": "3151", "input": "xóa các báo thức sớm", "expected": {"intent": "alarm_remove", "slots": {}}, "slices": ["alarm"]}
+{"id": "16078", "input": "hiện email mới nhất của huy", "expected": {"intent": "email_query", "slots": {"person": ["huy"]}}, "slices": ["email"]}
+{"id": "4723", "input": "liệt kê báo thức khác của tôi", "expected": {"intent": "alarm_query", "slots": {}}, "slices": ["alarm"]}
+{"id": "8451", "input": "nhắc tôi về kì nghỉ lễ quốc gia sắp tới", "expected": {"intent": "calendar_set", "slots": {"event_name": ["kì nghỉ lễ quốc gia sắp tới"]}}, "slices": ["calendar"]}
+{"id": "15145", "input": "điều gì đang là xu hướng trên twitter", "expected": {"intent": "social_query", "slots": {"media_type": ["twitter"]}}, "slices": ["social"]}
+{"id": "718", "input": "tôi có thể biết tin tức nóng hổi từ kênh mười bốn không", "expected": {"intent": "news_query", "slots": {"media_type": ["kênh mười bốn"]}}, "slices": ["news"]}
+{"id": "708", "input": "ai đang dẫn đầu giải đua công thức một ngay bây giờ", "expected": {"intent": "news_query", "slots": {"news_topic": ["công thức một"]}}, "slices": ["news"]}
+{"id": "11326", "input": "phát tập số bảy của vov", "expected": {"intent": "play_podcasts", "slots": {"podcast_name": ["vov"]}}, "slices": ["play"]}
+{"id": "5793", "input": "đặt báo thức lúc năm giờ đúng tối nay gắn tên taxi", "expected": {"intent": "alarm_set", "slots": {"time": ["năm"], "timeofday": ["tối"], "event_name": ["taxi"]}}, "slices": ["alarm"]}
+{"id": "6932", "input": "lịch trình sự kiện ngày mai của tôi là gì", "expected": {"intent": "calendar_query", "slots": {"date": ["ngày mai"]}}, "slices": ["calendar"]}
+{"id": "15342", "input": "đăng lên facebook và chúc một sinh nhật vui vẻ tới đất nước việt nam", "expected": {"intent": "social_post", "slots": {"media_type": ["facebook"], "event_name": ["sinh nhật"], "place_name": ["việt nam"]}}, "slices": ["social"]}
+{"id": "1295", "input": "tôi muốn tin tức về giải thưởng học viện", "expected": {"intent": "news_query", "slots": {"news_topic": ["giải thưởng học viện"]}}, "slices": ["news"]}
+{"id": "13647", "input": "tỷ giá hối đoái đô la mỹ đối với đồng yên là bao nhiêu", "expected": {"intent": "qa_currency", "slots": {"currency_name": ["đô la mỹ đối với đồng yên"]}}, "slices": ["qa"]}
+{"id": "13455", "input": "bạn có thể cho tôi biết câu trả lời cho cái này là gì không", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "4046", "input": "hôm nay thời tiết thế nào", "expected": {"intent": "weather_query", "slots": {"date": ["hôm nay"]}}, "slices": ["weather"]}
+{"id": "12654", "input": "vui lòng đặt cho tôi một vé tàu tới sài gòn", "expected": {"intent": "transport_ticket", "slots": {"transport_type": ["tàu"], "place_name": ["sài gòn"]}}, "slices": ["transport"]}
+{"id": "5015", "input": "vui lòng cho tôi biết tin tức mới nhất về tình hình bầu cử ở bang của chúng ta", "expected": {"intent": "news_query", "slots": {"news_topic": ["tình hình bầu cử"], "place_name": ["bang"]}}, "slices": ["news"]}
+{"id": "15381", "input": "tweet shopee và nói với họ rằng ứng dụng của tôi bị lỗi", "expected": {"intent": "social_post", "slots": {"media_type": ["tweet"], "business_name": ["shopee"]}}, "slices": ["social"]}
+{"id": "16478", "input": "kiểm tra email của tiên", "expected": {"intent": "email_query", "slots": {"person": ["tiên"]}}, "slices": ["email"]}
+{"id": "242", "input": "có gì đang xảy ra ở mỹ", "expected": {"intent": "news_query", "slots": {"place_name": ["mỹ"]}}, "slices": ["news"]}
+{"id": "1192", "input": "tôi cần nghe người hãy quên em đi bởi mỹ tâm bây giờ", "expected": {"intent": "play_music", "slots": {"song_name": ["người hãy quên em đi"], "artist_name": ["mỹ tâm"]}}, "slices": ["play"]}
+{"id": "2154", "input": "bạn có thể cho tôi biết bây giờ là mấy giờ rồi không", "expected": {"intent": "datetime_query", "slots": {}}, "slices": ["datetime"]}
+{"id": "8047", "input": "vào ngày mười bốn tháng hai đặt chỗ ăn tối tại nhà hàng", "expected": {"intent": "calendar_set", "slots": {"date": ["mười bốn tháng hai"], "meal_type": ["chỗ ăn tối"], "business_type": ["nhà hàng"]}}, "slices": ["calendar"]}
+{"id": "15043", "input": "apple kinh doanh về cái gì", "expected": {"intent": "qa_stock", "slots": {"business_name": ["apple"]}}, "slices": ["qa"]}
+{"id": "7070", "input": "tôi có bất kỳ lời nhắc nhở nào hôm nay không", "expected": {"intent": "calendar_query", "slots": {"date": ["hôm nay"]}}, "slices": ["calendar"]}
+{"id": "14897", "input": "vệ tinh nào đầu tiên được phóng bởi nasa", "expected": {"intent": "qa_factoid", "slots": {}}, "slices": ["qa"]}
+{"id": "12895", "input": "con đường ở một số khu vực cụ thể rộng hay hẹp", "expected": {"intent": "transport_traffic", "slots": {}}, "slices": ["transport"]}
+{"id": "7753", "input": "tôi phải làm gì vào thứ hai", "expected": {"intent": "calendar_query", "slots": {"date": ["thứ hai"]}}, "slices": ["calendar"]}
+{"id": "9816", "input": "tìm phần phát lại này trong sách nói và mở cho tôi", "expected": {"intent": "play_audiobook", "slots": {"media_type": ["sách nói"]}}, "slices": ["play"]}
+{"id": "12587", "input": "lịch tàu hỏa từ sài gòn đi hà nội là gì", "expected": {"intent": "transport_query", "slots": {"transport_type": ["tàu"], "place_name": ["sài gòn", "hà nội"]}}, "slices": ["transport"]}
+{"id": "295", "input": "cho tôi biết những tiêu đề bài báo của hôm nay", "expected": {"intent": "news_query", "slots": {"media_type": ["bài báo"], "date": ["của hôm nay"]}}, "slices": ["news"]}
+{"id": "6303", "input": "sáng rồi dậy ăn sáng ngay thôi", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "13125", "input": "bạn có thể nói dối không", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "15632", "input": "ok google tweet dịch vụ ở nhà hàng hoa sứ rất tệ", "expected": {"intent": "social_post", "slots": {"media_type": ["tweet"]}}, "slices": ["social"]}
+{"id": "7201", "input": "tôi sẽ làm gì vào tuần tới", "expected": {"intent": "calendar_query", "slots": {"date": ["tuần tới"]}}, "slices": ["calendar"]}
+{"id": "5057", "input": "chạy nhạc từ danh sách phát này", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "15247", "input": "đăng trạng thái lên facebook", "expected": {"intent": "social_post", "slots": {"media_type": ["facebook"]}}, "slices": ["social"]}
+{"id": "6422", "input": "tựa đề wikipedia", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "13470", "input": "bạn nghĩ gì về ba định luật của người máy", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "14669", "input": "xác định xy", "expected": {"intent": "qa_definition", "slots": {}}, "slices": ["qa"]}
+{"id": "4632", "input": "làm ơn tắt các đèn phòng ngủ", "expected": {"intent": "iot_hue_lightoff", "slots": {"house_place": ["phòng ngủ"]}}, "slices": ["iot"]}
+{"id": "4979", "input": "làm ơn nói nhỏ lại chút", "expected": {"intent": "audio_volume_down", "slots": {}}, "slices": ["audio"]}
+{"id": "2822", "input": "điều chỉnh các bóng đèn trong nhà thành màu đỏ", "expected": {"intent": "iot_hue_lightchange", "slots": {"house_place": ["nhà"], "color_type": ["màu đỏ"]}}, "slices": ["iot"]}
+{"id": "8626", "input": "sự kiện diễn ra khi nào", "expected": {"intent": "calendar_query", "slots": {}}, "slices": ["calendar"]}
+{"id": "9454", "input": "cho tôi một chút nhạc đài từ đài xone f. m.", "expected": {"intent": "play_radio", "slots": {"media_type": ["nhạc"], "radio_name": ["xone f. m."]}}, "slices": ["play"]}
+{"id": "5862", "input": "hôm nay là ngày nóng nhất ở mangalore phải không", "expected": {"intent": "weather_query", "slots": {"place_name": ["mangalore"]}}, "slices": ["weather"]}
+{"id": "4694", "input": "vui long cài báo thức lúc mười giờ tối", "expected": {"intent": "alarm_set", "slots": {"time": ["mười giờ tối"]}}, "slices": ["alarm"]}
+{"id": "16774", "input": "mở email của tôi lên", "expected": {"intent": "email_query", "slots": {}}, "slices": ["email"]}
+{"id": "13113", "input": "làm ơn cho tôi thông tin bộ phim tiếp theo của mỹ tâm", "expected": {"intent": "qa_factoid", "slots": {"person": ["mỹ tâm"]}}, "slices": ["qa"]}
+{"id": "13231", "input": "tòa nhà cao nhất", "expected": {"intent": "qa_factoid", "slots": {}}, "slices": ["qa"]}
+{"id": "3287", "input": "bây giờ là mấy giờ ở bến tre", "expected": {"intent": "datetime_query", "slots": {"place_name": ["bến tre"]}}, "slices": ["datetime"]}
+{"id": "11876", "input": "các hoạt động nào đang được tổ chức ở chỗ tôi", "expected": {"intent": "recommendation_events", "slots": {}}, "slices": ["recommendation"]}
+{"id": "11608", "input": "nhà hàng gần nhất trong thành phố ở đâu", "expected": {"intent": "recommendation_locations", "slots": {"business_type": ["nhà hàng"], "place_name": ["thành phố"]}}, "slices": ["recommendation"]}
+{"id": "6751", "input": "cuộc họp tiếp theo của tôi khi nào", "expected": {"intent": "calendar_query", "slots": {"event_name": ["cuộc họp"]}}, "slices": ["calendar"]}
+{"id": "5699", "input": "tôi có nên mặc áo khoác đi làm", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["áo khoác"]}}, "slices": ["weather"]}
+{"id": "2069", "input": "ấn nút tắt tiếng", "expected": {"intent": "audio_volume_mute", "slots": {}}, "slices": ["audio"]}
+{"id": "3028", "input": "olly dự báo về lượng tuyết rơi ở buffalo", "expected": {"intent": "weather_query", "slots": {"weather_descriptor": ["dự báo", "tuyết rơi"], "place_name": ["buffalo"]}}, "slices": ["weather"]}
+{"id": "5216", "input": "cho tôi tin tức mới nhất", "expected": {"intent": "news_query", "slots": {}}, "slices": ["news"]}
+{"id": "1910", "input": "tình trạng đơn đặt hàng của nhà hàng", "expected": {"intent": "takeaway_query", "slots": {"business_type": ["nhà hàng"]}}, "slices": ["takeaway"]}
+{"id": "8528", "input": "xoá sự kiện khỏi lịch và làm mới nó", "expected": {"intent": "calendar_remove", "slots": {}}, "slices": ["calendar"]}
+{"id": "4301", "input": "phát nhạc của cá hồi hoang", "expected": {"intent": "play_music", "slots": {"artist_name": ["cá hồi hoang"]}}, "slices": ["play"]}
+{"id": "516", "input": "vui lòng tắt tiếng trong một giờ tới", "expected": {"intent": "audio_volume_mute", "slots": {"time": ["một giờ tới"]}}, "slices": ["audio"]}
+{"id": "16037", "input": "vui lòng làm mới hộp thư đến gmail của tôi", "expected": {"intent": "email_query", "slots": {"email_folder": ["hộp thư đến"]}}, "slices": ["email"]}
+{"id": "2720", "input": "cài đặt báo thức lúc năm giờ rưỡi", "expected": {"intent": "alarm_set", "slots": {"time": ["năm giờ rưỡi"]}}, "slices": ["alarm"]}
+{"id": "15558", "input": "đăng lên facebook aww tôi bị ốm", "expected": {"intent": "social_post", "slots": {"media_type": ["facebook"]}}, "slices": ["social"]}
+{"id": "3471", "input": "lấy những tin tức hiện tại về việc đóng cửa chính phủ", "expected": {"intent": "news_query", "slots": {"news_topic": ["đóng cửa chính phủ"]}}, "slices": ["news"]}
+{"id": "14803", "input": "bạn cần đưa ra một kế hoạch mới", "expected": {"intent": "general_quirky", "slots": {}}, "slices": ["general"]}
+{"id": "14069", "input": "tôi cần giá cổ phiếu của amazon", "expected": {"intent": "qa_stock", "slots": {"business_name": ["amazon"]}}, "slices": ["qa"]}
+{"id": "11552", "input": "rõ hơn và có định hướng chủ đề", "expected": {"intent": "play_podcasts", "slots": {}}, "slices": ["play"]}
+{"id": "4674", "input": "cuộc họp với báo chí tiếp theo của trump diễn ra khi nào", "expected": {"intent": "news_query", "slots": {"news_topic": ["cuộc họp với báo chí tiếp theo"]}}, "slices": ["news"]}
+{"id": "11513", "input": "olly mở podcast tâm lý học tuổi trẻ", "expected": {"intent": "play_podcasts", "slots": {"podcast_name": ["tâm lý học tuổi trẻ"]}}, "slices": ["play"]}
+{"id": "3843", "input": "đặt cho tôi vài món trung", "expected": {"intent": "takeaway_order", "slots": {"food_type": ["trung"]}}, "slices": ["takeaway"]}
+{"id": "5990", "input": "chuẩn bị cà phê cho buổi sáng", "expected": {"intent": "iot_coffee", "slots": {"coffee_type": ["buổi sáng"]}}, "slices": ["iot"]}
+{"id": "13502", "input": "tại sao trời màu xanh", "expected": {"intent": "qa_factoid", "slots": {}}, "slices": ["qa"]}
+{"id": "14849", "input": "câu trả lời cho hai lần ba là gì", "expected": {"intent": "qa_maths", "slots": {}}, "slices": ["qa"]}
+{"id": "4603", "input": "trời sẽ u ám phải không", "expected": {"intent": "weather_query", "slots": {}}, "slices": ["weather"]}
+{"id": "6831", "input": "xoá toàn bộ các sự kiện trong năm ngày tới", "expected": {"intent": "calendar_remove", "slots": {"date": ["năm ngày tới"]}}, "slices": ["calendar"]}
+{"id": "11045", "input": "mở danh sách của tôi", "expected": {"intent": "lists_query", "slots": {}}, "slices": ["lists"]}
+{"id": "10728", "input": "hiển thị những danh sách có sẵn", "expected": {"intent": "lists_query", "slots": {}}, "slices": ["lists"]}
+{"id": "1558", "input": "chơi cho tôi một vài bản nhạc pop", "expected": {"intent": "play_music", "slots": {"music_genre": ["pop"]}}, "slices": ["play"]}
+{"id": "11615", "input": "rạp chiếu phim regal đang chiếu phim gì", "expected": {"intent": "recommendation_movies", "slots": {"place_name": ["rạp chiếu phim regal"]}}, "slices": ["recommendation"]}
+{"id": "14888", "input": "bạn có thể vui lòng diễn tả chủ đề đó được không", "expected": {"intent": "qa_definition", "slots": {}}, "slices": ["qa"]}
+{"id": "6827", "input": "thêm cuộc hẹn vời tâm lúc chín giờ tối mai chưa", "expected": {"intent": "calendar_query", "slots": {"event_name": ["cuộc hẹn"], "person": ["tâm"], "time": ["chín giờ tối"], "date": ["mai"]}}, "slices": ["calendar"]}
+{"id": "9593", "input": "bật đài phát thanh tôi yêu thích lúc chín giờ tối", "expected": {"intent": "play_radio", "slots": {"time": ["chín giờ tối"]}}, "slices": ["play"]}
+{"id": "16770", "input": "tìm liên hệ", "expected": {"intent": "email_query", "slots": {}}, "slices": ["email"]}
+{"id": "15630", "input": "những bức ảnh mới nhất trên tài khoản instagram của tôi là gì", "expected": {"intent": "social_query", "slots": {"media_type": ["instagram"]}}, "slices": ["social"]}
+{"id": "2179", "input": "bạn có thể cho tôi biết tình hình thời tiết hiện tại", "expected": {"intent": "weather_query", "slots": {}}, "slices": ["weather"]}
+{"id": "9447", "input": "làm ơn phát âm nhạc phổ biến trên pandora", "expected": {"intent": "play_radio", "slots": {"app_name": ["pandora"]}}, "slices": ["play"]}
+{"id": "113", "input": "lặp lại bài hát này", "expected": {"intent": "music_settings", "slots": {"player_setting": ["lặp lại"]}}, "slices": ["music"]}
+{"id": "6571", "input": "các sự kiện đang diễn ra ở h. c. m.", "expected": {"intent": "recommendation_events", "slots": {"place_name": ["h. c. m."]}}, "slices": ["recommendation"]}
+{"id": "7474", "input": "nhớ để sửa cuộc họp giữa tôi và người chơi ngày mai buổi tối lúc bảy giờ", "expected": {"intent": "calendar_set", "slots": {"event_name": ["cuộc họp"], "person": ["người chơi"], "date": ["ngày mai"], "timeofday": ["tối"], "time": ["bảy"]}}, "slices": ["calendar"]}
+{"id": "3551", "input": "phát album lần thứ tư của đông nhi", "expected": {"intent": "play_music", "slots": {"artist_name": ["của đông nhi"]}}, "slices": ["play"]}
+{"id": "3754", "input": "tin tức mới nhất trên sprint là gfi", "expected": {"intent": "news_query", "slots": {"news_topic": ["sprint"]}}, "slices": ["news"]}
+{"id": "8061", "input": "tiệc tối bắt đầu lúc mấy giờ tối nay", "expected": {"intent": "calendar_query", "slots": {"event_name": ["tiệc tối"], "timeofday": ["tối nay"]}}, "slices": ["calendar"]}
+{"id": "1179", "input": "không bao giờ mở cho tôi bất cứ nhạc đồng quê nữa", "expected": {"intent": "music_dislikeness", "slots": {"music_genre": ["nhạc đồng quê"]}}, "slices": ["music"]}
+{"id": "9876", "input": "tiếp tục với sách nói của tôi", "expected": {"intent": "play_audiobook", "slots": {"player_setting": ["tiếp tục"], "media_type": ["sách nói"]}}, "slices": ["play"]}
+{"id": "13812", "input": "cho tôi biết về nấm hương", "expected": {"intent": "qa_definition", "slots": {"definition_word": ["nấm hương"]}}, "slices": ["qa"]}
+{"id": "1914", "input": "báo thức tôi lúc năm giờ", "expected": {"intent": "alarm_set", "slots": {"time": ["năm"]}}, "slices": ["alarm"]}
+{"id": "15125", "input": "thứ này là cái gì", "expected": {"intent": "qa_definition", "slots": {}}, "slices": ["qa"]}
+{"id": "9734", "input": "bắt đầu phát sách nói tiết kiệm thời gian", "expected": {"intent": "play_audiobook", "slots": {"media_type": ["sách nói"], "audiobook_name": ["tiết kiệm thời gian"]}}, "slices": ["play"]}
+{"id": "1901", "input": "cập nhật cho tôi về kết quả bầu cử", "expected": {"intent": "news_query", "slots": {"news_topic": ["bầu cử"]}}, "slices": ["news"]}
+{"id": "12298", "input": "hãy gọi một chiếc taxi", "expected": {"intent": "transport_taxi", "slots": {"transport_type": ["taxi"]}}, "slices": ["transport"]}
+{"id": "12055", "input": "các sự kiện trong vùng của hôm nay", "expected": {"intent": "recommendation_events", "slots": {"date": ["của hôm nay"]}}, "slices": ["recommendation"]}
+{"id": "9606", "input": "mở chương trình ở máy tính bảng yêu cầu này", "expected": {"intent": "play_radio", "slots": {}}, "slices": ["play"]}
+{"id": "10555", "input": "kiểm tra mục thứ năm trong danh sách việc cần làm", "expected": {"intent": "lists_query", "slots": {"list_name": ["việc cần làm"]}}, "slices": ["lists"]}
+{"id": "13756", "input": "tìm cho tôi thông tin trên", "expected": {"intent": "qa_definition", "slots": {}}, "slices": ["qa"]}
+{"id": "2790", "input": "đội yankees có thắng tối qua không", "expected": {"intent": "news_query", "slots": {"date": ["tối qua"]}}, "slices": ["news"]}
+{"id": "9425", "input": "olly tôi muốn nghe kênh phát nhạc r. and b.", "expected": {"intent": "play_radio", "slots": {"radio_name": ["kênh phát nhạc r. and b."]}}, "slices": ["play"]}
+{"id": "12550", "input": "chỉ dẫn tới ecopark", "expected": {"intent": "transport_query", "slots": {"place_name": ["ecopark"]}}, "slices": ["transport"]}
+{"id": "16493", "input": "mẹ tôi có gửi tôi email nào không", "expected": {"intent": "email_query", "slots": {"relation": ["mẹ"]}}, "slices": ["email"]}
+{"id": "12901", "input": "vui lòng cho tôi biết thời gian của tàu thống nhất", "expected": {"intent": "transport_query", "slots": {"transport_type": ["tàu"], "transport_name": ["thống nhất"]}}, "slices": ["transport"]}
+{"id": "13480", "input": "cho tôi biết màu sắc may mắn của hôm nay", "expected": {"intent": "general_quirky", "slots": {"date": ["hôm nay"]}}, "slices": ["general"]}
+{"id": "14285", "input": "cho tôi biết về new york", "expected": {"intent": "qa_factoid", "slots": {"place_name": ["new york"]}}, "slices": ["qa"]}
+{"id": "9889", "input": "tiếp tục phát cuốn tấm cám của tôi", "expected": {"intent": "play_audiobook", "slots": {"player_setting": ["tiếp tục phát"], "audiobook_name": ["tấm cám"]}}, "slices": ["play"]}
+{"id": "15436", "input": "tweet khiếu nại lên dịch vụ khách hàng shopee", "expected": {"intent": "social_post", "slots": {"media_type": ["tweet"], "business_name": ["dịch vụ khách hàng shopee"]}}, "slices": ["social"]}
+{"id": "6209", "input": "thật tuyệt nếu ăn tối tại nhà hàng mới mở ở trung tâm thành phố", "expected": {"intent": "general_quirky", "slots": {"business_type": ["tại nhà hàng"], "place_name": ["trung tâm thành phố"]}}, "slices": ["general"]}
+{"id": "12651", "input": "chỉ đường tôi đến ngân hàng đông á", "expected": {"intent": "transport_query", "slots": {"business_name": ["ngân hàng đông á"]}}, "slices": ["transport"]}
+{"id": "13510", "input": "hai mươi bốn lần hai mươi bốn là bao nhiêu", "expected": {"intent": "qa_maths", "slots": {}}, "slices": ["qa"]}
+{"id": "12006", "input": "sự kiện nào đang diễn ra ở hà nội hôm nay", "expected": {"intent": "recommendation_events", "slots": {"place_name": ["hà nội"], "date": ["hôm nay"]}}, "slices": ["recommendation"]}
+{"id": "10374", "input": "chơi cờ với tôi", "expected": {"intent": "play_game", "slots": {"game_name": ["cờ"]}}, "slices": ["play"]}
+{"id": "11530", "input": "chơi danh sách phát nguyễn phú trọng được lưu trong thiết bị", "expected": {"intent": "play_podcasts", "slots": {"podcast_name": ["nguyễn phú trọng"]}}, "slices": ["play"]}
+{"id": "1215", "input": "olly làm cho phòng khách màu xanh dương", "expected": {"intent": "iot_hue_lightchange", "slots": {"house_place": ["phòng khách"], "color_type": ["màu xanh dương"]}}, "slices": ["iot"]}
+{"id": "7034", "input": "cài đặt một nhắc nhở cho kỳ nghỉ tháng sau", "expected": {"intent": "calendar_set", "slots": {"event_name": ["kỳ nghỉ"], "date": ["tháng sau"]}}, "slices": ["calendar"]}
+{"id": "15596", "input": "đăng lên twitter có một ngày bận rộn sắp tới", "expected": {"intent": "social_post", "slots": {"media_type": ["twitter"]}}, "slices": ["social"]}
+{"id": "2428", "input": "cho tôi biết thời gian ở ấn độ", "expected": {"intent": "datetime_query", "slots": {"place_name": ["ấn độ"]}}, "slices": ["datetime"]}
+{"id": "11385", "input": "bạn có thể phát file âm nhạc của tôi không", "expected": {"intent": "play_music", "slots": {}}, "slices": ["play"]}
+{"id": "4908", "input": "mở một vài truyện cười hay", "expected": {"intent": "general_joke", "slots": {"joke_type": ["hay"]}}, "slices": ["general"]}
+{"id": "12674", "input": "giao thông có đông đúc không", "expected": {"intent": "transport_traffic", "slots": {}}, "slices": ["transport"]}

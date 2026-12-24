@@ -33,9 +33,13 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pyright]
 include = ["src", "tests"]
+extraPaths = ["scripts", "kaggle/src"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "kaggle/tests"]
+# tests/test_data.py and kaggle/tests/test_data.py share a name
+addopts = "--import-mode=importlib"
+pythonpath = ["scripts"]
