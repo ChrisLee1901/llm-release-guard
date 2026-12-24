@@ -1,0 +1,410 @@
+{
+ "schema": 1,
+ "id": "massive-json-good-reworded",
+ "title": {
+  "vi": "Viết lại prompt",
+  "en": "Reworded prompt"
+ },
+ "contract": "massive-json",
+ "change": {
+  "vi": "Cùng chỉ dẫn, viết bằng lời khác.",
+  "en": "The same instructions in other words."
+ },
+ "recorded_at": "2026-12-24",
+ "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "model": {
+  "stable": "Qwen3.5-0.8B-Q8_0.gguf",
+  "candidate": "Qwen3.5-0.8B-Q8_0.gguf"
+ },
+ "verdict": {
+  "decision": "PROMOTE",
+  "reasons": [
+   "not_worse"
+  ],
+  "metrics": [
+   {
+    "name": "intent",
+    "n": 600,
+    "stable": 0.8033333333333333,
+    "candidate": 0.795,
+    "delta": -0.008333333333333333,
+    "low": -0.02202901953324591,
+    "high": 0.0053623528665792414
+   },
+   {
+    "name": "slots_f1",
+    "n": 600,
+    "stable": 0.6005330687830688,
+    "candidate": 0.6194457671957672,
+    "delta": 0.018912698412698412,
+    "low": 0.0006317617090878039,
+    "high": 0.03719363511630902
+   },
+   {
+    "name": "no_error",
+    "n": 600,
+    "stable": 1.0,
+    "candidate": 1.0,
+    "delta": 0.0,
+    "low": -0.0027414227115857863,
+    "high": 0.0027414227115857863
+   }
+  ],
+  "slices": [
+   {
+    "name": "calendar/intent",
+    "n": 90,
+    "stable": 0.8222222222222222,
+    "candidate": 0.8,
+    "delta": -0.022222222222222223,
+    "low": -0.06682335483923495,
+    "high": 0.022378910394790504
+   },
+   {
+    "name": "calendar/slots_f1",
+    "n": 90,
+    "stable": 0.6120987654320987,
+    "candidate": 0.6260141093474427,
+    "delta": 0.013915343915343915,
+    "low": -0.019094174403638815,
+    "high": 0.046924862234326646
+   },
+   {
+    "name": "play/intent",
+    "n": 74,
+    "stable": 0.8378378378378378,
+    "candidate": 0.8378378378378378,
+    "delta": 0.0,
+    "low": -0.022227751715560427,
+    "high": 0.022227751715560427
+   },
+   {
+    "name": "play/slots_f1",
+    "n": 74,
+    "stable": 0.5054054054054054,
+    "candidate": 0.5279279279279279,
+    "delta": 0.02252252252252252,
+    "low": -0.018505035695859796,
+    "high": 0.06355008074090485
+   },
+   {
+    "name": "qa/intent",
+    "n": 65,
+    "stable": 0.7692307692307693,
+    "candidate": 0.7230769230769231,
+    "delta": -0.046153846153846156,
+    "low": -0.08896073785486083,
+    "high": -0.00334695445283148
+   },
+   {
+    "name": "qa/slots_f1",
+    "n": 65,
+    "stable": 0.6841025641025641,
+    "candidate": 0.641025641025641,
+    "delta": -0.043076923076923075,
+    "low": -0.10719206363383871,
+    "high": 0.02103821747999255
+   },
+   {
+    "name": "email/intent",
+    "n": 50,
+    "stable": 0.74,
+    "candidate": 0.76,
+    "delta": 0.02,
+    "low": -0.03678915210919889,
+    "high": 0.07678915210919889
+   },
+   {
+    "name": "email/slots_f1",
+    "n": 50,
+    "stable": 0.47200000000000003,
+    "candidate": 0.518,
+    "delta": 0.046,
+    "low": -0.04217520123688348,
+    "high": 0.13417520123688348
+   },
+   {
+    "name": "iot/intent",
+    "n": 33,
+    "stable": 0.9090909090909091,
+    "candidate": 0.8787878787878788,
+    "delta": -0.030303030303030304,
+    "low": -0.1161983271326993,
+    "high": 0.05559226652663869
+   },
+   {
+    "name": "iot/slots_f1",
+    "n": 33,
+    "stable": 0.648989898989899,
+    "candidate": 0.7095959595959597,
+    "delta": 0.06060606060606061,
+    "low": -0.007714621197216193,
+    "high": 0.1289267424093374
+   }
+  ],
+  "n": 600,
+  "contract": "massive-json",
+  "stable_id": "3a94cb8e471c",
+  "candidate_id": "be441b41281e"
+ },
+ "failures": [
+  {
+   "input": "nhớ bữa tối vào thứ năm tại nhà hàng ninh kiều",
+   "expected": {
+    "intent": "calendar_set",
+    "slots": {
+     "meal_type": [
+      "bữa tối"
+     ],
+     "date": [
+      "thứ năm"
+     ],
+     "place_name": [
+      "nhà hàng ninh kiều"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_set\", \"slots\": {\"event_name\": [\"bữa tối\"], \"place_name\": [\"nhà hàng ninh kiều\"], \"date\": [\"thứ năm\"]}}",
+   "candidate": "{\"intent\": \"calendar_set\", \"slots\": {\"event_name\": [\"bữa tối\"], \"place_name\": [\"nhà hàng ninh kiều\"]}}"
+  },
+  {
+   "input": "tôi có một cuộc họp cho hôm nay trong lịch của tôi",
+   "expected": {
+    "intent": "calendar_query",
+    "slots": {
+     "event_name": [
+      "cuộc họp"
+     ],
+     "date": [
+      "hôm nay"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_query\", \"slots\": {\"event_name\": [\"cuộc họp\"], \"date\": [\"hôm nay\"]}}",
+   "candidate": "{\"intent\": \"calendar_query\", \"slots\": {\"event_name\": [\"một cuộc họp\"], \"date\": [\"hôm nay\"]}}"
+  },
+  {
+   "input": "cần một chiếc taxi lúc tám giờ sáng ngày mai",
+   "expected": {
+    "intent": "transport_taxi",
+    "slots": {
+     "transport_type": [
+      "taxi"
+     ],
+     "time": [
+      "tám giờ"
+     ],
+     "timeofday": [
+      "sáng"
+     ],
+     "date": [
+      "ngày mai"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"transport_taxi\", \"slots\": {\"transport_type\": [\"taxi\"], \"time\": [\"tám giờ sáng\"], \"date\": [\"ngày mai\"]}}",
+   "candidate": "{\"intent\": \"transport_taxi\", \"slots\": {\"transport_type\": [\"taxi\"]}}"
+  },
+  {
+   "input": "có chương trình xiếc chó đang diễn tra gần thành phố hồ chí minh không",
+   "expected": {
+    "intent": "recommendation_events",
+    "slots": {
+     "event_name": [
+      "chương trình xiếc chó"
+     ],
+     "place_name": [
+      "thành phố hồ chí minh"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"recommendation_events\", \"slots\": {\"place_name\": [\"thành phố hồ chí minh\"]}}",
+   "candidate": "{\"intent\": \"recommendation_locations\", \"slots\": {\"business_type\": [\"chương trình xiếc chó\"], \"place_name\": [\"thành phố hồ chí minh\"]}}"
+  },
+  {
+   "input": "cài nhắc nhở ngày mai cho mục này",
+   "expected": {
+    "intent": "calendar_set",
+    "slots": {
+     "date": [
+      "ngày mai"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_set\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"alarm_set\", \"slots\": {}}"
+  },
+  {
+   "input": "tỷ giá hối đoái tôi sẽ nhận được với ngoại tệ",
+   "expected": {
+    "intent": "qa_currency",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"qa_currency\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"qa_currency\", \"slots\": {\"currency_name\": [\"tỷ giá\"]}}"
+  },
+  {
+   "input": "đèn tối hơn",
+   "expected": {
+    "intent": "iot_hue_lightdim",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"iot_hue_lightdim\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"iot_hue_lightup\", \"slots\": {}}"
+  },
+  {
+   "input": "tôi có nơi nào phải đi từ tám giờ sáng đến năm giờ chiều hôm nay không",
+   "expected": {
+    "intent": "calendar_query",
+    "slots": {
+     "time": [
+      "tám giờ sáng",
+      "năm giờ chiều"
+     ],
+     "date": [
+      "hôm nay"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_query\", \"slots\": {\"time\": [\"tám giờ sáng\", \"năm giờ chiều\"], \"date\": [\"hôm nay\"]}}",
+   "candidate": "{\"intent\": \"transport_query\", \"slots\": {\"time\": [\"tám giờ sáng\", \"năm giờ chiều\"], \"date\": [\"hôm nay\"]}}"
+  },
+  {
+   "input": "tính toán khoảng cách từ boston đến new york",
+   "expected": {
+    "intent": "qa_factoid",
+    "slots": {
+     "place_name": [
+      "boston",
+      "new york"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"qa_factoid\", \"slots\": {\"place_name\": [\"new york\", \"berlin\"]}}",
+   "candidate": "{\"intent\": \"qa_maths\", \"slots\": {}}"
+  },
+  {
+   "input": "vặn các đèn phòng tắt",
+   "expected": {
+    "intent": "iot_hue_lightoff",
+    "slots": {
+     "house_place": [
+      "phòng"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"iot_hue_lightoff\", \"slots\": {\"house_place\": [\"phòng tắt\"]}}",
+   "candidate": "{\"intent\": \"iot_hue_lightup\", \"slots\": {}}"
+  },
+  {
+   "input": "có bao nhiêu podcast thể thao của tôi có tập mới tôi chưa nghe",
+   "expected": {
+    "intent": "play_radio",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"play_podcasts\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"play_podcasts\", \"slots\": {\"podcast_descriptor\": [\"tập podcast tôi vừa nghe\"]}}"
+  },
+  {
+   "input": "tôi muốn thêm một ngày ăn trưa với lê hoàng và minh",
+   "expected": {
+    "intent": "calendar_set",
+    "slots": {
+     "meal_type": [
+      "ăn trưa"
+     ],
+     "person": [
+      "lê hoàng",
+      "minh"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_set\", \"slots\": {\"meal_type\": [\"ăn trưa\"], \"person\": [\"lê hoàng\"], \"date\": [\"ngày\"]}}",
+   "candidate": "{\"intent\": \"calendar_set\", \"slots\": {\"meal_type\": [\"ăn trưa\"], \"person\": [\"lê hoàng\"], \"date\": [\"thứ năm\"], \"time\": [\"một giờ\"]}}"
+  },
+  {
+   "input": "vui lòng mở danh bạ",
+   "expected": {
+    "intent": "email_querycontact",
+    "slots": {
+     "list_name": [
+      "danh bạ"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"email_querycontact\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"lists_query\", \"slots\": {}}"
+  },
+  {
+   "input": "vui lòng thêm bài hát này vào danh sách phát yêu thích của tôi",
+   "expected": {
+    "intent": "music_likeness",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"music_likeness\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"lists_createoradd\", \"slots\": {}}"
+  },
+  {
+   "input": "ai đã gửi thư điện tử cho tôi gần đây và những chủ đề của từng thư điện tử",
+   "expected": {
+    "intent": "email_query",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"email_query\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"email_query\", \"slots\": {\"date\": [\"hôm nay\"], \"person\": [\"tâm\"]}}"
+  },
+  {
+   "input": "có những cuộc họp nào vào tháng ba",
+   "expected": {
+    "intent": "calendar_query",
+    "slots": {
+     "event_name": [
+      "những cuộc họp"
+     ],
+     "date": [
+      "tháng ba"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_query\", \"slots\": {\"event_name\": [\"cuộc họp\"], \"date\": [\"tháng ba\"]}}",
+   "candidate": "{\"intent\": \"calendar_query\", \"slots\": {\"date\": [\"trong tháng ba\"], \"event_name\": [\"cuộc họp\"]}}"
+  },
+  {
+   "input": "đi ngủ",
+   "expected": {
+    "intent": "audio_volume_mute",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"iot_hue_lightoff\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"iot_hue_lightoff\", \"slots\": {\"device_type\": [\"đi ngủ\"]}}"
+  },
+  {
+   "input": "tìm công thức nấu bữa ăn",
+   "expected": {
+    "intent": "cooking_recipe",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"cooking_recipe\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"cooking_recipe\", \"slots\": {\"food_type\": [\"bữa ăn\"]}}"
+  },
+  {
+   "input": "giải thích cho tôi về những quốc gia khác nhau được nói đến trong sách mặc khải",
+   "expected": {
+    "intent": "general_quirky",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"general_quirky\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"qa_definition\", \"slots\": {\"definition_word\": [\"quốc gia\"]}}"
+  },
+  {
+   "input": "tượng nữ thần tự do đúc khi nào",
+   "expected": {
+    "intent": "qa_factoid",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"qa_factoid\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"qa_definition\", \"slots\": {\"definition_word\": [\"tượng nữ thần tự do\"]}}"
+  }
+ ],
+ "failures_total": 38
+}

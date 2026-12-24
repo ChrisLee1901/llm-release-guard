@@ -1,4 +1,4 @@
-"""Build kaggle/phase0.ipynb from kaggle/src and kaggle/data. Run: python kaggle/build_notebooks.py"""
+"""Build kaggle/phase0.ipynb and kaggle/run.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
 
 import base64
 import bz2
@@ -7,6 +7,11 @@ import json
 from pathlib import Path
 
 KAGGLE = Path(__file__).resolve().parent
+PHASE0 = ("data", "experiment", "phase0", "score", "session")
+# what run.ipynb needs from the repo; it builds data/splits itself
+RUN = ("src/lrg/**/*.py", "contracts/*.toml", "contracts/schemas/*.json", "releases/*/*.toml", "prompts/*/*.md", "data/splits/README.md",
+       "scripts/build_data.py", "scripts/fetch_model.py", "kaggle/jobs.json", "kaggle/phase0_smoke.json",
+       "kaggle/src/data.py", "kaggle/src/phase0.py", "kaggle/src/run.py", "kaggle/src/session.py")
 LIMIT = 1_000_000  # Kaggle refuses a notebook source above 1 MB
 
 
@@ -15,7 +20,7 @@ def text(path):
 
 
 def build():
-    sources = {p.name: text(p) for p in sorted((KAGGLE / "src").glob("*.py"))}
+    sources = {f"{name}.py": text(KAGGLE / "src" / f"{name}.py") for name in PHASE0}
     data = {p.name: text(p) for p in sorted((KAGGLE / "data").glob("*.jsonl"))}
     version = hashlib.sha256(json.dumps([sources, data]).encode()).hexdigest()[:12]
     blobs = {k: base64.b64encode(bz2.compress(v.encode())).decode() for k, v in data.items()}
@@ -30,7 +35,31 @@ def build():
         "phase0.main(command, env, previous=phase0.previous_output(), pipeline=experiment.pipeline)",
         "print(phase0.message())",
     ]
-    notebook = {
+    return notebook(cells, version)
+
+
+def build_run():
+    root = KAGGLE.parent
+    files = {p.relative_to(root).as_posix(): text(p) for pattern in RUN for p in sorted(root.glob(pattern))}
+    source = json.dumps(files, ensure_ascii=False, sort_keys=True)
+    version = hashlib.sha256(source.encode()).hexdigest()[:12]
+    blob = base64.b64encode(bz2.compress(source.encode())).decode()
+    return notebook([
+        "import base64, bz2, json, sys\nfrom pathlib import Path\n\nroot = Path('/kaggle/temp/lrg')\n"
+        f"for name, source in json.loads(bz2.decompress(base64.b64decode({blob!r}))).items():\n"
+        "    path = root / name\n    path.parent.mkdir(parents=True, exist_ok=True)\n"
+        "    path.write_bytes(source.encode())\n"
+        "sys.path[:0] = [str(root / p) for p in ('src', 'kaggle/src', 'scripts')]",
+        "import phase0\nimport run\n\n"
+        "command = phase0.install(Path('/kaggle/temp'))\ndevices = phase0.check_gpus(command)",
+        f"env = phase0.environment(devices, {version!r})\n"
+        "phase0.main(command, env, previous=phase0.previous_output(), pipeline=run.pipeline)",
+        "print(phase0.message())",
+    ], version)
+
+
+def notebook(cells, version):
+    content = {
         "cells": [
             {"cell_type": "code", "execution_count": None, "id": f"c{i}", "metadata": {}, "outputs": [], "source": c}
             for i, c in enumerate(cells)
@@ -43,11 +72,12 @@ def build():
         "nbformat": 4,
         "nbformat_minor": 5,
     }
-    out = json.dumps(notebook, ensure_ascii=False, indent=1) + "\n"
+    out = json.dumps(content, ensure_ascii=False, indent=1) + "\n"
     if len(out.encode()) > LIMIT:
         raise SystemExit(f"notebook is {len(out.encode())} bytes, limit {LIMIT}")
     return out
 
 
 if __name__ == "__main__":
-    (KAGGLE / "phase0.ipynb").write_text(build(), encoding="utf-8", newline="\n")
+    for name, source in (("phase0", build()), ("run", build_run())):
+        (KAGGLE / f"{name}.ipynb").write_text(source, encoding="utf-8", newline="\n")

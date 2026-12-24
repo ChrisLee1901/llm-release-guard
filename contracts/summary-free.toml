@@ -1,0 +1,19 @@
+# 100 rows: this contract only catches large drops. See contracts/README.md.
+# ok = no rule broken (empty, cut, repeated, wrong language, new number). It does not measure how good a summary is.
+name = "summary-free"
+family = "free_text"
+margin = 0.10
+alpha = 0.05
+min_samples = 100
+primary = ["ok"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[options]
+language = "vi"
+check_numbers = true
+
+[selftest]
+known_bad = "releases/summary-free/bad-16-tokens.toml"

@@ -28,3 +28,24 @@ beats test.
 
 `kaggle/data/offline100.jsonl` is a 100-row subset of `offline` (stratified by scenario) for the
 Phase 0 ADJUST step. `truth` is only used to label releases bad/good; never tune on it.
+
+## Split files
+
+Built by `python scripts/build_data.py` (stdlib only; rerunning gives byte-identical files). It
+rebuilds the MASSIVE parts with `kaggle/src/data.py`, refuses to write anything if their ids
+differ from the table above, and does not rewrite this README (running `data.py` itself would,
+and would drop this section). Sources and licences: `data/ATTRIBUTION.md`.
+
+| File | Rows | Contract family | Committed | Dropped before sampling |
+|---|---|---|---|---|
+| `examples`, `smoke`, `offline`, `probe1`-`3`, `truth` (`.jsonl`) | above | `structured`, `exact` | yes | none (longest input 184 characters) |
+| `xquad.jsonl` | 100 | `short_text` | yes | 0 |
+| `bfcl.jsonl` | 100 | `structured` (tool calls) | yes | 5 with nested-object answers (one inside a list), 1 whose answer names another function (`simple_363`), 0 too long |
+| `wikilingua.jsonl` | 100 | `free_text` | **no** (CC BY-NC-SA) | 45 sections over the length limit, in the first 200 articles |
+
+Total input is `input` + `context` + `tools` (as JSON), at most 4,000 characters, filtered before
+any model run.
+
+Each line has `id`, `input`, `expected`, `slices`. Two files add a field the runner must put in
+the prompt: `context` (XQuAD passage, `input` is the question) and `tools` (BFCL, OpenAI tool
+list, `input` is the user message). `lrg gate` ignores both.

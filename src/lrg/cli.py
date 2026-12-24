@@ -11,10 +11,12 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from lrg.core.config import load_contract
+from lrg.core.config import load_contract, load_release
 from lrg.core.gate import decide, find_failures
 from lrg.core.io import InputError, pair, read_rows
 from lrg.core.report import MAX_FAILURES, printable, verdict_json, verdict_markdown
+from lrg.run.runner import load_split, run_split
+from lrg.run.server import llama_server
 
 EXIT = {"PROMOTE": 0, "ROLLBACK": 1, "HOLD": 2, "PAUSE": 2}
 BAD_INPUT = 3
@@ -80,10 +82,25 @@ def _selftest(args):
     return failed
 
 
+def _run(args):
+    release = _load(load_release, args.release)
+    items = load_split(args.split)
+    with llama_server(release, args.port) as url:
+        summary = run_split(release, items, url, args.out)
+    print(f"{summary.release_id}: {summary.total} câu, gọi {summary.called}, lỗi {summary.errors}")
+    return 0
+
+
 def _parser():
     parser = Parser(prog="lrg", description="Release gate for LLM changes.")
     parser.add_argument("--version", action="version", version=version("llm-release-guard"))
     commands = parser.add_subparsers(required=True, metavar="command")
+    command = commands.add_parser("run", help="call the model of a release", description="call the model of a release")
+    command.set_defaults(run=_run)
+    command.add_argument("--release", type=Path, required=True)
+    command.add_argument("--split", required=True, help="a file in data/splits, without .jsonl")
+    command.add_argument("--out", type=Path, required=True, help="JSONL; an unfinished file is continued")
+    command.add_argument("--port", type=int, default=8081)
     for name, run, flags, summary in (
         ("gate", _gate, ("contract", "stable", "candidate"), "compare two result files"),
         ("selftest", _selftest, ("contract", "stable", "rerun", "bad"), "check a contract tells good from bad"),

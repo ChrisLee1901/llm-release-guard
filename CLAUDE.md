@@ -2,7 +2,7 @@
 
 Trạm kiểm định cho bản phát hành LLM. Bản mới (prompt, bản nén, template, tham số, LoRA) phải chứng minh không tệ hơn bản cũ; tệ hơn thì tự bị gỡ. Dự án cá nhân cho CV.
 
-**Trạng thái:** Phase 0 (GO), Phase 1 và Phase 2 xong. Việc kế tiếp: Phase 3. Cập nhật dòng này khi xong mỗi phase.
+**Trạng thái:** Phase 0 (GO), Phase 1, Phase 2 và Phase 3 xong. Việc kế tiếp: Phase 4 và 5 (tới v0.1.0). Cập nhật dòng này khi xong mỗi phase.
 
 ## Đọc gì
 

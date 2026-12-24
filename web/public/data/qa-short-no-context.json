@@ -1,0 +1,213 @@
+{
+ "schema": 1,
+ "id": "qa-short-no-context",
+ "title": {
+  "vi": "Quên đưa đoạn văn",
+  "en": "Passage left out"
+ },
+ "contract": "qa-short",
+ "change": {
+  "vi": "Đoạn văn không còn nằm trong prompt.",
+  "en": "The passage is no longer part of the prompt."
+ },
+ "recorded_at": "2026-12-24",
+ "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "model": {
+  "stable": "Qwen3.5-0.8B-Q8_0.gguf",
+  "candidate": "Qwen3.5-0.8B-Q8_0.gguf"
+ },
+ "verdict": {
+  "decision": "ROLLBACK",
+  "reasons": [
+   "worse:f1"
+  ],
+  "metrics": [
+   {
+    "name": "f1",
+    "n": 100,
+    "stable": 0.36856595224395994,
+    "candidate": 0.07031434960565176,
+    "delta": -0.2982516026383082,
+    "low": -0.34444260599886173,
+    "high": -0.25206059927775465
+   },
+   {
+    "name": "no_error",
+    "n": 100,
+    "stable": 1.0,
+    "candidate": 1.0,
+    "delta": 0.0,
+    "low": -0.016448536269514716,
+    "high": 0.016448536269514716
+   }
+  ],
+  "slices": [],
+  "n": 100,
+  "contract": "qa-short",
+  "stable_id": "17037cfcd80b",
+  "candidate_id": "9b61af4c6492"
+ },
+ "failures": [
+  {
+   "input": "Jared Allen có bao nhiêu lần vật ngã trong sự nghiệp?",
+   "expected": [
+    "136"
+   ],
+   "stable": "136 lần",
+   "candidate": "Jared Allen có 2 lần vật ngã trong sự nghiệp."
+  },
+  {
+   "input": "Broncos đã đánh bại đội nào trong AFC Championship game?",
+   "expected": [
+    "New England Patriots"
+   ],
+   "stable": "New England Patriots",
+   "candidate": "Broncos đã đánh bại đội AFC Championship game là San Francisco 49ers."
+  },
+  {
+   "input": "Marlee Matlin đã giành được giải thưởng nào?",
+   "expected": [
+    "Giải thưởng Viện hàn lâm"
+   ],
+   "stable": "Marlee Matlin đã giành được giải thưởng Viện hàn lâm Marlee Matlin.",
+   "candidate": "Marlee Matlin đã giành được giải thưởng Best New Artist của MTV."
+  },
+  {
+   "input": "Diễn viên nào đã thực hiện ngôn ngữ ký hiệu cho Quốc Ca tại Superbowl 50?",
+   "expected": [
+    "Marlee Matlin"
+   ],
+   "stable": "Người giành Giải thưởng Viện hàn lâm Marlee Matlin cung cấp bản dịch Ngôn ngữ Ký hiệu Mỹ (ASL).",
+   "candidate": "Điễn viên là Steve Martin đã thực hiện ngôn ngữ ký hiệu cho Quốc Ca tại Superbowl 50."
+  },
+  {
+   "input": "Tại sao Polonia rơi khỏi nhóm các đội hàng đầu quốc gia vào năm 2013?",
+   "expected": [
+    "tình hình tài chính thảm khốc"
+   ],
+   "stable": "Tại sao Polonia rơi khỏi nhóm các đội hàng đầu quốc gia vào năm 2013? Vì tình hình tài chính thảm khốc của họ.",
+   "candidate": "Polonia rơi khỏi nhóm các đội hàng đầu quốc gia vào năm 2013 do sự thất bại của đội tuyển quốc gia tại các trận đấu lớn nhất trong lịch sử, bao gồm trận đấu đầu tiên của họ tại Euro 2016 và trận đấu đầu tiên tại World Cup 2014."
+  },
+  {
+   "input": "Khi nào mọi người bắt đầu quan tâm đến Tesla một lần nữa?",
+   "expected": [
+    "những năm 1990"
+   ],
+   "stable": "Công chúng đã quan tâm Tesla trở lại từ những năm 1990.",
+   "candidate": "Khi mọi người bắt đầu quan tâm đến Tesla một lần nữa, họ thường bắt đầu quan tâm đến Tesla một lần nữa."
+  },
+  {
+   "input": "Một cách mà đồ thị có thể được mã hóa là gì?",
+   "expected": [
+    "ma trận kề"
+   ],
+   "stable": "Một cách mà đồ thị có thể được mã hóa là dưới dạng ma trận kề.",
+   "candidate": "Một cách mà đồ thị có thể được mã hóa là sử dụng các ký tự đặc biệt hoặc các thuật toán để tạo ra một chuỗi dữ liệu duy nhất, giúp các phần tử trong đồ thị được phân biệt rõ ràng và không bị nhầm lẫn với các ký tự thông thường."
+  },
+  {
+   "input": "Biểu thức được sử dụng để xác định bất kỳ chuỗi vấn đề đã cho nào có khả năng được giải quyết trong thời gian trên máy Turing tất định là gì?",
+   "expected": [
+    "DTIME(f(n))"
+   ],
+   "stable": "Tập hợp các vấn đề có thể giải quyết được trong thời gian f(n) trên máy Turing tất định được ký hiệu là DTIME(f(n)).",
+   "candidate": "Định lý Turing."
+  },
+  {
+   "input": "Ai có thể không yêu cầu giáo viên của mình được chứng nhận?",
+   "expected": [
+    "trường công đặc cách"
+   ],
+   "stable": "Các trường công đặc cách không yêu cầu giáo viên của họ phải được chứng nhận, miễn là họ đáp ứng các tiêu chuẩn để có trình độ cao do đạo luật Không có Trẻ em nào bị Tụt hậu (No Child Left Behind).",
+   "candidate": "Không có ai có thể không yêu cầu giáo viên của mình được chứng nhận."
+  },
+  {
+   "input": "Vào thời của Martin Luther, nhu cầu là gì?",
+   "expected": [
+    "các ấn phẩm tiếng Đức"
+   ],
+   "stable": "Đoạn văn cho thấy nhu cầu ngày càng tăng đối với các ấn phẩm tiếng Đức, phiên bản của Luther nhanh chóng trở thành bản dịch Kinh Thánh phổ biến và có sức ảnh hưởng.",
+   "candidate": "Nhu cầu là sự khao khát tự do và quyền tự do của người Đức."
+  },
+  {
+   "input": "Sự phổ biến của bản dịch của Luther đóng góp vào điều gì?",
+   "expected": [
+    "sự phát triển của ngôn ngữ và văn học Đức"
+   ],
+   "stable": "Đoạn văn cho thấy sự phổ biến của bản dịch của Luther đã đóng góp vào sự phát triển của ngôn ngữ và văn học Đức.",
+   "candidate": "Sự phổ biến của bản dịch của Luther đóng góp vào việc mở rộng ảnh hưởng của giáo lý Tin Lành trên thế giới."
+  },
+  {
+   "input": "Dịch giả tiếng Anh của bài thánh ca này là ai?",
+   "expected": [
+    "John C. Messenger"
+   ],
+   "stable": "John C. Messenger",
+   "candidate": "Dịch giả tiếng Anh của bài thánh ca này là John Keats."
+  },
+  {
+   "input": "Số liệu được sử dụng để xác định các sân bay bận rộn là gì?",
+   "expected": [
+    "lượng hành khách"
+   ],
+   "stable": "Số liệu được sử dụng để xác định các sân bay bận rộn là lượng hành khách và lưu lượng hành khách quốc tế.",
+   "candidate": "Số liệu được sử dụng để xác định các sân bay bận rộn là số lượng lượt đi và lượt về của các chuyến bay."
+  },
+  {
+   "input": "Khi nào Setanta Sports nói rằng họ sẽ ra mắt dưới dạng một dịch vụ đăng ký?",
+   "expected": [
+    "tháng 3"
+   ],
+   "stable": "Ngày 8 tháng 2 năm 2007.",
+   "candidate": "Khi nào Setanta Sports nói rằng họ sẽ ra mắt dưới dạng một dịch vụ đăng ký?"
+  },
+  {
+   "input": "Danh mục thể thao của BSkyB bao gồm gì?",
+   "expected": [
+    "Giải Bóng đá Premier League của Anh"
+   ],
+   "stable": "Thể thao bao gồm Giải Bóng đá Premier League của Anh.",
+   "candidate": "Danh mục thể thao của BSkyB bao gồm các môn thể thao như bóng đá, bóng rổ, thể thao cá tính, thể thao mạo hiểm và thể thao giải đấu."
+  },
+  {
+   "input": "Quốc hội Anh đã nghe điều gì về việc đăng ký BSkyB?",
+   "expected": [
+    "thường gây thiệt hại"
+   ],
+   "stable": "Quốc hội Anh đã nghe một yêu sách rằng đăng ký BSkyB thì \"thường gây thiệt hại\", cùng với rượu, thuốc lá và cờ bạc.",
+   "candidate": "Quốc hội Anh đã nghe điều gì về việc đăng ký BSkyB?"
+  },
+  {
+   "input": "Công ty nào đồng ý chấm dứt tố tụng tại tòa dân sự cấp cao với Virgin Media?",
+   "expected": [
+    "BSkyB"
+   ],
+   "stable": "BSkyB và Virgin Media đều đồng ý chấm dứt tất cả các thủ tục tố tụng tại Tòa Dân sự Cấp cao đối với nhau liên quan đến việc phát sóng các kênh cơ bản tương ứng của họ.",
+   "candidate": "Công ty này là Công ty TNHH Công nghệ Việt Nam."
+  },
+  {
+   "input": "Thuộc địa New South Wales được thành lập khi nào?",
+   "expected": [
+    "1788"
+   ],
+   "stable": "Sau khi thành lập thuộc địa New South Wales vào năm 1788, Úc được chia thành một nửa phía đông có tên New South Wales và một nửa phía tây có tên New Holland, dưới sự quản lý của chính quyền thuộc địa tại Sydney.",
+   "candidate": "Thuộc địa New South Wales được thành lập vào năm 1829."
+  },
+  {
+   "input": "Công ty hiện đại nào đã và đang nghiên cứu kỹ lưỡng động cơ hơi nước sử dụng vật liệu hiện đại?",
+   "expected": [
+    "Energiprojekt AB"
+   ],
+   "stable": "Công ty Energiprojekt AB tại Thụy Điển đã và đang nghiên cứu kỹ lưỡng động cơ hơi nước sử dụng vật liệu hiện đại.",
+   "candidate": "Công ty hiện đại nào đã và đang nghiên cứu kỹ lưỡng động cơ hơi nước sử dụng vật liệu hiện đại?"
+  },
+  {
+   "input": "Động cơ Energiprojekt AB sử dụng bao nhiêu pound hơi nước mỗi kilowatt giờ?",
+   "expected": [
+    "8,8"
+   ],
+   "stable": "4 kg (8,8 lb) hơi nước mỗi kWh.",
+   "candidate": "Động cơ Energiprojekt AB sử dụng 1,2 pound hơi nước mỗi kilowatt giờ."
+  }
+ ],
+ "failures_total": 85
+}

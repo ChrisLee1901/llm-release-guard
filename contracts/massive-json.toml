@@ -1,0 +1,18 @@
+# slots_f1 is the mean over rows; a row without slots, answered without slots, scores 1. Not the micro F1. See contracts/README.md.
+name = "massive-json"
+family = "structured"
+margin = 0.05
+alpha = 0.05
+min_samples = 300
+primary = ["intent", "slots_f1"]
+slices = ["calendar", "play", "qa", "email", "iot"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[options]
+required = ["intent", "slots"]
+
+[selftest]
+known_bad = "releases/massive-json/bad-half-labels.toml"

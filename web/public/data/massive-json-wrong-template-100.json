@@ -1,0 +1,258 @@
+{
+ "schema": 1,
+ "id": "massive-json-wrong-template-100",
+ "title": {
+  "vi": "Sai chat template, mới có 100 câu",
+  "en": "Wrong chat template, only 100 rows"
+ },
+ "contract": "massive-json",
+ "change": {
+  "vi": "Template kiểu Llama-2 ([INST]) trên model Qwen. Chỉ 100 câu trong khi contract cần 300, nên chưa đủ bằng chứng. Cùng bản này trên 600 câu cho ROLLBACK.",
+  "en": "A Llama-2 style template ([INST]) on a Qwen model. Only 100 rows where the contract needs 300, so there is not enough evidence. The same release on 600 rows gives ROLLBACK."
+ },
+ "recorded_at": "2026-12-24",
+ "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "model": {
+  "stable": "Qwen3.5-0.8B-Q8_0.gguf",
+  "candidate": "Qwen3.5-0.8B-Q8_0.gguf"
+ },
+ "verdict": {
+  "decision": "HOLD",
+  "reasons": [
+   "too_few_samples"
+  ],
+  "metrics": [
+   {
+    "name": "intent",
+    "n": 100,
+    "stable": 0.78,
+    "candidate": 0.72,
+    "delta": -0.06,
+    "low": -0.11106999010914312,
+    "high": -0.008930009890856877
+   },
+   {
+    "name": "slots_f1",
+    "n": 100,
+    "stable": 0.5715714285714286,
+    "candidate": 0.5915238095238096,
+    "delta": 0.019952380952380954,
+    "low": -0.036433537345820596,
+    "high": 0.07633829925058251
+   },
+   {
+    "name": "no_error",
+    "n": 100,
+    "stable": 1.0,
+    "candidate": 1.0,
+    "delta": 0.0,
+    "low": -0.016448536269514716,
+    "high": 0.016448536269514716
+   }
+  ],
+  "slices": [],
+  "n": 100,
+  "contract": "massive-json",
+  "stable_id": "3a94cb8e471c",
+  "candidate_id": "ff420d49ac75"
+ },
+ "failures": [
+  {
+   "input": "gửi cho tôi tin tức hiện tại cho hôm nay",
+   "expected": {
+    "intent": "news_query",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"news_query\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"news_query\", \"slots\": {\"date\": [\"hôm nay\"]}}"
+  },
+  {
+   "input": "đưa tôi độ sáng thấp trong nhà bếp",
+   "expected": {
+    "intent": "iot_hue_lightdim",
+    "slots": {
+     "house_place": [
+      "nhà bếp"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"iot_hue_lightdim\", \"slots\": {\"house_place\": [\"nhà bếp\"]}}",
+   "candidate": "{\"intent\": \"general_quirky\", \"slots\": {}}"
+  },
+  {
+   "input": "tạo cuộc hẹn với thư vào ngày mai",
+   "expected": {
+    "intent": "calendar_set",
+    "slots": {
+     "event_name": [
+      "cuộc hẹn"
+     ],
+     "person": [
+      "thư"
+     ],
+     "date": [
+      "ngày mai"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_set\", \"slots\": {\"event_name\": [\"cuộc hẹn\"], \"person\": [\"thư\"], \"date\": [\"ngày mai\"]}}",
+   "candidate": "{\"intent\": \"calendar_query\", \"slots\": {\"event_name\": [\"cuộc hẹn\"], \"date\": [\"ngày mai\"]}}"
+  },
+  {
+   "input": "những sự kiện nào trong lịch của tôi hôm nay",
+   "expected": {
+    "intent": "calendar_query",
+    "slots": {
+     "date": [
+      "hôm nay"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_query\", \"slots\": {\"date\": [\"hôm nay\"]}}",
+   "candidate": "{\"intent\": \"calendar_query\", \"slots\": {}}"
+  },
+  {
+   "input": "nhớ đón tôi trước mười hai giờ trưa từ sân bay tôi có ba giờ chiều",
+   "expected": {
+    "intent": "calendar_set",
+    "slots": {
+     "event_name": [
+      "đón tôi"
+     ],
+     "time": [
+      "mười hai giờ trưa",
+      "ba giờ chiều"
+     ],
+     "place_name": [
+      "sân bay"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_set\", \"slots\": {\"event_name\": [\"nhớ đón tôi trước mười hai giờ trưa\"], \"time\": [\"sân bay\"], \"timeofday\": [\"tối\"]}}",
+   "candidate": "{\"intent\": \"alarm_set\", \"slots\": {\"time\": [\"mười hai giờ trưa\"]}}"
+  },
+  {
+   "input": "gửi cho tôi lời nhắc để đón con chó của tôi từ người chải lông lúc một giờ chiều",
+   "expected": {
+    "intent": "calendar_set",
+    "slots": {
+     "event_name": [
+      "đón con chó của tôi"
+     ],
+     "place_name": [
+      "người chải lông"
+     ],
+     "time": [
+      "một giờ chiều"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_set\", \"slots\": {\"person\": [\"chó\"], \"place_name\": [\"người chải lông\"], \"date\": [\"hôm nay\"], \"time\": [\"một giờ chiều\"]}}",
+   "candidate": "{\"intent\": \"calendar_set\", \"slots\": {\"person\": [\"chó\"], \"place_name\": [\"người chải lông\"], \"date\": [\"một giờ chiều\"]}}"
+  },
+  {
+   "input": "tôi cần chuẩn bị một cuộc họp",
+   "expected": {
+    "intent": "calendar_query",
+    "slots": {
+     "event_name": [
+      "cuộc họp"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"calendar_query\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"calendar_set\", \"slots\": {\"event_name\": [\"tôi cần chuẩn bị một cuộc họp\"]}}"
+  },
+  {
+   "input": "có phải sự kiện lịch bị sai",
+   "expected": {
+    "intent": "calendar_query",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"calendar_query\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"general_quirky\", \"slots\": {}}"
+  },
+  {
+   "input": "món ăn quyến rũ nhất để nấu vào một buổi hẹn hò là gì",
+   "expected": {
+    "intent": "cooking_recipe",
+    "slots": {
+     "food_type": [
+      "quyến rũ nhất"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"cooking_recipe\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"general_quirky\", \"slots\": {}}"
+  },
+  {
+   "input": "xóa danh sách phát cũ và tạo cái mới",
+   "expected": {
+    "intent": "lists_createoradd",
+    "slots": {
+     "list_name": [
+      "danh sách phát cũ"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"lists_createoradd\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"lists_remove\", \"slots\": {}}"
+  },
+  {
+   "input": "nghệ sĩ hip hop vĩ đại nhất là ai",
+   "expected": {
+    "intent": "qa_factoid",
+    "slots": {
+     "music_genre": [
+      "hip hop"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"qa_factoid\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"music_query\", \"slots\": {}}"
+  },
+  {
+   "input": "thành phố new york cách los angeles bao nhiêu dặm",
+   "expected": {
+    "intent": "qa_factoid",
+    "slots": {
+     "place_name": [
+      "thành phố new york",
+      "los angeles"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"weather_query\", \"slots\": {\"place_name\": [\"thành phố new york\"]}}",
+   "candidate": "{\"intent\": \"weather_query\", \"slots\": {\"place_name\": [\"new york\"]}}"
+  },
+  {
+   "input": "cho tôi cập nhật facebook của vũ từ cuối tuần",
+   "expected": {
+    "intent": "social_query",
+    "slots": {
+     "media_type": [
+      "facebook"
+     ],
+     "person": [
+      "vũ"
+     ],
+     "time": [
+      "cuối tuần"
+     ]
+    }
+   },
+   "stable": "{\"intent\": \"social_query\", \"slots\": {\"media_type\": [\"facebook\"], \"time\": [\"cuối tuần\"]}}",
+   "candidate": "{\"intent\": \"social_query\", \"slots\": {\"media_type\": [\"facebook\"]}}"
+  },
+  {
+   "input": "tôi cần một máng cỏ",
+   "expected": {
+    "intent": "general_quirky",
+    "slots": {}
+   },
+   "stable": "{\"intent\": \"alarm_set\", \"slots\": {}}",
+   "candidate": "{\"intent\": \"general_joke\", \"slots\": {\"joke_type\": [\"hay\"]}}"
+  }
+ ],
+ "failures_total": 14
+}
