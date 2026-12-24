@@ -44,14 +44,14 @@ Xong phase thì tự merge vào main.
 **Files:** Create `src/lrg/core/config.py`; Test `tests/core/test_config.py`
 **Produces:** `parse_contract(text: str) -> Contract` (trình duyệt dùng), `load_contract(path: Path) -> Contract` gọi hàm trên, `load_release(path: Path) -> Release`, `release_id(r: Release, root: Path) -> str`, `class ConfigError(ValueError)`.
 
-- [ ] Test, mỗi ca một assert:
+- [x] Test, mỗi ca một assert:
   - `family = "abc"` → `ConfigError` chứa `family`.
   - 7 slice → `ConfigError` chứa `tối đa 6`.
   - `margin = 0` hoặc `1.2` → `ConfigError`.
   - khoá lạ `marign` → `ConfigError` nêu đúng tên khoá.
   - đổi thứ tự khoá TOML → `release_id` không đổi; sửa một ký tự trong file prompt → đổi.
   - đường dẫn `../../etc/x` ra ngoài repo → `ConfigError`.
-- [ ] Viết code cho qua test.
+- [x] Viết code cho qua test.
 
 ### Task 1.3: Bốn evaluator và hàm tự viết 🤖
 
