@@ -1,0 +1,6 @@
+runs/
+.env
+*.gguf
+__pycache__/
+.venv/
+.pytest_cache/
