@@ -37,7 +37,7 @@ Xong phase thì tự merge vào main.
 - [x] Test `test_core_imports_only_stdlib`: đọc AST mọi file trong `src/lrg/core`, assert module gốc thuộc `sys.stdlib_module_names` hoặc là `lrg`.
 - [x] Viết `types.py` đúng như `00-shared.md`.
 - [x] `ci.yml`: chạy khi `pull_request` và push `main`; `permissions: contents: read`; ma trận Python 3.12 và 3.14; bước `ruff check`, `ruff format --check`, `pyright`, `pytest`; job gộp `ci-ok`. Mọi action ghim theo SHA kèm comment version.
-- [ ] Quét secret trong toàn bộ lịch sử git, rồi `gh repo create llm-release-guard --public` và push. Tên đã có trên tài khoản thì hỏi, không ghi đè.
+- [x] Quét secret trong toàn bộ lịch sử git, rồi `gh repo create llm-release-guard --public` và push. Tên đã có trên tài khoản thì hỏi, không ghi đè.
 
 ### Task 1.2: Đọc contract và release 🤖
 
@@ -81,5 +81,5 @@ Xong phase thì tự merge vào main.
 
 ### Task 1.5: Chốt phase 🤖
 
-- [ ] Chạy đủ lệnh kiểm tra trong `00-shared.md`; mở PR; `ci-ok` xanh.
-- [ ] Giữ `kaggle/build_notebooks.py` và ADR. Xoá `kaggle/src/phase0.py` khi Phase 3 đã có notebook thay thế.
+- [x] Chạy đủ lệnh kiểm tra trong `00-shared.md`; mở PR; `ci-ok` xanh.
+- [x] Giữ `kaggle/build_notebooks.py` và ADR. Xoá `kaggle/src/phase0.py` khi Phase 3 đã có notebook thay thế.
