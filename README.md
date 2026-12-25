@@ -159,6 +159,8 @@ Two closed pull requests, run on 2026-12-25 (UTC), show it working:
 - One small model, one kind of hardware, mostly Vietnamese data. Numbers do not transfer to other models.
 - The canary has only seen simulated traffic, never real users
   ([measured run](docs/adr/0004-canary.md), in Vietnamese).
+- Six incident drills (server killed, both killed, slow canary, controller restart, two broken releases) ran once each with
+  the real model and ended as expected ([results](docs/adr/0005-drills.md), [runbook](docs/runbook.md), in Vietnamese).
 
 ## Development
 

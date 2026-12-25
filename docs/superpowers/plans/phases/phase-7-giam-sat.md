@@ -33,17 +33,17 @@ Xong phase thì tự merge vào main.
 **Files:** Create `ops/prometheus.yml`, `ops/alerts.yml`, `ops/grafana/**`; Modify `compose.yml`; Test `tests/serve/test_metrics.py`
 
 - [x] Chỉ số: `lrg_requests_total{role,status}`, `lrg_request_seconds{role}`, `lrg_tokens_total{role}`, `lrg_violations_total{role,code}`, `lrg_canary_weight`, `lrg_probe_score{role,metric}`, `lrg_decisions_total{decision}`. Nhãn `role` chỉ là `stable` hoặc `canary`; không đưa `release_id`, user hay câu hỏi vào nhãn.
-- [ ] Lấy thêm số liệu gốc của llama-server qua `--metrics`.
-- [ ] Một dashboard: hàng 1 kết luận và weight; hàng 2 điểm thăm dò hai bản kèm mức cho phép; hàng 3 lỗi, độ trễ, token. Nạp tự động từ file.
-- [ ] Cảnh báo: canary bị gỡ, `PAUSE` quá 5 phút, bản cũ lỗi trên 5%.
+- [x] Lấy thêm số liệu gốc của llama-server qua `--metrics`.
+- [x] Một dashboard: hàng 1 kết luận và weight; hàng 2 điểm thăm dò hai bản kèm mức cho phép; hàng 3 lỗi, độ trễ, token. Nạp tự động từ file.
+- [x] Cảnh báo: canary bị gỡ, `PAUSE` quá 5 phút, bản cũ lỗi trên 5%.
 - [x] Prometheus giữ 3 ngày; hai dịch vụ thuộc profile `obs`, giới hạn 512 MB RAM mỗi dịch vụ; cổng chỉ mở ở `127.0.0.1`; mật khẩu Grafana lấy từ `.env`.
 
 ### Task 7.2: Diễn tập 🤖
 
 **Files:** Create `scripts/drill.py`, `docs/runbook.md`
 
-- [ ] Trong CI, bài diễn tập tác động lên container; trên Kaggle thì lên tiến trình. Kịch bản và cách kiểm giống nhau.
-- [ ] Sáu bài, mỗi bài tự kiểm kết quả và lưu nhật ký sự kiện:
+- [x] Trong CI, bài diễn tập tác động lên container; trên Kaggle thì lên tiến trình. Kịch bản và cách kiểm giống nhau.
+- [x] Sáu bài, mỗi bài tự kiểm kết quả và lưu nhật ký sự kiện:
 
 | Bài | Kỳ vọng |
 |---|---|
@@ -55,4 +55,4 @@ Xong phase thì tự merge vào main.
 | Hỏng riêng nhóm `calendar` (`bad-calendar`, Task 3.3) | `HOLD` hoặc `ROLLBACK`; ghi kết quả thật |
 
 - [x] `docs/runbook.md`: mỗi kết luận có 3 bước xử lý, kèm cách rollback tay.
-- [ ] Ảnh dashboard chụp bằng Playwright trong job CI chạy profile `obs`, ghi chú "dữ liệu từ model giả". Trong job đó đo RAM của cả hệ thống và ghi vào README.
+- [x] Ảnh dashboard chụp bằng Playwright trong job CI chạy profile `obs`, ghi chú "dữ liệu từ model giả". Trong job đó đo RAM của cả hệ thống và ghi vào README.
