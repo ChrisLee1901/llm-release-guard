@@ -4,6 +4,7 @@ import io
 import random
 import sys
 from collections import Counter
+from dataclasses import replace
 from itertools import product
 from pathlib import Path
 
@@ -15,8 +16,12 @@ NAMES = ("intent", "slots_f1")  # the two primary metrics of massive-json
 DECISIONS = ("PROMOTE", "HOLD", "ROLLBACK")
 
 
-def simulate(*, drop: float, n: int = 600, change: float = 0.10, metrics: int = 1) -> dict[str, float]:
-    """Share of each decision when a share `change` of rows flips per metric and the true mean falls by `drop`."""
+def simulate(
+    *, drop: float, n: int = 600, change: float = 0.10, metrics: int = 1, anchor: bool = False
+) -> dict[str, float]:
+    """Share of each decision when a share `change` of rows flips per metric and the true mean falls by `drop`.
+
+    anchor: the drop is against the anchor release, and this release equals the one before it (ADR 0006)."""
     assert 0 <= drop <= change <= 1
     # (stable, candidate) for one metric: got worse, got better, unchanged
     outcomes = ((1.0, 0.0), (0.0, 1.0), (1.0, 1.0))
@@ -34,10 +39,13 @@ def simulate(*, drop: float, n: int = 600, change: float = 0.10, metrics: int = 
         weights.append(weight)
     contract = Contract("sim", "structured", 0.05, 0.05, n, names, (), None, None, {}, None)
     rng = random.Random(SEED)
-    seen = Counter(
-        decide_scores(contract, rng.choices(rows, weights, k=n), stable_id="s", candidate_id="c").decision
-        for _ in range(REPS)
-    )
+
+    def decide():
+        sample = rng.choices(rows, weights, k=n)
+        pairs = [replace(r, stable=r.candidate) for r in sample] if anchor else sample
+        return decide_scores(contract, pairs, anchor=sample if anchor else None, stable_id="s", candidate_id="c")
+
+    seen = Counter(decide().decision for _ in range(REPS))
     return {d: seen[d] / REPS for d in DECISIONS}
 
 

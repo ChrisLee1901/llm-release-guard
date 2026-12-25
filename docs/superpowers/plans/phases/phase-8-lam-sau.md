@@ -44,6 +44,6 @@ Xong phase thì tự merge vào main.
 
 ### Task 8.3: Tụt dồn và lát cắt 🤖
 
-- [ ] Bản neo: `releases/<contract>/anchor.toml`, chỉ đổi khi có ADR. Test 600 câu, 10% đổi kết quả: tổng tụt 2 điểm so với neo → qua luật neo; tụt 4 điểm → `HOLD` `anchor_drop`, vì không còn chứng minh được là dưới 5 điểm.
-- [ ] Lát cắt dùng chung: câu không dấu, câu dài, câu có số. Người dùng tự gắn qua trường `slices`.
+- [x] Bản neo: `releases/<contract>/anchor.toml`, chỉ đổi khi có ADR. Test 600 câu, 10% đổi kết quả: tổng tụt 2 điểm so với neo → qua luật neo; tụt 4 điểm → `HOLD` `anchor_drop`, vì không còn chứng minh được là dưới 5 điểm.
+- [x] Lát cắt dùng chung: câu không dấu, câu dài, câu có số. Người dùng tự gắn qua trường `slices`.
 - [ ] `docs/contracts.md`: hướng dẫn thêm contract cho dữ liệu riêng trong 15 phút, có ví dụ đầy đủ. Giao một subagent mới, chỉ được đọc file này, làm theo từ đầu; sửa chỗ nó vướng.

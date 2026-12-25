@@ -96,6 +96,23 @@ def test_every_release_differs_from_its_stable_one_and_known_bad_exists():
         assert ROOT / "releases" / path.stem / "stable.toml" in ids
 
 
+# changing an anchor needs an ADR (docs/adr/0006-anchor.md), then a new id here
+ANCHORS = {
+    "massive-json": "61a1878b8f26",
+    "massive-intent": "fd79a0212aae",
+    "qa-short": "db451f9e5490",
+    "summary-free": "69ec267061f8",
+    "tool-call": "a03b61464433",
+}
+
+
+@pytest.mark.parametrize("contract", ["massive-json", "massive-intent", "qa-short", "summary-free", "tool-call"])
+def test_anchor_is_the_one_an_adr_chose(contract):
+    anchor = load_release(ROOT / "releases" / contract / "anchor.toml")
+    assert (anchor.name, anchor.contract) == ("anchor", contract)
+    assert release_id(anchor, ROOT) == ANCHORS[contract]
+
+
 def labels(path):
     schema = json.loads((ROOT / path).read_text(encoding="utf-8"))
     return schema["enum"] if "enum" in schema else schema["properties"]["intent"]["enum"]

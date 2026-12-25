@@ -1,6 +1,7 @@
 import json
 import sys
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -69,7 +70,15 @@ def test_job_list_covers_selftest_and_replay():
         known_bad = check_run.load_contract(contract).known_bad
         assert {(stable, split), (stable, f"{split}-rerun"), (known_bad, split)} <= jobs
     for path in (ROOT / "releases/massive-json").glob("*.toml"):
-        assert (f"releases/massive-json/{path.name}", "offline") in jobs
+        if path.stem != "anchor":
+            assert (f"releases/massive-json/{path.name}", "offline") in jobs
+    # an anchor that asks what stable asks has stable's results; once the two differ it needs jobs of its own
+    for path in (ROOT / "releases").glob("*/anchor.toml"):
+        anchor, stable = (run.load_release(p) for p in (path, path.with_name("stable.toml")))
+        if replace(anchor, name=stable.name) != stable:
+            assert {s for r, s in jobs if r.endswith(f"{path.parent.name}/stable.toml")} <= {
+                s for r, s in jobs if r.endswith(f"{path.parent.name}/anchor.toml")
+            }
 
 
 def test_run_then_selftest_on_the_fake_server(play, tmp_path, capsys):
