@@ -1,0 +1,15 @@
+# npm joins together with web/package.json, docker in phase 6
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown: # a hijacked release is usually found within days
+      default-days: 7
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown: # a hijacked release is usually found within days
+      default-days: 7
