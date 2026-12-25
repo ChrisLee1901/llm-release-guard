@@ -72,3 +72,11 @@ def test_dependabot_is_weekly():
     updates = yaml.safe_load((GITHUB / "dependabot.yml").read_text(encoding="utf-8"))["updates"]
     assert {"uv", "github-actions"} <= {u["package-ecosystem"] for u in updates}
     assert {u["schedule"]["interval"] for u in updates} == {"weekly"}
+
+
+def test_the_web_is_scanned_as_soon_as_it_exists():
+    """CodeQL fails on a language without sources, so JavaScript has to arrive together with web/package.json."""
+    web = (GITHUB.parent / "web/package.json").exists()
+    assert ("javascript-typescript" in JOBS["codeql.yml", "analyze"]["strategy"]["matrix"]["language"]) == web
+    updates = yaml.safe_load((GITHUB / "dependabot.yml").read_text(encoding="utf-8"))["updates"]
+    assert ("npm" in {u["package-ecosystem"] for u in updates}) == web
