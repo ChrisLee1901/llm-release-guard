@@ -185,3 +185,23 @@ uv run lrg gate --contract my-contract/contract.toml --stable my-contract/stable
 The candidate is then also `HOLD` (`anchor_drop:<metric>`) when it cannot be shown to be within `margin` of the anchor.
 The anchor file must hold every `id` of the candidate file. Here stable is its own anchor; in real use you keep the old
 file while stable moves on, and replace it only as a written decision.
+
+## Measured detection of the built-in contracts
+
+Qwen3.5-0.8B on 2x Tesla T4 (Kaggle), 2026-12-25. Releases were listed before the run
+([preregistration and results](adr/0007-phase8-preregistration.md), in Vietnamese). "Bad" and "harmless" say how a
+release was made, not how much it really drops.
+
+| Contract | Rows | Bad releases rolled back | Harmless releases promoted |
+|---|---|---|---|
+| `massive-json` | 600 | 3 of 3 | 1 of 2 (`good-q6` rolled back) |
+| `massive-intent` | 600 | 2 of 3 (contradictory prompt missed) | 2 of 2 |
+| `qa-short-v2` | 600 | 2 of 3 (temperature 1.5 missed) | 2 of 2 |
+| `tool-call-v2` | 300 | 2 of 3 (contradictory prompt missed) | 2 of 2 |
+| `summary-free-v2` | 300 | 3 of 3 | 2 of 2 |
+
+None of the three missed releases showed a measurable drop in the contract's metric (+1.0, -0.8 and -1.0 points).
+One of them is still a real miss: with temperature 1.5 the `qa-short-v2` answers contain the gold answer about 10
+points less often, which `f1` on wordy answers does not show (checked after the run, not preregistered). In
+`summary-free-v2`, `ok` mostly measures truncation and invented numbers, not how good a summary is. These are small
+counts: they are not a detection rate.
