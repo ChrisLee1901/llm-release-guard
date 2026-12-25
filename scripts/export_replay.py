@@ -1,4 +1,5 @@
-"""Write the replay records of the web demo from a real run: uv run python scripts/export_replay.py [results.zip]
+"""Write the replay records and sample files of the web demo from a real run:
+uv run python scripts/export_replay.py [results.zip]
 
 The eight cases and the reserve rule were fixed in docs/adr/0003-contracts.md before any result. The verdict
 of each record is what the gate says; nothing here can change it.
@@ -21,6 +22,16 @@ from lrg.core.io import pair, read_rows
 ROOT = check_run.ROOT
 OUT = ROOT / "web" / "public" / "data"
 MAX_FAILURES = 20
+SAMPLES = ROOT / "web" / "public" / "samples"
+# file name -> (release, split): what the "try it" page offers, all massive-json (MASSIVE, CC BY 4.0)
+SAMPLE_FILES = {
+    "stable": ("stable", "offline"),
+    "good-reworded": ("good-reworded", "offline"),
+    "no-calendar": ("bad-calendar", "offline"),
+    "stable-100": ("stable", "smoke"),
+    "wrong-template-100": ("bad-wrong-template", "smoke"),
+}
+SAMPLE_KEYS = ("id", "input", "expected", "slices", "output", "finish_reason", "latency_ms", "completion_tokens")
 NO_TEXT = {"summary-free"}  # CC BY-NC-SA source text: publish numbers only
 
 # (id, contract, candidate release, split, decision the case is meant to show, reserve id or None, title, change)
@@ -176,7 +187,13 @@ def _write(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False) + "\n", "utf-8", newline="\n")
 
 
-def main(archive=None, out=OUT):
+def _write_sample(source, path):
+    rows = [json.loads(line) for line in source.read_text(encoding="utf-8").split("\n") if line]
+    lines = (json.dumps({k: row[k] for k in SAMPLE_KEYS}, ensure_ascii=False) + "\n" for row in rows)
+    path.write_text("".join(lines), "utf-8", newline="\n")
+
+
+def main(archive=None, out=OUT, samples=SAMPLES):
     archive = archive or check_run.newest(check_run.RUNS / "run")
     jobs = run.plan(run.load_jobs(ROOT), ROOT)
     files = check_run.extract(archive, jobs, check_run.RUNS / "run" / "files")
@@ -199,6 +216,9 @@ def main(archive=None, out=OUT):
         index.append({"id": case_id, "title": record["title"], "contract": contract, "decision": verdict["decision"]})
         print(f"{case_id}: {verdict['decision']} ({', '.join(verdict['reasons'])}), n={verdict['n']}")
     _write(out / "index.json", {"schema": 1, "records": index})
+    samples.mkdir(parents=True, exist_ok=True)
+    for name, (release, split) in SAMPLE_FILES.items():
+        _write_sample(files[f"releases/massive-json/{release}.toml", split], samples / f"{name}.jsonl")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>llm-release-guard</title>
+    <meta name="description" content="A release gate for LLM changes: compares a new prompt, quantization or setting with the old one and blocks it when it is worse. Runs in your browser." />
+    <meta property="og:title" content="llm-release-guard: a release gate for LLM changes" />
+    <meta property="og:description" content="600 rows, no errors, still blocked. Eight recorded releases, and the same gate running on your own files in the browser." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/data/massive-json-no-calendar.json" as="fetch" crossorigin />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

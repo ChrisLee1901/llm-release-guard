@@ -8,6 +8,9 @@ and model outputs derived from the passages, CC BY-SA 4.0, shared under the same
 (`tool-call-*`, Apache 2.0), with the sources and changes listed below, next to the outputs of Qwen models.
 `summary-free-*` holds numbers only: no WikiLingua text.
 
+The sample files of the web demo (`web/public/samples/*.jsonl`) are rows of MASSIVE (`offline` and `smoke` below,
+CC BY 4.0) with the recorded output of a Qwen model added to each row.
+
 ## MASSIVE 1.1 (vi-VN)
 
 - Files: `examples`, `smoke`, `offline`, `probe1`-`3`, `truth`, `kaggle/data/*.jsonl`
