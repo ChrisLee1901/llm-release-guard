@@ -26,32 +26,33 @@ below) together with this file.
 
 ## XQuAD (Vietnamese)
 
-- Files: `xquad.jsonl`
+- Files: `xquad.jsonl`, `xquad600.jsonl`
 - Source: <https://github.com/google-deepmind/xquad>, `xquad.vi.json` at commit `7d30520c7175`, by
   Google DeepMind (Artetxe, Ruder and Yogatama, 2020); passages and questions derived from SQuAD 1.1.
-- Licence: CC BY-SA 4.0, <https://creativecommons.org/licenses/by-sa/4.0/>. `xquad.jsonl` is shared
-  under the same licence.
-- Changes: 100 questions sampled with seed 20261225 from those whose question and passage fit
-  4,000 characters; duplicate answer strings removed; reshaped to one JSON line per question.
+- Licence: CC BY-SA 4.0, <https://creativecommons.org/licenses/by-sa/4.0/>. Both files are
+  shared under the same licence.
+- Changes: 100 questions, then 600 of the remaining ones, sampled with seed 20261225 from those whose question and
+  passage fit 4,000 characters; duplicate answer strings removed; reshaped to one JSON line per question.
 
-## BFCL v3 `simple`
+## BFCL v3
 
-- Files: `bfcl.jsonl`
+- Files: `bfcl.jsonl` (category `simple`), `bfcl300.jsonl` (`simple`, `multiple`, `parallel`, `parallel_multiple`)
 - Source: <https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard> at
   revision `61fc0608cfd8`, by the Gorilla project (<https://github.com/ShishirPatil/gorilla>, UC Berkeley).
 - Licence: Apache 2.0, <https://www.apache.org/licenses/LICENSE-2.0>, copy in [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0)
 - Changes: questions joined with `possible_answer/` by id; type `dict` renamed to `object`, `float`
   to `number`, `tuple` to `array`, `any` removed; dots in function names replaced by `_` in the
   question, the function definition and the answer; rows with nested-object answers or a mismatched
-  answer name dropped; 100 sampled with seed 20261225.
+  answer name dropped; 100 sampled with seed 20261225 for `bfcl.jsonl`, then 75 others of each category for
+  `bfcl300.jsonl`; the category is kept in `slices`.
 
 ## WikiLingua (Vietnamese), not distributed here
 
-- Files: `wikilingua.jsonl`, built on your machine by `scripts/build_data.py`, gitignored
+- Files: `wikilingua.jsonl`, `wikilingua300.jsonl`, built on your machine by `scripts/build_data.py`, gitignored
 - Source: <https://github.com/esdurmus/Wikilingua> (Ladhak et al., 2020), read through
-  <https://huggingface.co/datasets/esdurmus/wiki_lingua>; articles by wikiHow (<https://www.wikihow.com>).
+  <https://huggingface.co/datasets/esdurmus/wiki_lingua> at revision `ea3db3510cbd`; articles by wikiHow (<https://www.wikihow.com>).
 - Licence: CC BY-NC-SA 3.0, <https://creativecommons.org/licenses/by-nc-sa/3.0/>, as stated by the
   original repository. The Hugging Face card is tagged CC BY 3.0; we follow the original, so no
   extracted text is committed.
-- Changes: one section per article (of the first 200 articles) that fits 4,000 characters, 100
-  sampled with seed 20261225; section text becomes `input`, its one-line summary `expected`.
+- Changes: one section per article that fits 4,000 characters, 100 sampled with seed 20261225 from the first 200
+  articles and 300 from the others; section text becomes `input`, its one-line summary `expected`.

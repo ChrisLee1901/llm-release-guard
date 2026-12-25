@@ -11,6 +11,14 @@ A contract says what "not worse" means for one kind of output. Thresholds were f
 | `summary-free` | `free_text` | `wikilingua` | 100 | `ok` | 0.10 |
 | `tool-call` | `structured` (`mode = "tool_call"`) | `bfcl` | 100 | `call` | 0.10 |
 | `ci-massive` | `structured` | `smoke` | 100 | `intent` | 0.10 |
+| `qa-short-v2` | `short_text` | `xquad600` | 600 | `f1` | 0.05 |
+| `summary-free-v2` | `free_text` | `wikilingua300` | 300 | `ok` | 0.08 |
+| `tool-call-v2` | `structured` (`mode = "tool_call"`) | `bfcl300` | 300 | `call` | 0.08 |
+
+The `-v2` contracts have more rows, other questions and a narrower margin; their thresholds and releases were fixed before
+the run in [`docs/adr/0007-phase8-preregistration.md`](../docs/adr/0007-phase8-preregistration.md). The first versions stay
+as they are, because the published results were made with them. `tool-call-v2` adds questions that offer several tools or
+need several calls.
 
 - **The contracts with 100 rows only catch large drops**, about 15 points and more. How large depends on how many rows
   change their result. In a simulation (one metric, 4,000 runs) a 10-point drop is caught 90% of the time when 12% of the
@@ -29,6 +37,35 @@ A contract says what "not worse" means for one kind of output. Thresholds were f
   adds a new file such as `data/splits/smoke2.jsonl`, the second changes `--split smoke` to `--split smoke2` in both runs
   of `model-gate.yml`. No check has to be switched off.
 - `[limits]` compares p95 latency and mean tokens. Both releases must run on the same kind of GPU.
+
+## Options
+
+Every option is off unless a contract sets it. An unknown key is refused.
+
+| Family | Option | What it does |
+|---|---|---|
+| `exact` | `number_format` | `"vi"` (`1.234,5`) or `"en"` (`1,234.5`) |
+| | `tolerance` | accepted absolute difference between two numbers |
+| | `pattern` | regular expression that takes the answer out of the output (the last match) |
+| | `unit` | `"percent"` (`5%`, `5 phần trăm`) or `"vnd"` (`1,5 triệu đồng`, `200k`, `2 tỷ`); numbers are read as `"vi"` unless `number_format` says otherwise |
+| `structured` | `required` | keys the object must have |
+| | `mode = "tool_call"` | score tool calls instead of the text |
+| | `fields` | dotted paths such as `["address.city"]`, each scored as a metric of that name; every row's `expected` must have them |
+| | `unordered` | `true`: the order of lists does not count |
+| | `normalize` | `["date", "time"]`: `5/1/2026`, `ngày 5 tháng 1 năm 2026` and `2026-01-05` are equal (day first), as are `9h`, `9 giờ`, `09:00` |
+| `free_text` | `language`, `check_numbers` | rules on the language and on numbers missing from the input |
+| | `required_terms` | every one must appear, as whole words |
+| | `banned_phrases` | none may appear, as whole words |
+| `custom` | `function` | `"file.py:name"`, CLI only |
+
+Some cases need no option, only a shape of `expected`:
+
+- `exact`: a list means any of these labels is right.
+- `short_text`: `[]` means there is no answer, and the output must say so (`không có`, `không có thông tin`,
+  `không có đáp án`, `no answer`).
+- `tool_call`: a list of calls means parallel calls, in any order; `[]` means the model must answer without calling a tool.
+
+Length against the old release is `[limits] tokens_ratio` (mean tokens, upper bound only), not an option.
 
 `schemas/` holds the JSON schemas that releases send to llama-server. `[selftest] known_bad` names the release that
 `lrg selftest` must reject.

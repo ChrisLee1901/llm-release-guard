@@ -1,0 +1,19 @@
+# summary-free with 300 rows and a narrower margin. Fixed before any result: docs/adr/0007-phase8-preregistration.md.
+# ok = no rule broken (empty, cut, repeated, wrong language, new number). It does not measure how good a summary is.
+name = "summary-free-v2"
+family = "free_text"
+margin = 0.08
+alpha = 0.05
+min_samples = 300
+primary = ["ok"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[options]
+language = "vi"
+check_numbers = true
+
+[selftest]
+known_bad = "releases/summary-free-v2/bad-16-tokens.toml"

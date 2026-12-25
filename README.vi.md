@@ -20,6 +20,8 @@ uv run lrg gate --contract examples/contract.toml --stable examples/stable.jsonl
 Kết quả `ROLLBACK`, mã thoát 1. Đổi `bad.jsonl` thành `good.jsonl` thì ra `PROMOTE`, mã thoát 0. File ví dụ là số
 liệu tự đặt, không phải output của model.
 
+Dùng cho dữ liệu của bạn: [`docs/contracts.md`](docs/contracts.md) (tiếng Anh).
+
 ## Chạy canary bằng Docker
 
 Cần git và Docker có Compose 2.20 trở lên. Hai model server chạy bằng CPU.

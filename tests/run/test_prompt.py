@@ -68,7 +68,7 @@ def test_requests_are_the_ones_phase0_sent(name, examples, phase0):
 
 def test_every_release_builds_a_request_for_its_contract(examples):
     assert len(RELEASES) >= 14
-    split = {"qa-short": "xquad", "tool-call": "bfcl"}
+    split = {"qa-short": "xquad", "tool-call": "bfcl", "qa-short-v2": "xquad600", "tool-call-v2": "bfcl300"}
     contracts = {"ci": "ci-massive"}
     for path in RELEASES:
         release = load_release(path)
@@ -76,7 +76,9 @@ def test_every_release_builds_a_request_for_its_contract(examples):
         load_contract(ROOT / "contracts" / f"{release.contract}.toml")
         item = load_split(split.get(release.contract, "smoke"), ROOT)[0]
         body = build_request(release, item, examples, ROOT)
-        assert body["temperature"] == 0 and body["presence_penalty"] == 0 and body["seed"] == 0
+        # bad-hot: sampling on purpose, one seed (ADR 0007)
+        assert body["temperature"] == (1.5 if path.stem == "bad-hot" else 0)
+        assert body["presence_penalty"] == 0 and body["seed"] == 0
         assert body["chat_template_kwargs"] == {"enable_thinking": False}
         assert item["input"] in body["messages"][-1]["content"]
         assert "{" not in body["messages"][-1]["content"].split("\n")[-1]
@@ -86,7 +88,7 @@ def test_every_release_differs_from_its_stable_one_and_known_bad_exists():
     ids = {p: release_id(load_release(p), ROOT) for p in RELEASES}
     assert len(set(ids.values())) == len(ids)
     contracts = sorted((ROOT / "contracts").glob("*.toml"))
-    assert len(contracts) == 6
+    assert len(contracts) == 9
     for path in contracts:
         contract = load_contract(path)
         assert contract.name == path.stem
@@ -94,6 +96,74 @@ def test_every_release_differs_from_its_stable_one_and_known_bad_exists():
             continue
         assert contract.known_bad and ROOT / contract.known_bad in ids
         assert ROOT / "releases" / path.stem / "stable.toml" in ids
+
+
+# docs/adr/0007-phase8-preregistration.md: one bad release per family used for tuning, two harmless ones
+PHASE8 = {
+    "massive-json": {"bad-conflict", "bad-24-tokens", "bad-iq2", "good-10-examples", "good-q6"},
+    "massive-intent": {"bad-conflict", "bad-hot", "bad-iq2", "good-10-examples", "good-reworded"},
+    "qa-short-v2": {"bad-conflict", "bad-hot", "bad-q2", "good-reworded", "good-q6"},
+    "summary-free-v2": {"bad-conflict", "bad-128-tokens", "bad-q2", "good-reworded", "good-q6"},
+    "tool-call-v2": {"bad-conflict", "bad-64-tokens", "bad-q2", "good-reworded", "good-q6"},
+}
+CHANGE = {  # the one thing each kind of release changes
+    "conflict": ("prompt", "system"),
+    "reworded": ("prompt", "system"),
+    "10-examples": ("prompt", "examples"),
+    "tokens": ("sampling", "max_tokens"),
+    "hot": ("sampling", "temperature"),
+    "q2": ("model", "file"),
+    "q6": ("model", "file"),
+}
+
+
+@pytest.mark.parametrize("contract", PHASE8)
+def test_phase8_releases_change_one_thing_and_are_registered(contract):
+    adr = (ROOT / "docs/adr/0007-phase8-preregistration.md").read_text(encoding="utf-8")
+    stable = load_release(ROOT / f"releases/{contract}/stable.toml")
+    for name in PHASE8[contract]:
+        release = load_release(ROOT / f"releases/{contract}/{name}.toml")
+        assert release.name == name
+        table, key = next(v for k, v in CHANGE.items() if name.endswith(k))
+        changed = {
+            (t, k)
+            for t in ("model", "prompt", "sampling", "server")
+            for k in getattr(release, t).keys() | getattr(stable, t).keys()
+            if getattr(release, t).get(k) != getattr(stable, t).get(k)
+        }
+        assert changed - {("model", "sha256")} == {(table, key)}, name
+        assert release_id(release, ROOT) in adr, name
+
+
+@pytest.mark.parametrize("contract", ["qa-short", "summary-free"])
+def test_v2_stable_releases_ask_the_same_way(contract):
+    old, new = (load_release(ROOT / f"releases/{c}/stable.toml") for c in (contract, f"{contract}-v2"))
+    assert (old.model, old.prompt, old.sampling, old.server) == (new.model, new.prompt, new.sampling, new.server)
+
+
+def test_v2_contracts_have_the_registered_thresholds():
+    for name, margin, rows in (("qa-short", 0.05, 600), ("summary-free", 0.08, 300), ("tool-call", 0.08, 300)):
+        old, new = (load_contract(ROOT / f"contracts/{n}.toml") for n in (name, f"{name}-v2"))
+        assert (new.margin, new.min_samples) == (margin, rows)
+        assert (new.family, new.alpha, new.primary, new.options) == (old.family, old.alpha, old.primary, old.options)
+        assert (new.latency_p95_ratio, new.tokens_ratio) == (old.latency_p95_ratio, old.tokens_ratio)
+
+
+# changing an anchor needs an ADR (docs/adr/0006-anchor.md), then a new id here
+ANCHORS = {
+    "massive-json": "61a1878b8f26",
+    "massive-intent": "fd79a0212aae",
+    "qa-short": "db451f9e5490",
+    "summary-free": "69ec267061f8",
+    "tool-call": "a03b61464433",
+}
+
+
+@pytest.mark.parametrize("contract", ["massive-json", "massive-intent", "qa-short", "summary-free", "tool-call"])
+def test_anchor_is_the_one_an_adr_chose(contract):
+    anchor = load_release(ROOT / "releases" / contract / "anchor.toml")
+    assert (anchor.name, anchor.contract) == ("anchor", contract)
+    assert release_id(anchor, ROOT) == ANCHORS[contract]
 
 
 def labels(path):

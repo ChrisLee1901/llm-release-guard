@@ -127,6 +127,8 @@ Two closed pull requests, run on 2026-12-25 (UTC), show it working:
 
 ## Use your own data
 
+The full walkthrough with a runnable example, slices and the anchor release: [`docs/contracts.md`](docs/contracts.md).
+
 1. Run your two releases on the same inputs and write one JSON object per line:
 
    ```json

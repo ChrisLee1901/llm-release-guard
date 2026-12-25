@@ -2,7 +2,8 @@
 uv run python scripts/export_replay.py [results.zip]
 
 The eight cases and the reserve rule were fixed in docs/adr/0003-contracts.md before any result. The verdict
-of each record is what the gate says; nothing here can change it.
+of each record is what the gate says; nothing here can change it. The archive is the one of the v0.1 session: a later
+one holds the same rows but another date and environment.
 """
 
 import json
@@ -194,7 +195,7 @@ def _write_sample(source, path):
 
 
 def main(archive=None, out=OUT, samples=SAMPLES):
-    archive = archive or check_run.newest(check_run.RUNS / "run")
+    archive = archive or check_run.RUNS / "run" / "v0.1" / "results.zip"
     jobs = run.plan(run.load_jobs(ROOT), ROOT)
     files = check_run.extract(archive, jobs, check_run.RUNS / "run" / "files")
     with zipfile.ZipFile(archive) as z:

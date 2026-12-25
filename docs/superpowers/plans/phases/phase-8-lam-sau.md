@@ -30,20 +30,20 @@ Xong phase thì tự merge vào main.
 
 ### Task 8.1: Tăng dữ liệu 🤖
 
-- [ ] XQuAD-vi 600 câu, WikiLingua-vi 300 đoạn, BFCL 300 câu gồm cả loại nhiều công cụ. Bộ nào không đủ thì dùng tối đa hiện có và ghi số thật.
-- [ ] Đặt `margin = 0.05` khi có từ 600 câu, `0.08` khi có 300 câu. Chạy lại `selftest`.
-- [ ] Mỗi contract thêm 3 bản lỗi khác họ và 2 bản vô hại. Chỉ lấy họ ở cột "Dùng để chỉnh" của Task 9.1; họ giữ kín để dành cho Phase 9. Bản vô hại phải đổi output của ít nhất một câu, vì chạy lại y hệt không thử được gì. Ghi bản nào bị bỏ sót.
+- [x] XQuAD-vi 600 câu, WikiLingua-vi 300 đoạn, BFCL 300 câu gồm cả loại nhiều công cụ. Bộ nào không đủ thì dùng tối đa hiện có và ghi số thật.
+- [x] Đặt `margin = 0.05` khi có từ 600 câu, `0.08` khi có 300 câu. Chạy lại `selftest`.
+- [x] Mỗi contract thêm 3 bản lỗi khác họ và 2 bản vô hại. Chỉ lấy họ ở cột "Dùng để chỉnh" của Task 9.1; họ giữ kín để dành cho Phase 9. Bản vô hại phải đổi output của ít nhất một câu, vì chạy lại y hệt không thử được gì. Ghi bản nào bị bỏ sót.
 
 ### Task 8.2: Kiểm tra khó hơn 🤖
 
-- [ ] `structured`: trường lồng nhau (`address.city`), danh sách không kể thứ tự, giá trị ngày giờ chuẩn hoá qua `options.normalize`, nhiều lệnh gọi công cụ, ca đúng ra không được gọi công cụ.
-- [ ] `exact`: nhiều nhãn cùng đúng; đơn vị `%` và tiền Việt.
-- [ ] `short_text`: câu không có đáp án, trả lời "không có" là đúng.
-- [ ] `free_text`: tỉ lệ độ dài so với bản cũ, thuật ngữ bắt buộc, cụm từ cấm.
-- [ ] Mỗi mục có ít nhất một ca đúng và một ca sai trong test. Thêm test thuộc tính: `evaluate` không bao giờ ném lỗi hay trả giá trị ngoài [0,1] với chuỗi ngẫu nhiên, kể cả emoji, ký tự điều khiển và chuỗi 1 MB.
+- [x] `structured`: trường lồng nhau (`address.city`), danh sách không kể thứ tự, giá trị ngày giờ chuẩn hoá qua `options.normalize`, nhiều lệnh gọi công cụ, ca đúng ra không được gọi công cụ.
+- [x] `exact`: nhiều nhãn cùng đúng; đơn vị `%` và tiền Việt.
+- [x] `short_text`: câu không có đáp án, trả lời "không có" là đúng.
+- [x] `free_text`: tỉ lệ độ dài so với bản cũ, thuật ngữ bắt buộc, cụm từ cấm.
+- [x] Mỗi mục có ít nhất một ca đúng và một ca sai trong test. Thêm test thuộc tính: `evaluate` không bao giờ ném lỗi hay trả giá trị ngoài [0,1] với chuỗi ngẫu nhiên, kể cả emoji, ký tự điều khiển và chuỗi 1 MB.
 
 ### Task 8.3: Tụt dồn và lát cắt 🤖
 
-- [ ] Bản neo: `releases/<contract>/anchor.toml`, chỉ đổi khi có ADR. Test 600 câu, 10% đổi kết quả: tổng tụt 2 điểm so với neo → qua luật neo; tụt 4 điểm → `HOLD` `anchor_drop`, vì không còn chứng minh được là dưới 5 điểm.
-- [ ] Lát cắt dùng chung: câu không dấu, câu dài, câu có số. Người dùng tự gắn qua trường `slices`.
-- [ ] `docs/contracts.md`: hướng dẫn thêm contract cho dữ liệu riêng trong 15 phút, có ví dụ đầy đủ. Giao một subagent mới, chỉ được đọc file này, làm theo từ đầu; sửa chỗ nó vướng.
+- [x] Bản neo: `releases/<contract>/anchor.toml`, chỉ đổi khi có ADR. Test 600 câu, 10% đổi kết quả: tổng tụt 2 điểm so với neo → qua luật neo; tụt 4 điểm → `HOLD` `anchor_drop`, vì không còn chứng minh được là dưới 5 điểm.
+- [x] Lát cắt dùng chung: câu không dấu, câu dài, câu có số. Người dùng tự gắn qua trường `slices`.
+- [x] `docs/contracts.md`: hướng dẫn thêm contract cho dữ liệu riêng trong 15 phút, có ví dụ đầy đủ. Giao một subagent mới, chỉ được đọc file này, làm theo từ đầu; sửa chỗ nó vướng.

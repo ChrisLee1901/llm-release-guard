@@ -6,4 +6,4 @@ __pycache__/
 .pytest_cache/
 .superpowers/
 # CC BY-NC-SA, built locally by scripts/build_data.py
-data/splits/wikilingua.jsonl
+data/splits/wikilingua*.jsonl

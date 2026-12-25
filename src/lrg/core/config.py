@@ -13,10 +13,10 @@ from lrg.core.types import Contract, Release
 
 # family -> allowed [options] keys. A typo must not silently switch a check off.
 OPTIONS = {
-    "exact": {"number_format", "tolerance", "pattern"},
-    "structured": {"mode", "required"},
+    "exact": {"number_format", "tolerance", "pattern", "unit"},
+    "structured": {"mode", "required", "fields", "unordered", "normalize"},
     "short_text": set(),
-    "free_text": {"language", "check_numbers"},
+    "free_text": {"language", "check_numbers", "required_terms", "banned_phrases"},
     "custom": {"function"},
 }
 # Release keys that name a file in the repo; the file content goes into release_id.
@@ -69,6 +69,16 @@ def _check_options(o):
     _check(_strings(o.get("required", [])), "required phải là danh sách chuỗi")
     _check(o.get("language", "vi") == "vi", 'language hiện chỉ có "vi"')
     _check(isinstance(o.get("check_numbers", False), bool), "check_numbers phải là true hoặc false")
+    _check(o.get("unit", "vnd") in ("percent", "vnd"), 'unit phải là "percent" hoặc "vnd"')
+    _check(isinstance(o.get("unordered", False), bool), "unordered phải là true hoặc false")
+    kinds = o.get("normalize", [])
+    _check(_strings(kinds) and set(kinds) <= {"date", "time"}, 'normalize là danh sách gồm "date", "time"')
+    fields = o.get("fields", [])
+    _check(_strings(fields) and all("." in f for f in fields), 'fields là danh sách đường dẫn dạng "address.city"')
+    _check(not (fields and o.get("mode") == "tool_call"), 'fields không dùng được với mode = "tool_call"')
+    for key in ("required_terms", "banned_phrases"):
+        terms = o.get(key, [])
+        _check(_strings(terms) and all(t.strip() for t in terms), f"{key} phải là danh sách chuỗi không rỗng")
 
 
 def parse_contract(text: str) -> Contract:
