@@ -8,7 +8,7 @@
 
 **Trước khi chạy:** v0.1 đã phát hành. Chạy song song với Phase 8 được, mỗi phase một worktree.
 
-1. Mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`.
+1. Mở terminal ở thư mục gốc của repo, chạy `claude`, gõ `/model sonnet`.
 2. Dán prompt:
 
 ```

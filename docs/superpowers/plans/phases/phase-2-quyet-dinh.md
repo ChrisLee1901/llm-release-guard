@@ -8,7 +8,7 @@
 
 **Trước khi chạy:** Phase 1 đã merge vào `main`.
 
-1. Mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`.
+1. Mở terminal ở thư mục gốc của repo, chạy `claude`, gõ `/model sonnet`.
 2. Dán prompt:
 
 ```
