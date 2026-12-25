@@ -194,6 +194,11 @@ def _write_sample(source, path):
     path.write_text("".join(lines), "utf-8", newline="\n")
 
 
+def hardware(env):
+    cards = sorted({line.split(", ")[1] for line in env["gpus"]})
+    return f"Kaggle, {len(env['gpus'])}x {', '.join(cards)}, llama.cpp {env['llama_cpp']}"
+
+
 def main(archive=None, out=OUT, samples=SAMPLES):
     archive = archive or check_run.RUNS / "run" / "v0.1" / "results.zip"
     jobs = run.plan(run.load_jobs(ROOT), ROOT)
@@ -201,17 +206,15 @@ def main(archive=None, out=OUT, samples=SAMPLES):
     with zipfile.ZipFile(archive) as z:
         env = json.loads(z.read("env.json"))
         recorded_at = date(*z.getinfo("env.json").date_time[:3]).isoformat()
-    cards = sorted({line.split(", ")[1] for line in env["gpus"]})
-    hardware = f"Kaggle, {len(env['gpus'])}x {', '.join(cards)}, llama.cpp {env['llama_cpp']}"
     out.mkdir(parents=True, exist_ok=True)
     index = []
     for case_id, contract, release, split, want, reserve, title, change in CASES:
-        record = _record(files, contract, release, split, case_id, title, change, recorded_at, hardware)
+        record = _record(files, contract, release, split, case_id, title, change, recorded_at, hardware(env))
         decision = record["verdict"]["decision"]
         if decision != want and reserve:
             print(f"{case_id}: ra {decision}, không phải {want}; dùng ca dự phòng đã đăng ký")
             case_id, release, split, title, change = reserve
-            record = _record(files, contract, release, split, case_id, title, change, recorded_at, hardware)
+            record = _record(files, contract, release, split, case_id, title, change, recorded_at, hardware(env))
         _write(out / f"{case_id}.json", record)
         verdict = record["verdict"]
         index.append({"id": case_id, "title": record["title"], "contract": contract, "decision": verdict["decision"]})

@@ -3,14 +3,16 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi as mock } from "vitest";
 import { App } from "./App";
+import { clock, WeightChart } from "./Canary";
 import { CONTRACTS, rules } from "./contracts";
 import { FailureCase, Failures, Reasons } from "./Evidence";
 import { formatNumber, hasKey, I18nProvider, translate } from "./i18n";
 import en from "./i18n/en.json";
 import vi from "./i18n/vi.json";
 import { domain, IntervalChart, ticks } from "./IntervalChart";
+import { Results } from "./Results";
 import { MAX_BYTES, readFile } from "./try/readFile";
-import { isIndex, isRecord, type ReplayRecord } from "./types";
+import { isCanary, isIndex, isRecord, isReport, type CanaryRecord, type ReplayRecord, type Report } from "./types";
 import { VerdictBadge } from "./VerdictBadge";
 
 const root = join(process.cwd(), "..");
@@ -143,6 +145,131 @@ describe("chart", () => {
       expect(values.length).toBeLessThanOrEqual(5);
     }
     expect(ticks(-0.16, 0.01)).toEqual({ values: [-0.15, -0.1, -0.05, 0].map((v) => expect.closeTo(v)), digits: 2 });
+  });
+});
+
+describe("canary", () => {
+  const record = json("canary") as CanaryRecord;
+  const open = async () => {
+    location.hash = "#/canary";
+    const view = show(<App />);
+    await screen.findByText("Bản giống hệt");
+    return view.container.textContent!;
+  };
+  it("accepts the committed record only when it says the traffic is simulated", () => {
+    expect(isCanary(record)).toBe(true);
+    const step = { at_s: 1, kind: "constructor" };
+    for (const bad of [null, { ...record, traffic: "real" }, { ...record, rollouts: [{ ...record.rollouts[0], steps: [step] }] }])
+      expect(isCanary(bad)).toBe(false);
+  });
+  it("shows weights, scores, decisions and the conditions of the run", async () => {
+    const page = await open();
+    for (const part of [
+      "Bản ghi ngày 2026-12-25, không chạy trực tiếp. Kaggle, 2x Tesla T4",
+      "Traffic là mô phỏng",
+      "Qwen3.5-0.8B-Q8_0.gguf",
+      "1.515 request mô phỏng, 0 lỗi",
+      "Bản mới nhận 50% traffic",
+      "Mốc 3: đủ 900 cặp câu0,769 → 0,768",
+      "Mốc 1: đủ 300 cặp câu0,777 → 0,1330,586 → 0,177ROLLBACK",
+      "đều bằng bản cũ, trong 1,74 giây",
+    ])
+      expect(page).toContain(part);
+  });
+  it("draws the way back to 0% after a rollback, and has every look as text", () => {
+    const end = 600;
+    const bad = record.rollouts.find((r) => r.decision === "ROLLBACK")!;
+    const { container } = show(<WeightChart steps={bad.steps} end={end} />);
+    expect(container.querySelector("path")!.getAttribute("d")).toMatch(/V168$/); // the 0% line
+    const [look, ...others] = screen.getAllByRole("img");
+    expect(others).toEqual([]);
+    expect(look!.getAttribute("tabindex")).toBe("0");
+    expect(look!.getAttribute("aria-label")).toBe(
+      "2:46, mốc 1, 300 cặp câu, bản mới nhận 10% traffic. intent: bản cũ 0,777, bản mới 0,133; slots_f1: bản cũ 0,586, bản mới 0,177. ROLLBACK",
+    );
+    fireEvent.focus(look!);
+    expect(container.querySelector(".tooltip")!.textContent).toBe(look!.getAttribute("aria-label"));
+    cleanup();
+    const good = show(<WeightChart steps={record.rollouts[0]!.steps} end={end} />);
+    expect(good.container.querySelector("path")!.getAttribute("d")).toMatch(/V28$/); // stays at 100%
+  });
+  it("writes times as minutes and seconds", () => {
+    expect([0, 59.9, 60, 506.2].map(clock)).toEqual(["0:00", "0:59", "1:00", "8:26"]);
+  });
+});
+
+describe("results", () => {
+  // made-up numbers of tests/test_analyze.py; nothing under web/ or docs/ may hold them
+  const fake = JSON.parse(text("tests/fakes/fake-results.json")) as Report;
+  const publish = async (report: unknown, lang: "vi" | "en" = "vi") => {
+    mock.stubGlobal("fetch", async () => new Response(JSON.stringify(report)));
+    const { container } = show(<Results path="fake.json" />, lang);
+    await waitFor(() => expect(container.querySelector("[aria-live]")).toBeNull());
+    return container;
+  };
+  it("says that nothing is published, without any number, when there is no file", () => {
+    const { container } = show(<Results path={null} />);
+    expect(container.textContent).toContain("Chưa có kết quả nào được công bố.");
+    expect(container.textContent).not.toMatch(/\d/);
+    expect(container.querySelector("table")).toBeNull();
+  });
+  it("has a tab", async () => {
+    location.hash = "#/results";
+    show(<App />);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Kết quả thí nghiệm cổng kiểm định");
+    expect(document.querySelector(".tabs [aria-current]")!.textContent).toBe("Kết quả");
+  });
+  it("never ships a fake file", () => {
+    if (!existsSync(join(root, "docs/results.json"))) return;
+    expect(text("docs/results.json")).not.toContain("FAKE");
+    expect(isReport(JSON.parse(text("docs/results.json")))).toBe(true);
+  });
+  it("shows conditions, counts with intervals, and that the data is incomplete", async () => {
+    expect(isReport(fake)).toBe(true);
+    const page = (await publish(fake)).textContent!;
+    for (const part of [
+      "Chạy ngày 2000-01-01 trên Kaggle, 1x FAKE GPU, llama.cpp FAKE. Model của bản cũ: FAKE.gguf.",
+      "mỗi bản 600 câu cho cổng và 1.000 câu cho nhãn",
+      "Chưa đủ dữ liệu: ",
+      "Cổng 3: điểm trung bình ngang cổng của repo. Bắt đúng 1/1 so với 1/1",
+      "chỉ có 1 bản xấu, quá ít",
+      "1/1 = 100% [21%; 100%]",
+      "trung vị 0,20 giây",
+      "không có traffic mô phỏng",
+    ])
+      expect(page).toContain(part);
+    const row = screen.getAllByText("intent-hot")[0]!.closest("tr")!;
+    expect(row.textContent).toContain("không chạy được");
+  });
+  it("puts a gate that beats ours first, and says when it is a pilot", async () => {
+    const page = await publish({ ...fake, complete: true, run: { ...fake.run, pilot: true }, versus: { ...fake.versus, ops: "other" } }, "en");
+    expect(page.querySelector(".reasons li")!.textContent).toContain("Gate 2: operations beats this repository's gate.");
+    expect(page.textContent).toContain("This is a pilot run");
+    expect(page.textContent).not.toContain("incomplete");
+  });
+  it("uses the count without identical releases when there are too many", async () => {
+    const page = await publish({ ...fake, too_many_identical: true });
+    expect(page.querySelector("table")!.textContent).toContain("không có bản nào"); // no good release is left
+    expect(page.textContent).toContain("vượt mức đã đăng ký");
+  });
+  it("compares nothing without a labelled held-out release", async () => {
+    const none = Object.fromEntries(
+      Object.entries(fake.counts["held-out"]).map(([g, c]) => [g, { ...c, bad: 0, good: 0 }]),
+    );
+    const page = await publish({ ...fake, counts: { ...fake.counts, "held-out": none } });
+    expect(page.textContent).toContain("chưa so được các cổng");
+    expect(page.textContent).not.toContain("ngang cổng của repo");
+  });
+  it("shows names from the file as characters", async () => {
+    const evil = "<img src=x onerror=alert(1)>\u202e";
+    const page = await publish({ ...fake, releases: [{ ...fake.releases[0], name: evil, side: evil, drops: { [evil]: { drop: 1, low: 0, high: 2 } } }] });
+    expect(page.querySelector("img")).toBeNull();
+    expect(page.innerHTML).not.toContain("\u202e");
+    expect(page.textContent).toContain("<img src=x");
+  });
+  it("refuses another shape and offers to try again", async () => {
+    await publish({ ...fake, counts: {} });
+    expect(screen.getByRole("alert")).toBeTruthy();
   });
 });
 

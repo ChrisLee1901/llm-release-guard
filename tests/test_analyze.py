@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import random
 import sys
 import zipfile
@@ -381,3 +382,31 @@ def test_on_the_output_of_the_fake_server(tmp_path, monkeypatch):
     assert q2["gates"]["both"]["decision"] == "ROLLBACK" and report["rollback"]["n"] == 1
     assert q2["missing"] == [] and rerun["missing"] == ["canary"]
     assert not report["complete"] and "300/600" in an.render(report)
+
+
+def shape(value):
+    if isinstance(value, dict):
+        return {k: shape(v) for k, v in value.items()}
+    return [shape(v) for v in value] if isinstance(value, list) else type(value).__name__
+
+
+def test_the_fixture_of_the_web_tests_has_the_shape_of_a_report(tmp_path):
+    """Made-up answers, for web/src/web.test.tsx only. Changed shape: run with UPDATE_FIXTURE=1, then fix the page."""
+    path = ROOT / "tests/fakes/fake-results.json"
+    results = {
+        **release("intent-no-play", 100, 100),
+        ("intent-no-play", "canary"): canary("ROLLBACK", ["worse:match"], seconds=0.2),
+        **release("intent-6-examples", 0, 0),
+        ("intent-6-examples", "canary"): canary("PROMOTE", ["not_worse"]),
+        **release("intent-vicuna-template", 0, 30),
+        **release("intent-q2", 60, 100),
+        ("intent-hot", "offline"): [{"id": "0", "not_runnable": True}],
+    }
+    env = {**ENV, "protocol_v1": "FAKE", "build": "FAKE", "gpus": ["0, FAKE GPU, 1, 2"], "llama_cpp": "FAKE"}
+    report, _ = analyzed(tmp_path, results, env=env)
+    report["run"] |= {"sha256": "FAKE"}
+    report["model"] = ["FAKE.gguf"]
+    report["run"]["sessions"][0]["date"] = "2000-01-01"
+    if os.environ.get("UPDATE_FIXTURE"):
+        path.write_text(json.dumps(report, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    assert shape(json.loads(path.read_text(encoding="utf-8"))) == shape(json.loads(json.dumps(report)))
