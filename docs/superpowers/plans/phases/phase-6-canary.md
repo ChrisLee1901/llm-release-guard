@@ -34,10 +34,10 @@ Xong phase thì tự merge vào main.
 **Files:** Create `src/lrg/serve/store.py`, `src/lrg/core/canary.py`; Test `tests/serve/test_store.py`, `tests/core/test_canary.py`
 **Produces:** `decide_look(contract, pairs: Sequence[ScoredPair], look: Literal[1,2,3], *, stable_id, candidate_id) -> Verdict | None` (`None` = sang mốc sau); `unpaired_worse(bad_c, n_c, bad_s, n_s, alpha) -> bool`; `Store` với `start`, `active`, `advance`, `finish`, `append_event`, `events`.
 
-- [ ] Mốc 1, 2: chỉ kiểm "tệ hơn" ở mức `alpha/3/(m+1)` trên **toàn bộ** câu thăm dò đã có. Mốc 3: kiểm "tệ hơn" như trên, rồi áp luật 4-7 của `decide_scores` trên 900 câu.
-- [ ] Mô phỏng 800 lần, 10% câu đổi kết quả, một chỉ số chính, không lát cắt, chỉ số lỗi không đổi: không đổi → `ROLLBACK` ≤ 7%, `PROMOTE` ≥ 90%; tụt 10 điểm → `ROLLBACK` ≥ 99%.
-- [ ] SQLite WAL, bảng `rollout` (một dòng `active` duy nhất nhờ unique index một phần), `pointer` (`stable_id`, `canary_id`, `weight`), `event` (chỉ thêm, trigger chặn UPDATE và DELETE).
-- [ ] Test: đổi con trỏ và ghi sự kiện trong cùng transaction, lỗi giữa chừng thì không thứ nào được ghi; bắt đầu lần phát hành thứ hai khi đang có một → lỗi rõ ràng.
+- [x] Mốc 1, 2: chỉ kiểm "tệ hơn" ở mức `alpha/3/(m+1)` trên **toàn bộ** câu thăm dò đã có. Mốc 3: kiểm "tệ hơn" như trên, rồi áp luật 4-7 của `decide_scores` trên 900 câu.
+- [x] Mô phỏng 800 lần, 10% câu đổi kết quả, một chỉ số chính, không lát cắt, chỉ số lỗi không đổi: không đổi → `ROLLBACK` ≤ 7%, `PROMOTE` ≥ 90%; tụt 10 điểm → `ROLLBACK` ≥ 99%.
+- [x] SQLite WAL, bảng `rollout` (một dòng `active` duy nhất nhờ unique index một phần), `pointer` (`stable_id`, `canary_id`, `weight`), `event` (chỉ thêm, trigger chặn UPDATE và DELETE).
+- [x] Test: đổi con trỏ và ghi sự kiện trong cùng transaction, lỗi giữa chừng thì không thứ nào được ghi; bắt đầu lần phát hành thứ hai khi đang có một → lỗi rõ ràng.
 
 ### Task 6.2: Gateway 🤖
 

@@ -65,6 +65,7 @@ def decide_scores(
     stable_id: str,
     candidate_id: str,
     anchor: Sequence[ScoredPair] | None = None,
+    worse_level: float | None = None,
 ) -> Verdict:
     n, alpha = len(pairs), contract.alpha
     values = {m: _values(pairs, m) for m in contract.primary}
@@ -90,7 +91,7 @@ def decide_scores(
     if n < contract.min_samples:
         return verdict("HOLD", ["too_few_samples"])
 
-    level = alpha / (len(values) + 1)
+    level = alpha / (len(values) + 1) if worse_level is None else worse_level
     worse = [
         "errors_up" if name == ERROR_METRIC else f"worse:{name}"
         for name, v in [*values.items(), (ERROR_METRIC, errors)]
