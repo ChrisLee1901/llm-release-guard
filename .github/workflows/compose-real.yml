@@ -21,5 +21,14 @@ jobs:
       - run: docker compose --profile real build gateway
       - run: docker compose --profile real up -d llama-stable llama-canary
       - run: docker compose --profile real run --rm gateway python scripts/demo.py smoke
+      - name: Both llama-servers answer /metrics, which Prometheus reads under the obs profile
+        run: |
+          docker compose --profile real run --rm gateway python -c '
+          from urllib.request import urlopen
+          for host in ("llama-stable", "llama-canary"):
+              body = urlopen(f"http://{host}:8080/metrics", timeout=30).read()
+              assert b"llamacpp:" in body, host
+              print(host, "answers /metrics")
+          '
       - if: always()
         run: docker compose --profile real logs --no-color --tail 100

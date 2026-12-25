@@ -41,7 +41,7 @@ def answer(item, body, wrong):
 
 
 class FakeLlama:
-    def __init__(self, items, behaviour=None, port=0, damage=lambda item, body: False, host="127.0.0.1"):
+    def __init__(self, items, behaviour=None, port=0, damage=lambda item, body: False, host="127.0.0.1", ms=None):
         self.items, self.behaviour, self.damage = items, behaviour or {}, damage
         self.calls = []  # row ids, in order
         self.bodies = []
@@ -66,6 +66,8 @@ class FakeLlama:
                 content = body["messages"][-1]["content"]
                 if content.startswith("một hai ba một hai ba"):  # the kernel warm-up
                     return self.reply(200, {})
+                if ms:  # really waited and reported as such, for the drills
+                    time.sleep(ms / 1000)
                 item = find(fake.items, content)
                 fake.calls.append(item["id"])
                 fake.bodies.append(body)
@@ -85,9 +87,10 @@ class FakeLlama:
                 if how in ("garbage", "off_schema"):
                     message = {"content": "not json at all" if how == "garbage" else '{"intent": "nope", "slots": {}}'}
                 finish = "stop"
+                took = (0.0, ms) if ms else (50.0, 5000.0 if how == "slow" else 100.0)
                 if body.get("max_tokens", 256) <= 16 and message["content"]:
                     message["content"], finish = message["content"][:40], "length"
-                timings = {"prompt_ms": 50.0, "predicted_ms": 5000.0 if how == "slow" else 100.0, "cache_n": 7}
+                timings = {"prompt_ms": took[0], "predicted_ms": took[1], "cache_n": 7}
                 reply = {"choices": [{"message": message, "finish_reason": finish}], "usage": {"completion_tokens": 9}}
                 self.reply(200, reply if how == "no_timings" else {**reply, "timings": timings})
 
@@ -117,7 +120,8 @@ def main():
     files = [SPLITS / f"{n}.jsonl" for n in names]
     items = [json.loads(x) for f in files if f.exists() for x in f.read_text(encoding="utf-8").splitlines()]
     port, host = (sys.argv[sys.argv.index(flag) + 1] for flag in ("--port", "--host"))
-    FakeLlama(items, port=int(port), damage=damage, host=host).http.serve_forever()
+    ms = float(sys.argv[sys.argv.index("--ms") + 1]) if "--ms" in sys.argv else None
+    FakeLlama(items, port=int(port), damage=damage, host=host, ms=ms).http.serve_forever()
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """OpenAI-compatible front door: sends each request to the stable or the canary release.
 
 The Store is used from the event loop only; only the calls that block go to a thread.
-No request or response content is stored or logged.
+No request or response content is stored or logged, and no metric label carries it, a user id or a release id.
 """
 
 import copy
@@ -13,17 +13,22 @@ import time
 import uuid
 from collections.abc import Mapping
 from pathlib import Path
+from statistics import fmean
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily
 from starlette.requests import ClientDisconnect
 
+from lrg.core.config import load_contract
 from lrg.core.evaluators import _violations
+from lrg.core.gate import score_pairs
+from lrg.core.io import pair
 from lrg.core.text import loads
-from lrg.core.types import Release, Row
+from lrg.core.types import Contract, Release, Row
 from lrg.run.client import TIMEOUT, chat
 from lrg.run.prompt import Examples, build_request
 from lrg.run.runner import load_split
@@ -109,6 +114,47 @@ def _question(raw):
     return content, None
 
 
+class _RolloutMetrics:
+    """What the controller, another process, wrote to the Store; read again on every scrape."""
+
+    def __init__(self, store: Store, contract: Contract):
+        self.store, self.contract = store, contract
+
+    def collect(self):
+        pointer, rollout, events = self.store.pointer(), self.store.rollout(), self.store.events()
+        yield GaugeMetricFamily("lrg_canary_weight", "Percent of traffic on the canary", pointer[2] if pointer else 0)
+
+        running = rollout["id"] if rollout and rollout["status"] == "active" else None
+        waits = [e["kind"] for e in events if e["rollout_id"] == running and e["kind"] in ("pause", "resume")]
+        yield GaugeMetricFamily("lrg_paused", "1 while the active rollout is paused", waits[-1:] == ["pause"])
+
+        made = [e["data"]["outcome"] for e in events if e["kind"] == "finish"]
+        made += ["PAUSE" for e in events if e["kind"] == "pause"]
+        decisions = CounterMetricFamily("lrg_decisions", "Rollout decisions in this database", labels=["decision"])
+        for decision in ("PROMOTE", "HOLD", "ROLLBACK", "PAUSE"):  # from 0, so that increase() sees the first one
+            decisions.add_metric([decision], made.count(decision))
+        yield decisions
+
+        scores = GaugeMetricFamily("lrg_probe_score", "Mean probe score, newest rollout", labels=["role", "metric"])
+        if rollout:
+            try:
+                self._score(rollout["id"], scores)
+            except Exception:  # the controller reports a broken evaluator; the other numbers must still be read
+                pass
+        yield scores
+
+    def _score(self, rollout_id: int, scores: GaugeMetricFamily) -> None:
+        # shortcut: scores up to 900 pairs on the event loop at each scrape; cache by row count if that gets slow
+        stable, canary = (self.store.probes(rollout_id, side) for side in ("stable", "canary"))
+        both = [i for i in stable if i in canary]
+        if not both:
+            return
+        pairs = score_pairs(self.contract, pair([stable[i] for i in both], [canary[i] for i in both]))
+        for metric in self.contract.primary:
+            scores.add_metric(["stable", metric], fmean(p.stable.values[metric] for p in pairs))
+            scores.add_metric(["canary", metric], fmean(p.candidate.values[metric] for p in pairs))
+
+
 def create_app(
     store: Store,
     backends: Mapping[str, tuple[Release, str]],
@@ -133,9 +179,15 @@ def create_app(
         schemas[rid] = json.loads((root / path).read_text(encoding="utf-8")) if path else None
 
     registry = CollectorRegistry()
-    requests = Counter("lrg_requests", "Backend calls", ["release", "status"], registry=registry)
-    seconds = Histogram("lrg_request_seconds", "Backend call time", ["release"], registry=registry)
+    requests = Counter("lrg_requests", "Backend calls", ["role", "status"], registry=registry)
+    buckets = (0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 40, 80)  # a model on a CPU takes seconds
+    seconds = Histogram("lrg_request_seconds", "Backend call time", ["role"], registry=registry, buckets=buckets)
+    tokens = Counter("lrg_tokens", "Completion tokens", ["role"], registry=registry)
+    violations = Counter("lrg_violations", "Answers that break a rule", ["role", "code"], registry=registry)
     log_errors = Counter("lrg_log_errors", "Requests that could not be recorded", registry=registry)
+    # both sides of a rollout have the same contract
+    contract = load_contract(root / "contracts" / f"{next(iter(backends.values()))[0].contract}.toml")
+    registry.register(_RolloutMetrics(store, contract))
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def record(rollout_id, rid, reply):
@@ -146,12 +198,12 @@ def create_app(
                 status=_status(reply),
                 latency_ms=reply.get("latency_ms"),
                 tokens=reply.get("completion_tokens"),
-                violation=None if "error" in reply else violation(reply, schemas[rid]),
+                violation=reply.get("violation"),
             )
         except sqlite3.OperationalError:  # a locked or full database must not cost the user the answer
             log_errors.inc()
 
-    async def ask(rid, text):
+    async def ask(rid, text, role):
         """One call to one release. No backend for it counts as no answer."""
         start = time.perf_counter()
         reply: dict[str, Any]
@@ -161,8 +213,12 @@ def create_app(
             reply = await run_in_threadpool(lambda: chat(url, request_body(release, text), timeout))
         else:
             reply = {"output": "", "error": "connection: no backend"}
-        requests.labels(rid, str(_status(reply))).inc()
-        seconds.labels(rid).observe(time.perf_counter() - start)
+        requests.labels(role, str(_status(reply))).inc()
+        seconds.labels(role).observe(time.perf_counter() - start)
+        tokens.labels(role).inc(reply.get("completion_tokens") or 0)
+        if "error" not in reply and (found := violation(reply, schemas[rid])):
+            reply["violation"] = found
+            violations.labels(role, found).inc()
         return reply
 
     @app.post("/v1/chat/completions")
@@ -192,11 +248,12 @@ def create_app(
                 return _error(503, "no release is being served yet")
             rollout_id, rid = None, pointer[0]
 
-        first, reply = None, await ask(rid, text)
-        if "error" in reply and rollout and rid == rollout["canary_id"]:
+        role = "canary" if rollout and rid == rollout["canary_id"] else "stable"
+        first, reply = None, await ask(rid, text, role)
+        if "error" in reply and rollout and role == "canary":
             first = rid, reply
             rid = rollout["stable_id"]
-            reply = await ask(rid, text)
+            reply = await ask(rid, text, "stable")
         # what stable rejects is the client's fault: recorded outside the rollout, so it counts against neither side
         if first:
             record(None if _rejected(reply) and _rejected(first[1]) else rollout_id, *first)

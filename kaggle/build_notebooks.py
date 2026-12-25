@@ -1,4 +1,4 @@
-"""Build kaggle/phase0.ipynb, run.ipynb and canary.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
+"""Build kaggle/phase0.ipynb, run.ipynb, canary.ipynb and drill.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
 
 import base64
 import bz2
@@ -61,7 +61,7 @@ def build_run(module="run", extra=(), setup=()):
     ], version)
 
 
-def build_canary():
+def gateway_packages():
     # the gateway's packages: Kaggle's image has most of them; versions as in uv.lock
     install = (
         "import importlib.util, subprocess\n\n"
@@ -70,7 +70,17 @@ def build_canary():
         "missing = [spec for name, spec in wanted.items() if not importlib.util.find_spec(name)]\n"
         "if missing:\n    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *missing], check=True)"
     )
-    return build_run("canary", extra=("kaggle/src/canary.py",), setup=(install,))
+    return install
+
+
+def build_canary():
+    return build_run("canary", extra=("kaggle/src/canary.py",), setup=(gateway_packages(),))
+
+
+def build_drill():
+    extra = ("kaggle/src/canary.py", "kaggle/src/drills.py", "scripts/demo.py", "scripts/drill.py",
+             "scripts/drill_controller.py", "scripts/slow.py", "ops/drill/stable-rerun.toml")
+    return build_run("drills", extra=extra, setup=(gateway_packages(),))
 
 
 def notebook(cells, version):
@@ -94,5 +104,6 @@ def notebook(cells, version):
 
 
 if __name__ == "__main__":
-    for name, source in (("phase0", build()), ("run", build_run()), ("canary", build_canary())):
+    for name, source in (("phase0", build()), ("run", build_run()), ("canary", build_canary()),
+                         ("drill", build_drill())):
         (KAGGLE / f"{name}.ipynb").write_text(source, encoding="utf-8", newline="\n")

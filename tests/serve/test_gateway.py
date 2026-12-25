@@ -302,9 +302,9 @@ def test_health_and_metrics(store, fakes):
     post(app)
     health, metrics = send(app, ("GET", "/healthz"), ("GET", "/metrics"))
     assert health.status_code == 200
-    assert f'lrg_requests_total{{release="{C}",status="500"}} 1.0' in metrics.text
-    assert f'lrg_requests_total{{release="{S}",status="200"}} 1.0' in metrics.text
-    assert f'lrg_request_seconds_count{{release="{S}"}} 1.0' in metrics.text
+    assert 'lrg_requests_total{role="canary",status="500"} 1.0' in metrics.text
+    assert 'lrg_requests_total{role="stable",status="200"} 1.0' in metrics.text
+    assert 'lrg_request_seconds_count{role="stable"} 1.0' in metrics.text
 
 
 def test_a_release_the_gateway_cannot_prompt_fails_at_start(store, fakes):
