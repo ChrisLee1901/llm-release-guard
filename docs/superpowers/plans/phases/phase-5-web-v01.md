@@ -33,7 +33,7 @@ Xong phase thì tự merge vào main.
 
 Ngày 2026-12-25 người dùng giao mọi quyết định cho `opus`, nên bước này không còn là 👤. Người dùng vẫn đổi được hướng sau khi xem.
 
-- [ ] Subagent `opus` dùng skill `hallmark` với đề bài:
+- [x] Subagent `opus` dùng skill `hallmark` với đề bài:
 
 ```
 Trang demo "llm-release-guard": trạm kiểm định cho bản phát hành LLM.
@@ -46,8 +46,8 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 Đưa ra 3 hướng khác hẳn nhau.
 ```
 
-- [ ] Chính subagent đó chọn một hướng, ghi lý do và hai hướng bị loại vào `docs/design-system.md`, nêu rõ là `opus` chọn theo uỷ quyền.
-- [ ] 🤖 Ghi màu, chữ, khoảng cách, thành phần vào `docs/design-system.md`. Biểu đồ khoảng tin cậy theo skill `dataviz`.
+- [x] Chính subagent đó chọn một hướng, ghi lý do và hai hướng bị loại vào `docs/design-system.md`, nêu rõ là `opus` chọn theo uỷ quyền.
+- [x] 🤖 Ghi màu, chữ, khoảng cách, thành phần vào `docs/design-system.md`. Biểu đồ khoảng tin cậy theo skill `dataviz`.
 
 ### Task 5.2: Khung web và phần phát lại 🤖
 
