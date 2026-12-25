@@ -14,7 +14,8 @@
   "loading": "Đang tải bản ghi…",
   "footer.data": "Dữ liệu: MASSIVE (CC BY 4.0), XQuAD (CC BY-SA 4.0), BFCL (Apache 2.0).",
   "footer.attribution": "Nguồn, giấy phép và thay đổi",
-  "footer.code": "Mã nguồn: giấy phép MIT. Chữ Archivo và JetBrains Mono: OFL. Pyodide: MPL 2.0.",
+  "footer.code": "Mã nguồn: giấy phép MIT.",
+  "footer.fonts": "Phông chữ và bộ chạy:",
   "footer.repo": "Kho mã trên GitHub",
 
   "verdict.PROMOTE": "Bản mới không tệ hơn bản cũ quá mức cho phép, được phát hành.",
@@ -24,6 +25,7 @@
   "verdict.unknown": "Trạng thái lạ, coi như chưa đủ bằng chứng.",
 
   "home.title": "{n} câu không lỗi. Vẫn bị chặn.",
+  "home.what": "llm-release-guard so một bản phát hành LLM mới (prompt, bản nén, template hoặc tham số) với bản đang dùng, và chặn nếu bản mới tệ hơn.",
   "home.lede": "Mọi yêu cầu đều trả 200 OK, JSON đúng định dạng. Nhưng bản mới thiếu nhóm lịch trong schema: ý định của câu hỏi về lịch đúng {stable} ở bản cũ, còn {candidate} ở bản mới.",
   "home.verdict": "Trạm kiểm định so hai bản trên cùng {n} câu. Kết luận: bản mới không được phát hành.",
   "home.example": "Một câu trong số đó",
@@ -81,7 +83,7 @@
   "chart.margin": "mức cho phép {value}",
   "chart.worse": "← bản mới tệ hơn",
   "chart.row": "{name}: bản cũ {stable}, bản mới {candidate}, chênh lệch {delta}, khoảng từ {low} đến {high}, {n} câu",
-  "chart.note": "Chấm là chênh lệch, thanh là khoảng tin cậy {level}. Cổng kiểm định chặt hơn hình vẽ vì có hiệu chỉnh khi xét nhiều chỉ số cùng lúc, nên hãy đọc kết luận và lý do ở trên. Thang đo riêng cho từng ca.",
+  "chart.note": "Chấm là chênh lệch, thanh là khoảng tin cậy {level}. Để kết luận bản mới tệ hơn, cổng kiểm định cần bằng chứng mạnh hơn hình vẽ vì xét nhiều chỉ số cùng lúc, nên hãy đọc kết luận và lý do ở trên. Thang đo riêng cho từng ca.",
   "chart.slices.note": "Khoảng ở đây chưa hiệu chỉnh cho việc xét nhiều nhóm cùng lúc. Không có vạch mức cho phép vì contract không đặt mức đó cho từng nhóm.",
   "chart.table": "Xem dạng bảng",
   "slices": "Theo nhóm câu",

@@ -41,7 +41,7 @@ export function Failures({
   const { t, int } = useI18n();
   const [all, setAll] = useState(false);
   const shown = all ? failures : failures.slice(0, 3);
-  let count = t("failures.count", { shown: int(failures.length), total: int(total) });
+  let count = t("failures.count", { shown: int(shown.length), total: int(total) });
   if (withheld) count = t("failures.hidden", { total: int(total) });
   else if (!total) count = t("failures.none");
   return (

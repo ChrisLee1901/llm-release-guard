@@ -42,7 +42,7 @@ describe("untrusted text", () => {
     expect(container.querySelector("img")).toBeNull();
     const blocks = [...container.querySelectorAll("pre")].map((p) => p.textContent);
     expect(blocks.filter((b) => b === evil)).toHaveLength(3);
-    expect(JSON.parse(blocks[1]!)).toEqual({ a: [evil] });
+    expect(blocks[1]).toBe(`{"a": ["${evil}"]}`);
   });
   it("makes bidirectional overrides and escapes visible", () => {
     const { container } = show(<FailureCase failure={{ input: "a\u202eb\x1b", expected: null, stable: "", candidate: "" }} />);
@@ -108,7 +108,18 @@ describe("verdict", () => {
   });
 });
 
+describe("home", () => {
+  it("claims no errors only because the record says so", () => {
+    const { metrics } = records.find((r) => r.id === "massive-json-no-calendar")!.verdict;
+    expect(metrics.find((m) => m.name === "no_error")).toMatchObject({ stable: 1, candidate: 1 });
+  });
+});
+
 describe("chart", () => {
+  it("makes control characters in a metric name visible", () => {
+    const { container } = show(<IntervalChart metrics={[{ name: "a\u202eb", n: 1, stable: 1, candidate: 1, delta: 0, low: 0, high: 0 }]} />);
+    expect(container.innerHTML).not.toContain("\u202e");
+  });
   const metrics = records.find((r) => r.id === "massive-json-no-calendar")!.verdict.metrics;
   it("draws the margin across the main metrics only", () => {
     const { container } = show(<IntervalChart metrics={metrics} primary={["intent", "slots_f1"]} margin={0.05} />);
@@ -142,11 +153,12 @@ describe("failures", () => {
   };
   it("says how many of all rows are shown, and that a good release has some too", () => {
     const { container } = show(<Failures {...props("massive-json-good-reworded")} />);
-    expect(container.textContent).toContain("Hiện 20 trên 38 câu");
+    expect(container.textContent).toContain("Hiện 3 trên 38 câu");
     expect(container.textContent).toContain("Bản được phát hành vẫn kém hơn ở vài câu");
     expect(container.querySelectorAll(".failure")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button"));
     expect(container.querySelectorAll(".failure")).toHaveLength(20);
+    expect(container.textContent).toContain("Hiện 20 trên 38 câu");
   });
   it("names the licence when rows are withheld", () => {
     const { container } = show(<Failures {...props("summary-free-16-tokens")} withheld />);
@@ -192,6 +204,7 @@ describe("uploaded files", () => {
   it("are checked against the limits first", async () => {
     const lines = (n: number) => new File(["{}\n".repeat(n)], "a.jsonl");
     expect(await readFile(lines(20_000))).toMatchObject({ lines: 20_000 });
+    expect(await readFile(new File(["{}\r".repeat(20_001)], "a.jsonl"))).toMatchObject({ problem: "lines" });
     expect(await readFile(lines(20_001))).toMatchObject({ problem: "lines", lines: 20_001 });
     expect(await readFile(new File([new Uint8Array(MAX_BYTES + 1)], "b"))).toMatchObject({ problem: "big" });
     expect(await readFile(new File([new Uint8Array([0xff, 0xfe, 0x7b])], "c"))).toMatchObject({ problem: "read" });

@@ -14,7 +14,8 @@
   "loading": "Loading the record…",
   "footer.data": "Data: MASSIVE (CC BY 4.0), XQuAD (CC BY-SA 4.0), BFCL (Apache 2.0).",
   "footer.attribution": "Sources, licences and changes",
-  "footer.code": "Code: MIT licence. Archivo and JetBrains Mono fonts: OFL. Pyodide: MPL 2.0.",
+  "footer.code": "Code: MIT licence.",
+  "footer.fonts": "Fonts and runtime:",
   "footer.repo": "Repository on GitHub",
 
   "verdict.PROMOTE": "The candidate is not worse than the stable release by more than the margin: ship it.",
@@ -24,9 +25,10 @@
   "verdict.unknown": "Unknown state, treated as not enough evidence.",
 
   "home.title": "{n} rows, no errors. Still blocked.",
+  "home.what": "llm-release-guard compares a new LLM release (prompt, quantization, template or settings) with the one in use, and blocks it when it is worse.",
   "home.lede": "Every request returned 200 OK with well-formed JSON. But the candidate's schema lost the calendar group: the intent of calendar questions was right {stable} of the time in the stable release and {candidate} in the candidate.",
   "home.verdict": "The gate compared both releases on the same {n} rows. Conclusion: the candidate does not ship.",
-  "home.example": "One of those rows",
+  "home.example": "One of those rows (Vietnamese)",
   "home.replay": "See 8 releases",
   "home.try": "Try your own files",
 
@@ -81,7 +83,7 @@
   "chart.margin": "margin {value}",
   "chart.worse": "← candidate is worse",
   "chart.row": "{name}: stable {stable}, candidate {candidate}, difference {delta}, interval from {low} to {high}, {n} rows",
-  "chart.note": "The dot is the difference, the bar its {level} confidence interval. The gate is stricter than the picture because it corrects for testing several metrics at once, so read the verdict and reasons above. Each case has its own scale.",
+  "chart.note": "The dot is the difference, the bar its {level} confidence interval. To call a release worse, the gate needs stronger evidence than the picture shows, because it tests several metrics at once. So read the verdict and reasons above. Each case has its own scale.",
   "chart.slices.note": "These intervals are not corrected for looking at several groups at once. There is no margin line because the contract sets no margin per group.",
   "chart.table": "Show as a table",
   "slices": "By group of rows",

@@ -1,7 +1,8 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// Everything comes from this site, and nothing can be sent anywhere else. The gate runs in a worker.
+// The page loads from and connects to this site only. A <meta> policy does not reach the gate worker, which loads
+// only our own files and runs no user code (family "custom" is refused).
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",

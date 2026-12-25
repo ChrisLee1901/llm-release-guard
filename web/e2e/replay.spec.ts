@@ -78,7 +78,7 @@ test("keyboard: skip link, tabs, case, chart row with details, theme and languag
     await expect(page.locator(".case h2")).toBeFocused();
   } else {
     await tabTo("select");
-    await page.keyboard.type("Nén");
+    await page.keyboard.type("N");
     await expect(page.locator("select")).toBeFocused();
   }
   await expect(page.locator(".case h2")).toHaveText("Nén còn 2 bit");

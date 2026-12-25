@@ -70,6 +70,26 @@ def test_bad_input_is_an_answer_not_a_crash(contract, stable, candidate, where, 
     assert text in got["error"]
 
 
+@pytest.mark.parametrize(
+    "raw",
+    [
+        ROW.replace("\n", "\r") + ROW.replace('"a"', '"b"'),
+        ROW.replace(", ", ",\r"),
+        "\ufeff" + ROW.replace("\n", "\r\n"),
+    ],
+)
+def test_line_endings_are_read_like_the_cli(tmp_path, raw):
+    contract, rows, out = tmp_path / "c.toml", tmp_path / "a.jsonl", tmp_path / "v.json"
+    contract.write_text(EXACT, encoding="utf-8")
+    rows.write_bytes(raw.encode())
+    with pytest.raises(SystemExit) as end:
+        cli.main(["gate", f"--contract={contract}", f"--stable={rows}", f"--candidate={rows}", f"--json={out}"])
+    got = run(EXACT, raw, raw)
+    assert got["ok"] == (end.value.code != cli.BAD_INPUT)
+    if got["ok"]:
+        assert got["verdict"] == json.loads(out.read_text(encoding="utf-8"))
+
+
 def test_byte_order_mark_and_lone_surrogate():
     odd = ROW.replace('"output": "1"', '"output": "\\ud800"')
     result = browser.run("\ufeff" + EXACT, "\ufeff" + ROW, odd)

@@ -17,15 +17,20 @@ def _file_id(text):
     return hashlib.sha256(text.replace("\r\n", "\n").encode()).hexdigest()[:12]
 
 
+def _as_read(text):
+    """The text as `lrg gate` gets it from the file: no byte order mark, every line ending is a newline."""
+    return text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _run(contract_toml, stable, candidate, at):
     at("contract")
-    contract = parse_contract(contract_toml.removeprefix("\ufeff"))
+    contract = parse_contract(_as_read(contract_toml))
     if contract.family == "custom":
         raise ConfigError('family = "custom" chỉ chạy qua CLI, không chạy trong trình duyệt')
     at("stable")
-    old = read_rows(stable)
+    old = read_rows(_as_read(stable))
     at("candidate")
-    new = read_rows(candidate)
+    new = read_rows(_as_read(candidate))
     at(None)
     pairs = pair(old, new)
     verdict = decide(contract, pairs, stable_id=_file_id(stable), candidate_id=_file_id(candidate))

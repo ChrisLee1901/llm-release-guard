@@ -15,6 +15,6 @@ export async function readFile(file: File): Promise<Loaded | Refused> {
   } catch {
     return { problem: "read", name };
   }
-  const lines = text.split("\n").filter((line) => line.trim()).length;
+  const lines = text.split(/[\r\n]/).filter((line) => line.trim()).length;
   return lines > MAX_LINES ? { problem: "lines", name, lines } : { name, text, lines };
 }

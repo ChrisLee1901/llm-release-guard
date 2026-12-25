@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { hasKey, useI18n } from "./i18n";
 import type { Metric } from "./types";
+import { printable } from "./ui";
 
 const HEADER = 44;
 const FOOTER = 44;
@@ -56,7 +57,7 @@ export function IntervalChart({
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
 
-  const label = (m: Metric) => (m.name === "no_error" ? t("metric.no_error") : m.name);
+  const label = (m: Metric) => (m.name === "no_error" ? t("metric.no_error") : printable(m.name));
   const help = (m: Metric) => {
     const key = `metric.${m.name.split("/").at(-1)}.help`;
     return hasKey(key) ? t(key) : "";
@@ -126,9 +127,9 @@ export function IntervalChart({
             <rect
               className="cover"
               x={x(0) - (x(0) > (left + right) / 2 ? zeroLabel + 8 : -4)}
-              y={21}
+              y={19}
               width={zeroLabel + 4}
-              height={15}
+              height={17}
             />
             <text {...beside(x(0))} y={32}>
               {t("chart.zero")}

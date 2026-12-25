@@ -129,7 +129,7 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 - Mỗi hàng là vùng hover và focus (`tabindex="0"`), hiện tooltip đủ số, tên chỉ số và `n`. Tooltip dùng text node. Mọi số đã có sẵn trên hàng, và có bảng HTML trong `<details>` "Xem dạng bảng".
 - SVG có `role="group"` và `aria-label` tóm tắt; mỗi hàng có `aria-label` đọc đủ số.
 
-**Chú thích bắt buộc dưới biểu đồ.** Khoảng này là 90% (`alpha = 0,05` mỗi phía; tính từ `alpha` của contract). Cổng kiểm định chặt hơn hình vẽ vì có hiệu chỉnh khi xét nhiều chỉ số cùng lúc. Vì vậy **không tự suy kết luận từ hình**, luôn hiện `verdict.decision` và `verdict.reasons`. Hai ca dễ gây hiểu nhầm phải có câu riêng:
+**Chú thích bắt buộc dưới biểu đồ.** Khoảng này là 90% (`alpha = 0,05` mỗi phía; tính từ `alpha` của contract). Để kết luận bản mới tệ hơn, cổng cần bằng chứng mạnh hơn hình vẽ vì có hiệu chỉnh khi xét nhiều chỉ số cùng lúc. Vì vậy **không tự suy kết luận từ hình**, luôn hiện `verdict.decision` và `verdict.reasons`. Hai ca dễ gây hiểu nhầm phải có câu riêng:
 
 - `massive-json-wrong-template-100`: khoảng của `intent` nằm hẳn dưới 0 nhưng vẫn `HOLD`, vì 100 câu còn ít hơn 300 câu contract cần. Cùng bản này trên 600 câu là `ROLLBACK`.
 - `massive-json-good-reworded`: lát `qa/intent` nằm hẳn dưới 0 nhưng vẫn `PROMOTE`, vì sau hiệu chỉnh nhiều lát cắt thì mức tụt chưa đủ rõ.
@@ -141,6 +141,7 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 **Màn 1, ca thật `massive-json-no-calendar`.** Mọi số đọc từ bản ghi.
 
 - H1: "600 câu không lỗi. Vẫn bị chặn." / "600 rows, no errors. Still blocked."
+- Câu đầu tiên dưới H1 nói sản phẩm là gì, vì người xem chỉ có 60 giây.
 - Dẫn: "Mọi yêu cầu đều trả 200 OK, JSON đúng định dạng. Nhưng bản mới thiếu nhóm lịch trong schema: ý định của câu hỏi về lịch đúng 82% ở bản cũ, còn 0% ở bản mới." Có căn cứ: `no_error` = 1,0 ở cả hai bản, `calendar/intent` 0,822 → 0, 90 câu.
 - Câu ví dụ là `failures[0]`: "có đúng là sinh nhật của hoa là vào tháng ba ngày một không", bản cũ `calendar_query`, bản mới `general_quirky`. Hiện nguyên output.
 - Kết luận ghi "bản mới không được phát hành", không ghi là nó đã chạy thật rồi bị gỡ: đây là so sánh trên file. Hai nút: "Xem 8 bản phát hành", "Thử với file của bạn".
@@ -149,7 +150,7 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 
 - Dòng bản ghi luôn mở: "Bản ghi ngày 2026-12-24, không chạy trực tiếp. Kaggle, 2x Tesla T4, llama.cpp b13701. 600 câu. Bản cũ: `<file>`. Bản mới: `<file>`."
 - Lý do: câu dễ hiểu trước, mã `worse:intent` ở sau bằng font data. Mã lạ thì hiện nguyên mã.
-- Câu sai: tiêu đề "Câu bản mới kém hơn bản cũ", "hiện 20 trên `failures_total`" (dùng số câu thật trong danh sách, có ca chỉ 14). Bản cũ cũng có thể chưa đúng hẳn, nên không gắn dấu tích cho bản cũ. Hiện 3 câu đầu, nút mở phần còn lại.
+- Câu sai: tiêu đề "Câu bản mới kém hơn bản cũ", "hiện 3 trên `failures_total`", mở rộng thì "hiện 20 trên ..." (luôn là số câu đang thấy trên màn hình, có ca chỉ 14). Bản cũ cũng có thể chưa đúng hẳn, nên không gắn dấu tích cho bản cũ. Hiện 3 câu đầu, nút mở phần còn lại.
 - `PROMOTE`: "Bản được phát hành vẫn kém hơn ở vài câu; cổng xét trên cả bộ." `summary-free`: "`failures_total` câu, không hiện vì giấy phép CC BY-NC-SA." `qa-short`: "F1 của bản cũ chỉ 0,37, nên ca này chỉ cho thấy mức tụt, không cho thấy model giỏi."
 
 **Màn 3, tự thử.** Chọn dạng output, thả hai file, bấm "Kiểm định", đọc kết quả bằng đúng `VerdictBadge` và `IntervalChart` của màn 2.
@@ -165,7 +166,7 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 | Focus | `outline: 2px solid var(--ink); outline-offset: 2px`, hiện ngay, không chuyển động |
 | Tab, danh sách ca | là liên kết, `aria-current="page"`; mục cao ít nhất 44px, gồm hình kết luận, tên ca, chữ kết luận |
 | Vùng thả | `<label>` bọc `<input type="file">` (bàn phím dùng được), viền 1px đứt `rule-strong`, cao ít nhất 120px; kéo vào thì nền `well`; xong thì hiện tên file và số dòng |
-| Khối output | `<pre>` nền `well`, đệm 12, `white-space: pre-wrap; overflow-wrap: anywhere`; cao tối đa 320px, cuộn được và có `tabindex="0"`. Chỉ dùng text node. `expected` không phải chuỗi thì `JSON.stringify(x, null, 2)` |
+| Khối output | `<pre>` nền `well`, đệm 12, `white-space: pre-wrap; overflow-wrap: anywhere`; cao tối đa 320px, cuộn được và có `tabindex="0"`. Chỉ dùng text node. `expected` không phải chuỗi thì in JSON trên một dòng, để so được với output bên cạnh |
 | Lỗi | `role="alert"`, bắt đầu bằng chữ "Lỗi:" / "Error:", viền 1px `ink`, nêu số dòng và cách sửa, nút thử lại. Không dùng màu `ROLLBACK` |
 | Đang tải | dòng chữ nêu đang làm gì, `aria-live="polite"`; không khung xương nhấp nháy |
 

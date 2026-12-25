@@ -21,6 +21,7 @@ export function Home() {
           <div className="home">
             <div className="home-claim">
               <h1 tabIndex={-1}>{t("home.title", { n: int(verdict.n) })}</h1>
+              <p>{t("home.what")}</p>
               <p>{t("home.lede", { stable: percent(calendar.stable), candidate: percent(calendar.candidate) })}</p>
               <VerdictBadge decision={verdict.decision} large />
               <p>{t("home.verdict", { n: int(verdict.n) })}</p>

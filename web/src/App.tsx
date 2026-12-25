@@ -3,6 +3,7 @@ import { Home } from "./Home";
 import { stored, useI18n, type Key } from "./i18n";
 import { Replay } from "./Replay";
 import { ATTRIBUTION, REPO } from "./sources";
+import { asset } from "./useJson";
 
 const TryPage = lazy(() => import("./try/TryPage"));
 
@@ -119,7 +120,9 @@ export function App() {
           {t("footer.data")} <a href={ATTRIBUTION}>{t("footer.attribution")}</a>
         </p>
         <p>
-          {t("footer.code")} <a href={REPO}>{t("footer.repo")}</a>
+          {t("footer.code")} <a href={REPO}>{t("footer.repo")}</a>. {t("footer.fonts")}{" "}
+          <a href={asset("licences/archivo.txt")}>Archivo</a>, <a href={asset("licences/jetbrains-mono.txt")}>JetBrains Mono</a>{" "}
+          (OFL). <a href="https://github.com/pyodide/pyodide">Pyodide</a> (MPL 2.0).
         </p>
       </footer>
     </>

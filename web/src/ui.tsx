@@ -29,10 +29,14 @@ export function Loaded<T>({ load, children }: { load: Load<T>; children: (data: 
   return children(load.data);
 }
 
-/** Untrusted text: a text node in a <pre>, never markup. */
+/** JSON with ", " and ": " like json.dumps. Newlines inside strings are escaped, so only layout is removed. */
+const oneLine = (value: unknown) =>
+  (JSON.stringify(value, null, 1) ?? "").replace(/,\n */g, ", ").replace(/\n */g, "");
+
+/** Untrusted text: a text node in a <pre>, never markup. Objects go on one line, like the model outputs beside them. */
 export function Output({ label, value, lang }: { label: string; value: unknown; lang?: string }) {
   const { t } = useI18n();
-  const text = typeof value === "string" ? value : (JSON.stringify(value, null, 2) ?? "");
+  const text = typeof value === "string" ? value : oneLine(value);
   return (
     <div className="output">
       <span className="small quiet">{label}</span>
