@@ -137,6 +137,9 @@ class Controller:
             return running["id"], None
         past = self.store.latest(stable, canary)
         if past and past["status"] != "active" and not new:
+            serving = self.store.pointer()
+            if past["status"] == "PROMOTE" and serving and serving[0] != canary:
+                raise ValueError(f"rollout {past['id']} promoted {canary}, but stable is now {serving[0]}; pass --new")
             self._check_missed(past)
             return past["id"], past["status"]
         if running:
@@ -164,11 +167,11 @@ class Controller:
     def _reset_live(self, cursor: int) -> None:
         self.cursor, self.live_failures, self.live_since, self.live_down = cursor, 0, 0, False
 
-    def _paused(self, rollout_id: int) -> dict | None:
-        """The first pause that has not been followed by a resume."""
-        waiting: dict | None = None
+    def _paused(self, rollout_id: int) -> list[dict]:
+        """The pauses that have not been followed by a resume, oldest first."""
+        waiting: list[dict] = []
         for event in self._events(rollout_id, "pause", "resume"):
-            waiting = None if event["kind"] == "resume" else waiting or event
+            waiting = [] if event["kind"] == "resume" else [*waiting, event]
         return waiting
 
     def _looks(self, rollout_id: int) -> Decision:
@@ -176,6 +179,10 @@ class Controller:
             self.store.advance(rollout_id, 0)
         for url in self.urls.values():
             warm_up(url)
+        if waiting := self._paused(rollout_id):  # a restart must not cut the pause short
+            left = PAUSE_S - (datetime.now(UTC) - datetime.fromisoformat(waiting[-1]["at"])).total_seconds()
+            if left > 0:
+                self.sleep(min(left, PAUSE_S))
         while True:
             rollout = self.store.require_active(rollout_id)
             look = rollout["look"]
@@ -185,7 +192,8 @@ class Controller:
             if trip is None:
                 if paused:  # recorded before the weight goes up: what was logged until here was the outage
                     self._reset_live(self.store.last_request())
-                    data = {"from": paused["from"], "after": self.cursor}
+                    dropped = sorted({i for pause in paused for i in pause["dropped"]})
+                    data = {"from": paused[0]["from"], "after": self.cursor, "dropped": dropped}
                     self.store.append_event("resume", data, rollout_id)
                 if rollout["weight"] != WEIGHTS[look]:
                     self.store.advance(rollout_id, WEIGHTS[look], expect=look)
@@ -313,8 +321,14 @@ class Controller:
 
     def _live(self, rollout_id: int, look: int) -> bool:
         """Do live requests show more trouble on the canary? Counts run from the start of the rollout."""
-        # requests from the start of a failure run to the resume were an outage: left out on both sides
-        outages = [(e["from"], e["after"]) for e in self._events(rollout_id, "resume")]
+        # Requests from the start of a failure run to the resume are left out on both sides, but only if stable
+        # really failed then (a probe or a live request). Otherwise the failures were the canary's own.
+        stable_failed = [seq for seq, failed in self.store.live(rollout_id, self.ids["stable"]) if failed]
+        outages = [
+            (e["from"], e["after"])
+            for e in self._events(rollout_id, "resume")
+            if e["dropped"] or any(e["from"] < seq <= e["after"] for seq in stable_failed)
+        ]
         upto = self.store.last_request()
 
         def counts(side: Side, end: int) -> tuple[int, int]:

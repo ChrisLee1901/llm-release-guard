@@ -488,16 +488,17 @@ def test_pauses_are_counted_across_restarts(store, fakes):
     slept = []
 
     def sleep(seconds):
-        slept.append(seconds)
-        kill()
+        if seconds == 60:  # the shorter wait of a restart is let through
+            slept.append(seconds)
+            kill()
 
     for _ in range(5):
         with pytest.raises(KeyboardInterrupt):
             make(store, fakes, sleep=sleep).run()
-    assert make(store, fakes, sleep=lambda s: pytest.fail("slept")).run() == "PAUSE"
+    assert make(store, fakes, sleep=sleep).run() == "PAUSE" and len(slept) == 5
     assert [p["count"] for p in events(store, "pause")] == [1, 2, 3, 4, 5, 6]
     up(fakes)
-    assert make(store, fakes).run() == "PROMOTE"  # a human restarted it once the servers were back
+    assert make(store, fakes, sleep=lambda s: None).run() == "PROMOTE"  # restarted once the servers were back
 
 
 # M2
@@ -551,3 +552,47 @@ def test_cli_wants_the_full_probe_sets(tmp_path, capsys, monkeypatch, spoil):
     args += ["--stable-url", "http://127.0.0.1:1", "--canary-url", "http://127.0.0.1:2"]
     assert run_cli(capsys, *args)[0] == 3
     assert not (tmp_path / "s.sqlite").exists()
+
+
+# N1
+def test_an_outage_only_the_canary_had_stays_in_the_live_counts(store, fakes, monkeypatch):
+    rollout = opened(store, fakes)
+    for _ in range(60):
+        store.log_request(rollout, S, status=200)
+        store.log_request(rollout, C, status=200)
+    save, saved = Store.save_probe, []
+
+    def bursts(self, *args):
+        save(self, *args)
+        saved.append(1)
+        if len(saved) in (10, 30, 50, 70, 90):
+            for _ in range(5):
+                store.log_request(rollout, C, status=0)
+                store.log_request(rollout, S, status=200)
+            fakes[0].behaviour = {ITEMS[0]["id"]: "500"}  # row 0 is answered; only the health call sees this
+
+    monkeypatch.setattr(Store, "save_probe", bursts)
+    assert make(store, fakes, sleep=lambda s: up(fakes)).run() == "ROLLBACK"
+    assert [p["dropped"] for p in events(store, "pause")] == [[]] * 5
+    assert events(store, "finish")[0]["reasons"] == ["errors_up"]
+
+
+# N2
+def test_an_old_promotion_that_no_longer_holds_is_not_reported(store, fakes):
+    assert make(store, fakes).run() == "PROMOTE"
+    store.finish(store.start(C, S), "PROMOTE", [])  # the old release came back
+    with pytest.raises(ValueError, match="--new"):
+        make(store, fakes).run()
+    assert make(store, fakes).run(new=True) == "PROMOTE"
+
+
+# N3
+def test_a_restart_waits_out_the_pause(store, fakes):
+    down(fakes)
+    with pytest.raises(KeyboardInterrupt):
+        make(store, fakes, sleep=lambda s: kill()).run()
+    up(fakes)
+    slept = []
+    assert make(store, fakes, sleep=slept.append).run() == "PROMOTE"
+    (rest,) = slept
+    assert 0 < rest < 60
