@@ -1,0 +1,142 @@
+# A canary on your machine. Pick a profile:
+#   real  two llama-servers on the CPU, the model is downloaded once
+#   gpu   your own llama-servers, set STABLE_URL and CANARY_URL (not tested on a GPU machine)
+#   fake  stand-in servers for CI; their answers are not model output
+# Traffic is simulated in all three.
+name: llm-release-guard
+
+x-hardened: &hardened
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+x-app: &app
+  <<: *hardened
+  image: llm-release-guard:local
+  pull_policy: never # built from this checkout, never taken from a registry
+  environment:
+    STABLE_URL: ${STABLE_URL:-http://llama-stable:8080}
+    CANARY_URL: ${CANARY_URL:-http://llama-canary:8080}
+    STABLE_RELEASE: ${STABLE_RELEASE:-releases/massive-json/stable.toml}
+    CANARY_RELEASE: ${CANARY_RELEASE:-releases/massive-json/bad-half-labels.toml}
+  extra_hosts: ["host.docker.internal:host-gateway"] # for STABLE_URL on this machine
+
+x-llama: &llama
+  <<: *hardened
+  # Kaggle ran b13701, which has no published server image
+  image: ghcr.io/ggml-org/llama.cpp:server-b13681@sha256:51eedc876589a6ac3f0d99b62aa37a538250801c3045e9fdf344cd3c3bdd63fe
+  profiles: [real]
+  user: "10001"
+  volumes: ["models:/models:ro"]
+  mem_limit: 2g
+  depends_on:
+    models: {condition: service_completed_successfully}
+  healthcheck:
+    test: [CMD, curl, -f, "http://127.0.0.1:8080/health"]
+    interval: 5s
+    start_period: 180s
+
+x-fake: &fake
+  <<: *app
+  profiles: [fake]
+  command: [python, tests/fakes/llama.py, -m, fake, --host, 0.0.0.0, --port, "8080"]
+  volumes: ["./tests/fakes:/app/tests/fakes:ro"]
+  mem_limit: 512m
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+    interval: 3s
+
+x-traffic: &traffic
+  <<: *app
+  mem_limit: 128m
+  depends_on:
+    gateway: {condition: service_healthy}
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://gateway:8080/healthz', timeout=3)"]
+    interval: 30s
+    start_period: 10s
+
+services:
+  models:
+    <<: *app
+    profiles: [real]
+    # downloads the files, checks their SHA-256, writes each llama-server's arguments from its release
+    command:
+      - sh
+      - -c
+      - python scripts/fetch_model.py --compose /models "$$STABLE_RELEASE" "$$CANARY_RELEASE"
+    volumes: ["models:/models"]
+    mem_limit: 256m
+
+  llama-stable:
+    <<: *llama
+    entrypoint: [xargs, "-0", -a, /models/stable.args, /app/llama-server]
+
+  llama-canary:
+    <<: *llama
+    entrypoint: [xargs, "-0", -a, /models/canary.args, /app/llama-server]
+
+  fake-stable:
+    <<: *fake
+    networks: {default: {aliases: [llama-stable]}}
+
+  fake-canary:
+    <<: *fake
+    networks: {default: {aliases: [llama-canary]}}
+
+  gateway:
+    <<: *app
+    build: .
+    pull_policy: build
+    command:
+      - sh
+      - -c
+      - >-
+        exec lrg gateway --db /state/lrg.db --host 0.0.0.0 --port 8080
+        --stable "$$STABLE_RELEASE" --canary "$$CANARY_RELEASE"
+        --stable-url "$$STABLE_URL" --canary-url "$$CANARY_URL"
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["state:/state"]
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 5s
+      start_period: 60s
+
+  controller:
+    <<: *app
+    # one rollout, then it exits; a restart must never deploy a finished one again
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        exec lrg canary start --db /state/lrg.db --gateway-url http://gateway:8080
+        --stable "$$STABLE_RELEASE" --canary "$$CANARY_RELEASE"
+        --stable-url "$$STABLE_URL" --canary-url "$$CANARY_URL"
+    volumes: ["state:/state"] # the database and its <db>.lock
+    mem_limit: 768m
+    depends_on:
+      gateway: {condition: service_healthy}
+      llama-stable: {condition: service_healthy, required: false}
+      llama-canary: {condition: service_healthy, required: false}
+      fake-stable: {condition: service_healthy, required: false}
+      fake-canary: {condition: service_healthy, required: false}
+    healthcheck:
+      test: [CMD, lrg, canary, status, --db, /state/lrg.db]
+      interval: 30s
+      start_period: 30s
+
+  traffic:
+    <<: *traffic
+    profiles: [real, gpu]
+    command: [python, scripts/traffic.py, --url, "http://gateway:8080", --rate, "${RATE:-0.1}"]
+
+  fake-traffic:
+    <<: *traffic
+    profiles: [fake]
+    command: [python, scripts/traffic.py, --url, "http://gateway:8080", --rate, "${RATE:-2}"]
+
+volumes:
+  state:
+  models:

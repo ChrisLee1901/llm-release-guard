@@ -53,6 +53,11 @@ def server_args(release: Release, model: Path, port: int) -> list[str]:
     return args
 
 
+def warm_up(url: str) -> None:
+    """One long call, so that every CUDA kernel is compiled before the first one that counts."""
+    chat(url, {"messages": [{"role": "user", "content": "một hai ba " * 300}], "max_tokens": 16}, WARM_UP)
+
+
 class Server:
     def __init__(
         self,
@@ -88,7 +93,7 @@ class Server:
             except OSError:  # not listening yet, or 503 while the model loads
                 time.sleep(0.3)
                 continue
-            chat(self.url, {"messages": [{"role": "user", "content": "một hai ba " * 300}], "max_tokens": 16}, WARM_UP)
+            warm_up(self.url)
             return self
         raise ServerDied(f"{self.url} không lên, mã thoát {self.process.poll()}")
 

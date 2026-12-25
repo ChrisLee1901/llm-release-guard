@@ -65,7 +65,7 @@ describe("languages", () => {
   it("explain every reason code of the records and of 00-shared.md", () => {
     const line = /^Mã lý do: (.+)$/m.exec(text("docs/superpowers/plans/phases/00-shared.md"))![1]!;
     const codes = [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
-    expect(codes).toHaveLength(14);
+    expect(codes).toHaveLength(15);
     for (const code of [...codes, ...records.flatMap((r) => r.verdict.reasons)])
       expect(hasKey(`reason.${code.split(":")[0]}`), code).toBe(true);
   });

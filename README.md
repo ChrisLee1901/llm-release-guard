@@ -21,6 +21,45 @@ It prints `ROLLBACK` with the metric that dropped (0.920 to 0.770) and the rows 
 Use `examples/good.jsonl` as the candidate to get `PROMOTE` and exit code 0. The example files are made up by
 hand-written rules, not model output. The report printed by the CLI is in Vietnamese; the web demo is bilingual.
 
+## Run a canary with Docker
+
+You need git and Docker with Compose 2.20 or newer. The two model servers run on the CPU.
+
+```bash
+git clone https://github.com/ChrisLee1901/llm-release-guard
+cd llm-release-guard
+docker compose --profile real up --build
+```
+
+- **Download:** about 1.2 GB: the model (`Qwen3.5-0.8B-Q8_0.gguf`, 812 MB, checked against its SHA-256), the llama.cpp
+  server image (316 MB compressed, amd64), the Python image (43 MB), the build tool image (25 MB) and a few Python
+  packages.
+- **RAM:** the running containers are capped at about 5.6 GiB in total (2 GiB for each model server, the rest for the
+  gateway, the controller and the traffic). How much they really use under Docker has not been measured.
+- **What happens:** the gateway answers on `http://127.0.0.1:8080/v1/chat/completions`, **simulated** traffic
+  (0.1 request/s) is sent to it, and the controller moves a canary through 10%, 50% and 100%. The default canary is the
+  broken release with half of the labels removed, so it is meant to end in `ROLLBACK`. Set `CANARY_RELEASE` (see
+  [`.env.example`](.env.example)) to try another. A rollout asks up to 900 rows per release, which takes a long time on
+  a CPU; the duration has not been measured.
+- **Both model servers share one CPU**, so their latencies are noisy and a good canary can be rolled back for latency.
+- **No number in this README was measured under Docker.** CI checks this stack with stand-in model servers only. The Docker image is llama.cpp `b13681`; the measured results used
+  `b13701`, which has no published server image tag.
+
+While it runs, in a second terminal:
+
+```bash
+docker compose exec gateway lrg canary status --db /state/lrg.db
+docker compose exec gateway lrg canary abort --db /state/lrg.db --gateway-url http://127.0.0.1:8080
+```
+
+Ctrl+C or a killed controller **leaves the canary weight as it was**: the next `up` first takes it back to 0 and
+continues the rollout, or use `abort`. A finished rollout is not run again. To start over, or after changing a release,
+run `docker compose --profile real down` and `docker volume rm llm-release-guard_state`.
+
+**With your own GPU** (not tested on a GPU machine): start two `llama-server` processes that the containers can reach,
+set `STABLE_URL` and `CANARY_URL` in `.env`, and run `docker compose --profile gpu up --build`. Start each server with
+the model, context size and chat template of its release.
+
 ## What the gate decides
 
 | Decision | When | Exit code |
@@ -114,7 +153,8 @@ Two closed pull requests, run on 2026-12-25 (UTC), show it working:
   wired correctly, not that they catch small regressions.
 - **The false-alarm rate on real model output is not measured.** Identical reruns passing only shows repeatability.
 - One small model, one kind of hardware, mostly Vietnamese data. Numbers do not transfer to other models.
-- This version is the offline gate. It does not split live traffic or deploy anything.
+- The canary has only seen simulated traffic, never real users
+  ([measured run](docs/adr/0004-canary.md), in Vietnamese).
 
 ## Development
 

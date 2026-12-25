@@ -18,7 +18,8 @@ SPLITS = Path(__file__).resolve().parents[2] / "data" / "splits"
 def find(items, content):
     """The row whose input ends last in the prompt: examples and passages come before the question."""
     placed = [(content.rfind(i["input"]) + len(i["input"]), len(i["input"]), n) for n, i in enumerate(items)]
-    return items[max(p for p in placed if items[p[2]]["input"] in content)[2]]
+    # a question of nobody's (the rollback check of the controller) gets the first row's answer
+    return items[max((p for p in placed if items[p[2]]["input"] in content), default=(0, 0, 0))[2]]
 
 
 def answer(item, body, wrong):
@@ -40,7 +41,7 @@ def answer(item, body, wrong):
 
 
 class FakeLlama:
-    def __init__(self, items, behaviour=None, port=0, damage=lambda item, body: False):
+    def __init__(self, items, behaviour=None, port=0, damage=lambda item, body: False, host="127.0.0.1"):
         self.items, self.behaviour, self.damage = items, behaviour or {}, damage
         self.calls = []  # row ids, in order
         self.bodies = []
@@ -81,14 +82,16 @@ class FakeLlama:
                 if how == "unparsed":
                     return self.reply(500, {"error": "The model produced output that does not match the expected x"})
                 message = answer(item, body, how == "wrong" or fake.damage(item, body))
+                if how in ("garbage", "off_schema"):
+                    message = {"content": "not json at all" if how == "garbage" else '{"intent": "nope", "slots": {}}'}
                 finish = "stop"
-                if body["max_tokens"] <= 16 and message["content"]:
+                if body.get("max_tokens", 256) <= 16 and message["content"]:
                     message["content"], finish = message["content"][:40], "length"
                 timings = {"prompt_ms": 50.0, "predicted_ms": 5000.0 if how == "slow" else 100.0, "cache_n": 7}
                 reply = {"choices": [{"message": message, "finish_reason": finish}], "usage": {"completion_tokens": 9}}
                 self.reply(200, reply if how == "no_timings" else {**reply, "timings": timings})
 
-        self.http = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.http = ThreadingHTTPServer((host, port), Handler)
         self.url = f"http://127.0.0.1:{self.http.server_port}"
 
     def __enter__(self):
@@ -110,10 +113,11 @@ def main():
         luck = int(hashlib.sha256(item["input"].encode()).hexdigest(), 16) % 100
         return luck < share or item.get("context", "") not in body["messages"][-1]["content"]
 
-    names = ("smoke", "offline", "xquad", "bfcl", "wikilingua")
+    names = ("smoke", "offline", "xquad", "bfcl", "wikilingua", "probe1", "probe2", "probe3")
     files = [SPLITS / f"{n}.jsonl" for n in names]
     items = [json.loads(x) for f in files if f.exists() for x in f.read_text(encoding="utf-8").splitlines()]
-    FakeLlama(items, port=int(sys.argv[sys.argv.index("--port") + 1]), damage=damage).http.serve_forever()
+    port, host = (sys.argv[sys.argv.index(flag) + 1] for flag in ("--port", "--host"))
+    FakeLlama(items, port=int(port), damage=damage, host=host).http.serve_forever()
 
 
 if __name__ == "__main__":

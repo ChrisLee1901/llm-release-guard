@@ -7,17 +7,21 @@ decision, so every failure ends in 3.
 import argparse
 import hashlib
 import io
+import json
 import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from lrg.core.config import load_contract, load_release
+from lrg.core.config import load_contract, load_release, release_id
 from lrg.core.gate import decide, find_failures
 from lrg.core.io import InputError, pair, read_rows
 from lrg.core.report import MAX_FAILURES, printable, verdict_json, verdict_markdown
 from lrg.run.runner import load_split, run_split
 from lrg.run.server import llama_server
+from lrg.serve.controller import Controller, abort
+from lrg.serve.store import Store
 
+PROBE_ROWS = 300  # per look, as data/splits/README.md says
 EXIT = {"PROMOTE": 0, "ROLLBACK": 1, "HOLD": 2, "PAUSE": 2}
 BAD_INPUT = 3
 
@@ -91,6 +95,125 @@ def _run(args):
     return 0
 
 
+def _canary_start(args):
+    stable, canary = (_load(load_release, p) for p in (args.stable, args.canary))
+    if stable.contract != canary.contract:
+        raise InputError(f"hai release khác contract: {stable.contract}, {canary.contract}")
+    contract = _load(load_contract, Path("contracts") / f"{stable.contract}.toml")
+    probes = [load_split(f"probe{look}") for look in (1, 2, 3)]
+    ids = {row["id"] for rows in probes for row in rows}
+    if any(len(rows) != PROBE_ROWS for rows in probes) or len(ids) != 3 * PROBE_ROWS:
+        raise InputError(f"cần 3 phần probe, mỗi phần {PROBE_ROWS} câu, id không trùng nhau")
+    store = Store(args.db)
+    try:
+        controller = Controller(
+            store,
+            contract,
+            (stable, args.stable_url),
+            (canary, args.canary_url),
+            probes,
+            gateway_url=args.gateway_url,
+        )
+        decision = controller.run(new=args.new)
+        check = [
+            e for e in store.events() if e["kind"] == "rollback_check" and e["rollout_id"] == controller.rollout_id
+        ]
+    finally:
+        store.close()
+    if controller.reused:
+        print(f"lượt {controller.rollout_id} đã kết thúc từ trước; thêm --new để phát hành lại")
+    print(f"canary: {decision}")
+    if check:
+        print(f"kiểm tra qua gateway: {json.dumps(check[-1]['data'])}")
+    return EXIT[decision]
+
+
+def _existing_store(path):
+    if not path.is_file():
+        raise InputError(f"không có {path}")
+    return Store(path)
+
+
+def _canary_status(args):
+    store = _existing_store(args.db)
+    rollout, pointer = store.rollout(), store.pointer()
+    status: dict = {"rollout": rollout, "stable_id": pointer and pointer[0], "weight": pointer[2] if pointer else 0}
+    if rollout:
+        status["requests"] = store.request_counts(rollout["id"])
+        status["probes"] = {side: len(store.probes(rollout["id"], side)) for side in ("stable", "canary")}
+        status["last_event"] = [e for e in store.events() if e["rollout_id"] == rollout["id"]][-1]
+    store.close()
+    print(json.dumps(status, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _canary_abort(args):
+    store = _existing_store(args.db)
+    try:
+        check = abort(store, gateway_url=args.gateway_url)
+    finally:
+        store.close()
+    print(f"đã huỷ canary; kiểm tra qua gateway: {json.dumps(check)}")
+    return 0 if check["verified"] else BAD_INPUT  # the rollout is over, but nobody saw stable answer
+
+
+def _gateway(args):
+    import uvicorn  # the serve extra; the other commands work without it
+
+    from lrg.serve.gateway import create_app
+
+    backends = {}
+    for path, url in ((args.stable, args.stable_url), (args.canary, args.canary_url)):
+        release = _load(load_release, path)
+        backends[release_id(release, Path())] = release, url
+    stable = next(iter(backends))
+    store = Store(args.db)  # used by the event loop, which uvicorn runs on this thread
+    try:
+        pointer = store.pointer()
+        if pointer is None:
+            store.set_stable(stable)
+        elif pointer[0] not in backends:
+            raise InputError(f"{args.db} đang phục vụ {pointer[0]}, không phải release nào đã cho")
+        uvicorn.run(create_app(store, backends), host=args.host, port=args.port, access_log=False)
+    finally:
+        store.close()
+    return 0
+
+
+def _gateway_parser(commands):
+    summary = "serve an OpenAI-compatible endpoint that follows the rollout"
+    command = commands.add_parser("gateway", help=summary, description=summary)
+    command.set_defaults(run=_gateway)
+    command.add_argument("--db", type=Path, required=True, help="SQLite file shared with the controller")
+    for flag in ("stable", "canary"):
+        command.add_argument(f"--{flag}", type=Path, required=True, help="release TOML")
+        command.add_argument(f"--{flag}-url", required=True, help="its llama-server")
+    command.add_argument("--host", default="127.0.0.1")
+    command.add_argument("--port", type=int, default=8080)
+
+
+def _canary_parser(commands):
+    summary = "run, watch or stop a canary rollout"
+    canary = commands.add_parser("canary", help=summary, description=summary)
+    actions = canary.add_subparsers(required=True, metavar="action")
+    for name, run, summary in (
+        ("start", _canary_start, "start a rollout, or continue the unfinished one"),
+        ("status", _canary_status, "print the current or last rollout as JSON"),
+        ("abort", _canary_abort, "send all traffic back to stable"),
+    ):
+        command = actions.add_parser(name, help=summary, description=summary)
+        command.set_defaults(run=run)
+        command.add_argument("--db", type=Path, required=True, help="SQLite file shared with the gateway")
+        if name == "start":
+            for flag in ("stable", "canary"):
+                command.add_argument(f"--{flag}", type=Path, required=True, help="release TOML")
+                command.add_argument(f"--{flag}-url", required=True, help="its llama-server")
+        if name == "start":
+            command.add_argument("--new", action="store_true", help="roll out again after a finished rollout")
+        if name != "status":
+            command.add_argument("--gateway-url", help="used to confirm a rollback")
+
+
 def _parser():
     parser = Parser(prog="lrg", description="Release gate for LLM changes.")
     parser.add_argument("--version", action="version", version=version("llm-release-guard"))
@@ -112,6 +235,8 @@ def _parser():
         if name == "gate":
             command.add_argument("--anchor", type=Path, help="results of the original release")
             command.add_argument("--json", type=Path, help="write the verdict to this file")
+    _gateway_parser(commands)
+    _canary_parser(commands)
     return parser
 
 

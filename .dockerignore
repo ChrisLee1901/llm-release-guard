@@ -1,0 +1,19 @@
+# Everything is left out unless named here: no .env, no runs/, no model, no WikiLingua text.
+*
+!pyproject.toml
+!uv.lock
+!LICENSE
+!src
+!contracts
+!prompts
+!releases
+!scripts/demo.py
+!scripts/fetch_model.py
+!scripts/traffic.py
+!data/ATTRIBUTION.md
+!data/LICENSE-APACHE-2.0
+!data/splits/examples.jsonl
+!data/splits/offline.jsonl
+!data/splits/probe?.jsonl
+!data/splits/smoke.jsonl
+**/__pycache__

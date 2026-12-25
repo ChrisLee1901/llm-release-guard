@@ -153,7 +153,7 @@ class Release:                  # giữ đúng các bảng của file TOML bên 
 
 `latency_ms` = `timings.prompt_ms + timings.predicted_ms` do llama-server trả về, **không** gồm thời gian xếp hàng. Thiếu `timings` thì để `None`.
 
-Mã lý do: `worse:<metric>`, `not_worse`, `inconclusive:<metric>`, `too_few_samples`, `slice_drop:<slice>`, `errors_up`, `latency_up`, `tokens_up`, `infra_unhealthy`, `canary_down`, `anchor_drop:<metric>`, `manual_abort`, `no_latency_data`, `no_tokens_data`.
+Mã lý do: `worse:<metric>`, `not_worse`, `inconclusive:<metric>`, `too_few_samples`, `slice_drop:<slice>`, `errors_up`, `latency_up`, `tokens_up`, `infra_unhealthy`, `canary_down`, `anchor_drop:<metric>`, `manual_abort`, `evaluator_error`, `no_latency_data`, `no_tokens_data`.
 
 ## Contract và release (TOML, đọc bằng `tomllib`)
 
