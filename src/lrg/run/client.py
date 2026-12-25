@@ -33,7 +33,10 @@ def chat(base_url: str, body: dict[str, Any], timeout: float = TIMEOUT) -> dict[
     try:
         return _fields(_post(base_url + "/v1/chat/completions", body, timeout))
     except urllib.error.HTTPError as e:
-        text = e.read(2000).decode(errors="replace")
+        try:
+            text = e.read(2000).decode(errors="replace")
+        except (OSError, http.client.HTTPException):
+            text = ""  # the status code is still known
         # common/chat.cpp: 500 when the model wrote a broken tool call, so the answer is bad, not the server
         if "output that does not match the expected" in text:
             return {"output": "", "finish_reason": "unparsed"}

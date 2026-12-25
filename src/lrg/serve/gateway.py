@@ -8,6 +8,7 @@ import copy
 import hashlib
 import json
 import re
+import sqlite3
 import time
 import uuid
 from collections.abc import Mapping
@@ -18,6 +19,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
+from starlette.requests import ClientDisconnect
 
 from lrg.core.evaluators import _violations
 from lrg.core.text import loads
@@ -79,6 +81,11 @@ def _status(reply):
     return 502 if reply["error"].startswith("bad reply") else 0
 
 
+def _rejected(reply):
+    """The model server refused the request itself (its 400)."""
+    return reply.get("error", "").startswith("rejected:")
+
+
 def _error(status, message):
     return JSONResponse({"error": {"message": message}}, status)
 
@@ -128,38 +135,46 @@ def create_app(
     registry = CollectorRegistry()
     requests = Counter("lrg_requests", "Backend calls", ["release", "status"], registry=registry)
     seconds = Histogram("lrg_request_seconds", "Backend call time", ["release"], registry=registry)
+    log_errors = Counter("lrg_log_errors", "Requests that could not be recorded", registry=registry)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
-    async def ask(rid, text, rollout_id):
-        """One call to one release, recorded against it. No backend for it counts as no answer."""
+    def record(rollout_id, rid, reply):
+        try:
+            store.log_request(
+                rollout_id,
+                rid,
+                status=_status(reply),
+                latency_ms=reply.get("latency_ms"),
+                tokens=reply.get("completion_tokens"),
+                violation=None if "error" in reply else violation(reply, schemas[rid]),
+            )
+        except sqlite3.OperationalError:  # a locked or full database must not cost the user the answer
+            log_errors.inc()
+
+    async def ask(rid, text):
+        """One call to one release. No backend for it counts as no answer."""
         start = time.perf_counter()
         reply: dict[str, Any]
         if rid in backends:
             release, url = backends[rid]
             # shortcut: at most 40 calls wait at once (anyio's threads); use an async client under real load
-            reply = await run_in_threadpool(chat, url, request_body(release, text), timeout)
+            reply = await run_in_threadpool(lambda: chat(url, request_body(release, text), timeout))
         else:
             reply = {"output": "", "error": "connection: no backend"}
-        status = _status(reply)
-        requests.labels(rid, str(status)).inc()
+        requests.labels(rid, str(_status(reply))).inc()
         seconds.labels(rid).observe(time.perf_counter() - start)
-        store.log_request(
-            rollout_id,
-            rid,
-            status=status,
-            latency_ms=reply.get("latency_ms"),
-            tokens=reply.get("completion_tokens"),
-            violation=None if "error" in reply else violation(reply, schemas[rid]),
-        )
-        return reply, status
+        return reply
 
     @app.post("/v1/chat/completions")
     async def completions(request: Request):
         raw = bytearray()
-        async for chunk in request.stream():  # counted as it arrives: Content-Length may be absent or wrong
-            raw += chunk
-            if len(raw) > LIMIT:
-                return _error(413, "body is over 64 KB")
+        try:
+            async for chunk in request.stream():  # counted as it arrives: Content-Length may be absent or wrong
+                raw += chunk
+                if len(raw) > LIMIT:
+                    return _error(413, "body is over 64 KB")
+        except ClientDisconnect:
+            return _error(400, "the body did not arrive")
         text, problem = _question(raw)
         if text is None:
             return _error(400, problem)
@@ -177,12 +192,17 @@ def create_app(
                 return _error(503, "no release is being served yet")
             rollout_id, rid = None, pointer[0]
 
-        reply, status = await ask(rid, text, rollout_id)
+        first, reply = None, await ask(rid, text)
         if "error" in reply and rollout and rid == rollout["canary_id"]:
+            first = rid, reply
             rid = rollout["stable_id"]
-            reply, status = await ask(rid, text, rollout_id)
+            reply = await ask(rid, text)
+        # what stable rejects is the client's fault: recorded outside the rollout, so it counts against neither side
+        if first:
+            record(None if _rejected(reply) and _rejected(first[1]) else rollout_id, *first)
+        record(None if _rejected(reply) else rollout_id, rid, reply)
         if "error" in reply:
-            if reply["error"].startswith("rejected:"):
+            if _rejected(reply):
                 return _error(400, "the model server rejected this request, the input may be too long")
             return _error(503, "no release could answer")
 

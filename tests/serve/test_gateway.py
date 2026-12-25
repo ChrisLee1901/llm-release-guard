@@ -1,5 +1,7 @@
 import asyncio
 import json
+import sqlite3
+import threading
 from dataclasses import replace
 from pathlib import Path
 
@@ -165,10 +167,63 @@ def test_stable_failure_is_503(store, fakes):
     assert len(fakes[0].calls) == 1
 
 
-def test_request_the_model_rejects_is_400(store, fakes):
-    fakes[0].behaviour[ITEM["id"]] = "400"
+@pytest.mark.parametrize("weight", [0, 100])
+def test_request_both_releases_reject_is_the_clients_fault(store, fakes, weight):
+    rollout = canary_at(store, weight)
+    fakes[0].behaviour[ITEM["id"]] = fakes[1].behaviour[ITEM["id"]] = "400"
     assert post(app_for(store, fakes)).status_code == 400
-    assert logged(store) == [(S, 400, None)]
+    assert [r[1] for r in logged(store)] == [400] * (2 if weight else 1)  # still on record
+    assert store.request_counts(rollout) == {}
+
+
+def test_request_only_the_canary_rejects_counts_against_it(store, fakes):
+    rollout = canary_at(store, 100)
+    fakes[1].behaviour[ITEM["id"]] = "400"
+    assert post(app_for(store, fakes)).status_code == 200
+    assert store.request_counts(rollout) == {C: (1, 1), S: (1, 0)}
+
+
+def test_prompt_is_built_off_the_event_loop(store, fakes, monkeypatch):
+    app = app_for(store, fakes)
+    threads = []
+
+    def spy(*args):
+        threads.append(threading.current_thread())
+        return build_request(*args)
+
+    monkeypatch.setattr(gateway, "build_request", spy)
+    assert post(app).status_code == 200
+    assert threads and threading.main_thread() not in threads
+
+
+def test_client_gone_while_sending_is_400(store, fakes):
+    sent = []
+
+    async def receive():
+        return {"type": "http.disconnect"}
+
+    async def reply(message):
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "query_string": b"",
+        "headers": [],
+    }
+    asyncio.run(app_for(store, fakes)(scope, receive, reply))
+    assert sent[0]["status"] == 400 and not logged(store)
+
+
+def test_a_log_that_cannot_be_written_does_not_lose_the_answer(store, fakes, monkeypatch):
+    def locked(*args, **kw):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(store, "log_request", locked)
+    app = app_for(store, fakes)
+    assert post(app).status_code == 200
+    assert "lrg_log_errors_total 1.0" in send(app, ("GET", "/metrics"))[0].text
 
 
 def test_no_release_yet_is_503(tmp_path, fakes):
