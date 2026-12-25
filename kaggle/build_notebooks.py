@@ -1,4 +1,4 @@
-"""Build kaggle/phase0.ipynb and kaggle/run.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
+"""Build kaggle/phase0.ipynb, run.ipynb and canary.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
 
 import base64
 import bz2
@@ -39,9 +39,9 @@ def build():
     return notebook(cells, version)
 
 
-def build_run():
+def build_run(module="run", extra=(), setup=()):
     root = KAGGLE.parent
-    files = {p.relative_to(root).as_posix(): text(p) for pattern in RUN for p in sorted(root.glob(pattern))}
+    files = {p.relative_to(root).as_posix(): text(p) for pattern in (*RUN, *extra) for p in sorted(root.glob(pattern))}
     files = {name: source for name, source in files.items() if not name.startswith(PR_GATE)}
     source = json.dumps(files, ensure_ascii=False, sort_keys=True)
     version = hashlib.sha256(source.encode()).hexdigest()[:12]
@@ -52,12 +52,25 @@ def build_run():
         "    path = root / name\n    path.parent.mkdir(parents=True, exist_ok=True)\n"
         "    path.write_bytes(source.encode())\n"
         "sys.path[:0] = [str(root / p) for p in ('src', 'kaggle/src', 'scripts')]",
-        "import phase0\nimport run\n\n"
+        *setup,
+        f"import phase0\nimport {module}\n\n"
         "command = phase0.install(Path('/kaggle/temp'))\ndevices = phase0.check_gpus(command)",
         f"env = phase0.environment(devices, {version!r})\n"
-        "phase0.main(command, env, previous=phase0.previous_output(), pipeline=run.pipeline)",
+        f"phase0.main(command, env, previous=phase0.previous_output(), pipeline={module}.pipeline)",
         "print(phase0.message())",
     ], version)
+
+
+def build_canary():
+    # the gateway's packages: Kaggle's image has most of them; versions as in uv.lock
+    install = (
+        "import importlib.util, subprocess\n\n"
+        "wanted = {'fastapi': 'fastapi==0.168.4', 'uvicorn': 'uvicorn==0.58.0',\n"
+        "          'prometheus_client': 'prometheus-client==0.27.0'}\n"
+        "missing = [spec for name, spec in wanted.items() if not importlib.util.find_spec(name)]\n"
+        "if missing:\n    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *missing], check=True)"
+    )
+    return build_run("canary", extra=("kaggle/src/canary.py",), setup=(install,))
 
 
 def notebook(cells, version):
@@ -81,5 +94,5 @@ def notebook(cells, version):
 
 
 if __name__ == "__main__":
-    for name, source in (("phase0", build()), ("run", build_run())):
+    for name, source in (("phase0", build()), ("run", build_run()), ("canary", build_canary())):
         (KAGGLE / f"{name}.ipynb").write_text(source, encoding="utf-8", newline="\n")

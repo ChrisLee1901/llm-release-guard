@@ -18,7 +18,8 @@ SPLITS = Path(__file__).resolve().parents[2] / "data" / "splits"
 def find(items, content):
     """The row whose input ends last in the prompt: examples and passages come before the question."""
     placed = [(content.rfind(i["input"]) + len(i["input"]), len(i["input"]), n) for n, i in enumerate(items)]
-    return items[max(p for p in placed if items[p[2]]["input"] in content)[2]]
+    # a question of nobody's (the rollback check of the controller) gets the first row's answer
+    return items[max((p for p in placed if items[p[2]]["input"] in content), default=(0, 0, 0))[2]]
 
 
 def answer(item, body, wrong):
@@ -112,7 +113,7 @@ def main():
         luck = int(hashlib.sha256(item["input"].encode()).hexdigest(), 16) % 100
         return luck < share or item.get("context", "") not in body["messages"][-1]["content"]
 
-    names = ("smoke", "offline", "xquad", "bfcl", "wikilingua")
+    names = ("smoke", "offline", "xquad", "bfcl", "wikilingua", "probe1", "probe2", "probe3")
     files = [SPLITS / f"{n}.jsonl" for n in names]
     items = [json.loads(x) for f in files if f.exists() for x in f.read_text(encoding="utf-8").splitlines()]
     FakeLlama(items, port=int(sys.argv[sys.argv.index("--port") + 1]), damage=damage).http.serve_forever()

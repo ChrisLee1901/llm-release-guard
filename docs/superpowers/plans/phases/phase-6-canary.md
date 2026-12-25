@@ -65,11 +65,11 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `src/lrg/serve/local.py`, `kaggle/src/canary.py`, `kaggle/canary.ipynb`; Test `tests/serve/test_local.py`
 
-- [ ] `local.py` khởi động gateway, controller và hai `llama-server` dưới dạng tiến trình thường, không cần Docker. Dừng thì tắt sạch mọi tiến trình con.
-- [ ] Bản cũ ở GPU 0, bản mới ở GPU 1, nên so được độ trễ. Mỗi lần canary xuất `store.sqlite` và nhật ký sự kiện.
-- [ ] Test trên máy với server giả: một bản tốt → `PROMOTE`, một bản lỗi → `ROLLBACK`, không còn tiến trình nào sót lại.
-- [ ] Traffic mô phỏng khi canary trên Kaggle là vòng kín: một người dùng ảo, nhận câu trả lời xong mới gửi câu kế, mỗi request một `X-User-Id` mới. Server chỉ xử lý một câu mỗi lúc, nên tốc độ cố định sẽ làm nghẽn bản viết dài và biến lỗi quá tải thành lỗi của bản mới.
-- [ ] Dùng `Session`: `can_start` nhận thời gian ước tính của cả lần canary, không kịp thì để phiên sau. Theo Phase 0, 900 câu thăm dò mất khoảng 3-4 phút (0,185-0,264 giây mỗi câu), tới khoảng 21 phút nếu câu nào cũng viết đủ 256 token; có traffic thì tính gấp đôi. Canary đang dở lúc dừng thì ghi là chưa xong và phiên sau chạy lại từ đầu, để độ trễ và thời gian rollback không bị trộn giữa hai phiên.
+- [x] `local.py` khởi động gateway, controller và hai `llama-server` dưới dạng tiến trình thường, không cần Docker. Dừng thì tắt sạch mọi tiến trình con.
+- [x] Bản cũ ở GPU 0, bản mới ở GPU 1, nên so được độ trễ. Mỗi lần canary xuất `store.sqlite` và nhật ký sự kiện.
+- [x] Test trên máy với server giả: một bản tốt → `PROMOTE`, một bản lỗi → `ROLLBACK`, không còn tiến trình nào sót lại.
+- [x] Traffic mô phỏng khi canary trên Kaggle là vòng kín: một người dùng ảo, nhận câu trả lời xong mới gửi câu kế, mỗi request một `X-User-Id` mới. Server chỉ xử lý một câu mỗi lúc, nên tốc độ cố định sẽ làm nghẽn bản viết dài và biến lỗi quá tải thành lỗi của bản mới.
+- [x] Dùng `Session`: `can_start` nhận thời gian ước tính của cả lần canary, không kịp thì để phiên sau. Theo Phase 0, 900 câu thăm dò mất khoảng 3-4 phút (0,185-0,264 giây mỗi câu), tới khoảng 21 phút nếu câu nào cũng viết đủ 256 token; có traffic thì tính gấp đôi. Canary đang dở lúc dừng thì ghi là chưa xong và phiên sau chạy lại từ đầu, để độ trễ và thời gian rollback không bị trộn giữa hai phiên.
 - [ ] Chạy notebook bằng `scripts/kaggle_run.py` với bản chạy lại y hệt và bản lỗi "nửa nhãn". Ghi thời gian rollback đo được.
 
 ### Task 6.5: Docker Compose để tải về 🤖
