@@ -76,14 +76,17 @@ export function WeightChart({ steps, end }: { steps: Step[]; end: number }) {
 
   let weight = 0;
   let line = `M${x(0)} ${y(0)}`;
+  const area = [`${x(0)},${y(0)}`]; // the same steps, closed along 0%: the fill under the line
   const looks: (Look & { weight: number })[] = [];
   for (const s of steps) {
     if (s.kind === "look") looks.push({ ...s, weight });
     // a promoted candidate keeps all traffic; any other end gives it back
     const next = s.kind === "weight" ? s.weight : s.kind === "finish" && s.decision !== "PROMOTE" ? 0 : weight;
     line += `H${x(s.at_s)}V${y(next)}`;
+    area.push(`${x(s.at_s)},${y(weight)}`, `${x(s.at_s)},${y(next)}`);
     weight = next;
   }
+  area.push(`${x(steps.at(-1)?.at_s ?? 0)},${BASE}`);
   const spoken = (s: Look & { weight: number }) =>
     t("canary.look.spoken", {
       time: clock(s.at_s),
@@ -109,6 +112,7 @@ export function WeightChart({ steps, end }: { steps: Step[]; end: number }) {
           onKeyDown={(e) => e.key === "Escape" && setActive(null)}
         >
           <g aria-hidden="true">
+            <polygon className="area" points={area.join(" ")} />
             {[0, 10, 50, 100].map((w) => (
               <Fragment key={w}>
                 <line className="grid" x1={LEFT} x2={width - 24} y1={y(w)} y2={y(w)} />
@@ -125,7 +129,7 @@ export function WeightChart({ steps, end }: { steps: Step[]; end: number }) {
             <text x={LEFT} y={BASE + 36} className="quiet">
               {t("canary.weight.time")}
             </text>
-            <path className="interval" d={line} />
+            <path className="weight-line" d={line} pathLength={1} />
           </g>
           {looks.map((s, i) => {
             const right = x(s.at_s) > width / 2;

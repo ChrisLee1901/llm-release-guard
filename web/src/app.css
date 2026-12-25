@@ -420,7 +420,7 @@ pre {
 /* chart */
 .chart {
   min-width: 0;
-  padding: var(--s2) 0;
+  padding: var(--s2);
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
   background: var(--panel);
@@ -458,11 +458,23 @@ pre {
 }
 .chart .interval {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.chart .weight-line {
+  fill: none;
+  stroke: var(--accent);
   stroke-width: 2;
 }
+.chart .tolerance {
+  fill: var(--tint);
+}
+.chart .area {
+  fill: var(--accent);
+  fill-opacity: 0.1;
+}
 .chart .dot {
-  fill: var(--ink);
+  fill: var(--accent);
   stroke: var(--panel);
   stroke-width: 2;
 }
@@ -471,6 +483,11 @@ pre {
 }
 .row-area {
   fill: transparent;
+}
+.row:hover .row-area,
+.row:focus .row-area {
+  fill: var(--ink);
+  fill-opacity: 0.06;
 }
 .row:focus-visible .row-area {
   stroke: var(--accent);
@@ -695,6 +712,22 @@ form > .button-main {
     gap: var(--s12);
   }
 }
+@media (forced-colors: active) {
+  .chart .interval,
+  .chart .weight-line,
+  .chart .zero,
+  .chart .margin {
+    stroke: CanvasText;
+  }
+  .chart .dot {
+    fill: CanvasText;
+  }
+  .chart .tolerance,
+  .chart .area {
+    fill: none;
+  }
+}
+
 /* motion: everything that moves lives here, so "reduce" shows the end state at once */
 @media (prefers-reduced-motion: no-preference) {
   .button,
@@ -712,5 +745,23 @@ form > .button-main {
     transition:
       transform var(--t-base),
       rotate var(--t-base);
+  }
+  .chart .interval {
+    animation: draw var(--t-draw) backwards;
+  }
+  /* pathLength="1" on the line, so one dash is the whole line */
+  .chart .weight-line {
+    stroke-dasharray: 1;
+    animation: trace 700ms var(--ease-out) backwards;
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
   }
 }

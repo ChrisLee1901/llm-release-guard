@@ -131,6 +131,12 @@ describe("chart", () => {
     expect(Number(zero.getAttribute("y2")) - Number(line.getAttribute("y2"))).toBe(64); // the no_error row
     expect(container.textContent).toContain("mức cho phép −0,05");
   });
+  it("shades the tolerance beside the main metrics only, and only with a margin", () => {
+    const { container } = show(<IntervalChart metrics={metrics} primary={["intent", "slots_f1"]} margin={0.05} />);
+    expect(container.querySelector(".tolerance")!.getAttribute("height")).toBe("128"); // two rows of 64 (640 px is narrow)
+    cleanup();
+    expect(show(<IntervalChart metrics={metrics} primary={["intent"]} />).container.querySelector(".tolerance")).toBeNull();
+  });
   it("draws no margin without a contract margin", () => {
     const { container } = show(<IntervalChart metrics={metrics} />);
     expect(container.querySelector(".margin")).toBeNull();
