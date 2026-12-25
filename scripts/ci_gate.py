@@ -51,7 +51,7 @@ def unwatched(pr: Path) -> list[str]:
     """Files the CI release reads from a place model-gate.yml does not watch: a later PR could change them unseen."""
     prompt, root = load_release(pr / RELEASE).prompt, pr.resolve()
     allowed = [root / folder for folder in (*FOLDERS, "data/splits")]
-    read = [RELEASE, EXAMPLES, *(prompt[key] for key in ("system", "schema") if key in prompt)]
+    read = [RELEASE, EXAMPLES, *(prompt[key] for key in ("system", "schema", "examples_file") if key in prompt)]
     return [name for name in read if not any((root / name).resolve().is_relative_to(a) for a in allowed)]
 
 

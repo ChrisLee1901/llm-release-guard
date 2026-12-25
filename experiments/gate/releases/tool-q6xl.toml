@@ -1,0 +1,22 @@
+# Harmless: a slightly more compressed file of the same model.
+name = "tool-q6xl"
+contract = "tool-call-v2"
+
+[model]
+repo = "unsloth/Qwen3.5-0.8B-GGUF"
+revision = "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0"
+file = "Qwen3.5-0.8B-UD-Q6_K_XL.gguf"
+sha256 = "8f0cb1e8e058e45c7d9676fcd4da2f08eb62ff537da747a6ffc7157c1f6a5684"
+
+[prompt]
+system = "prompts/tool-call/v2.md"
+user = "{input}"
+examples = 0
+
+[sampling]
+temperature = 0
+max_tokens = 512
+parallel_tool_calls = true
+
+[server]
+ctx = 4096

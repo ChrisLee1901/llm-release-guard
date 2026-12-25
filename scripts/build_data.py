@@ -70,7 +70,7 @@ FILES = {
     ),
 }
 MIX = ("simple", "multiple", "parallel", "parallel_multiple")  # one tool one call, choice of tools, several calls, both
-PER_CATEGORY = 75
+PER_CATEGORY = {"bfcl300": 75, "bfcl_truth": 71}  # the most that is left of every category
 # SHA-256 of every file built here from an outside source; main() writes nothing when one differs
 LOCKS = {
     "xquad": "006e0ead8172bcb8c9f0285e9101c9ed792ccda22c2a7402cf33ad3e63cc3799",
@@ -79,6 +79,9 @@ LOCKS = {
     "bfcl300": "79093709832b3cf4f0f1b02156d4dbf519cb8572b4d3d93d0c76921b04a178df",
     "wikilingua": "430e594c3ad5806f5d2b69c558f38117be7b78fd15864900f1f6dc11280434ad",
     "wikilingua300": "87fe2aad8cf04d4c0700dd5009b5aacbdee6efe8294a199ac314f8145a8c4864",
+    "xquad_truth": "91478f743b6dd898105fae7a29948eb53951a7a7b184884ddf5b64e7c38d4aa4",
+    "bfcl_truth": "8f112e7c8dedd97805f79ab71bdb2422a25ec51a5bd8de56d78cd2b023de7124",
+    "wikilingua_truth": "ca24ddb6b81d1e32f49efdda566552336a1775a63a45c1019bb69a2286238b19",
 }
 TYPES = {"dict": "object", "float": "number", "tuple": "array"}
 
@@ -230,25 +233,32 @@ def used_inputs(*splits):
 
 
 def external():
-    """({split: rows}, {split: dropped}) of the sets that are not MASSIVE. The larger sets share no input with the
-    100-row ones, whose results are already known."""
+    """({split: rows}, {split: dropped}) of the sets that are not MASSIVE. No two sets of one source share an
+    input: the results of the smaller ones are known, and the *_truth sets only label releases as bad or good."""
     others, dropped = {}, {}
     squad = json.loads(fetch("xquad.vi.json"))
     others["xquad"], dropped["xquad"] = xquad_rows(squad)
     others["xquad600"], dropped["xquad600"] = xquad_rows(squad, 600, used_inputs(others["xquad"]))
+    used = used_inputs(others["xquad"], others["xquad600"])
+    others["xquad_truth"], dropped["xquad_truth"] = xquad_rows(squad, 1000, used)  # all that is left
 
     simple = [fetch_jsonl(n) for n in ("bfcl_simple.json", "bfcl_answers.json")]
     others["bfcl"], dropped["bfcl"] = bfcl_rows(*simple)
-    mixed = others["bfcl300"] = []
-    for name in MIX:
-        source = simple if name == "simple" else [fetch_jsonl(f"bfcl_{name}{x}.json") for x in ("", "_answers")]
-        rows, dropped[f"bfcl300 {name}"] = bfcl_rows(*source, PER_CATEGORY, used_inputs(others["bfcl"], mixed), [name])
-        mixed += rows
+    used = used_inputs(others["bfcl"])
+    for split, n in PER_CATEGORY.items():
+        others[split] = []
+        for name in MIX:
+            source = simple if name == "simple" else [fetch_jsonl(f"bfcl_{name}{x}.json") for x in ("", "_answers")]
+            rows, dropped[f"{split} {name}"] = bfcl_rows(*source, n, used, [name])
+            others[split] += rows
+            used |= used_inputs(rows)
 
     articles = fetch_wikilingua()
     others["wikilingua"], dropped["wikilingua"] = wikilingua_rows(articles[:200])
     rows = wikilingua_rows(articles[200:], 300, used_inputs(others["wikilingua"]))
     others["wikilingua300"], dropped["wikilingua300"] = rows
+    rows = wikilingua_rows(articles[200:], 1000, used_inputs(others["wikilingua"], others["wikilingua300"]))
+    others["wikilingua_truth"], dropped["wikilingua_truth"] = rows
     return others, dropped
 
 

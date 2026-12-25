@@ -8,10 +8,9 @@ from pathlib import Path
 import pytest
 
 from lrg.core.config import load_contract, load_release, release_id
-from lrg.run.prompt import Examples
 from lrg.run.runner import load_split
 from lrg.run.server import ServerDied
-from lrg.serve import controller, gateway, local
+from lrg.serve import controller, local
 from lrg.serve.store import Store
 
 ROOT = Path(__file__).parents[2]
@@ -22,11 +21,6 @@ RERUN = replace(STABLE, name="stable-rerun")
 BAD = load_release(ROOT / "releases/massive-json/bad-half-labels.toml")
 PROBES = [load_split(f"probe{look}", ROOT)[:100] for look in (1, 2, 3)]
 INPUTS = [i["input"] for i in load_split("smoke", ROOT)]
-
-
-@pytest.fixture(scope="module")
-def index():
-    return Examples(load_split("examples", ROOT))
 
 
 def closed(port):
@@ -40,10 +34,8 @@ def closed(port):
 
 
 @pytest.fixture
-def play(tmp_path, monkeypatch, index):
+def play(tmp_path, monkeypatch):
     monkeypatch.setattr("lrg.run.server.verified", lambda model, path: path)
-    for module in (controller, gateway):
-        monkeypatch.setattr(module, "Examples", lambda rows: index)  # building it takes seconds
     (tmp_path / STABLE.model["file"]).write_bytes(b"")
     servers, threads = [], threading.active_count()
 

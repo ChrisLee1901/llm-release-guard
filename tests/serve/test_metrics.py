@@ -13,7 +13,6 @@ from llama import FakeLlama
 
 from lrg.core.config import load_release, release_id
 from lrg.core.types import Row
-from lrg.run.prompt import Examples
 from lrg.run.runner import load_split
 from lrg.serve import gateway
 from lrg.serve.store import Store
@@ -34,16 +33,6 @@ NAMES = {
     "lrg_decisions_total": {"decision"},
     "lrg_paused": set(),
 }
-
-
-@pytest.fixture(scope="module")
-def index():
-    return Examples(load_split("examples", ROOT))
-
-
-@pytest.fixture(autouse=True)
-def one_index(monkeypatch, index):
-    monkeypatch.setattr(gateway, "Examples", lambda rows: index)  # building it takes seconds
 
 
 @pytest.fixture

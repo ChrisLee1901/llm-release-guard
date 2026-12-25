@@ -16,7 +16,8 @@ ROOT = Path(__file__).parents[1]
 SPLITS = ROOT / "data" / "splits"
 MASSIVE = ["examples", "smoke", "offline", "probe1", "probe2", "probe3", "truth"]
 EXTERNAL = {"xquad": 100, "bfcl": 100, "wikilingua": 100, "xquad600": 600, "bfcl300": 300, "wikilingua300": 300}
-LOCAL = {"wikilingua", "wikilingua300"}  # CC BY-NC-SA: built locally, never committed
+EXTERNAL |= {"xquad_truth": 481, "bfcl_truth": 284, "wikilingua_truth": 1000}
+LOCAL = {"wikilingua", "wikilingua300", "wikilingua_truth"}  # CC BY-NC-SA: built locally, never committed
 
 
 def squad(n):
@@ -155,9 +156,10 @@ def test_wikilingua_is_never_committed():
     assert "data/splits/wikilingua*.jsonl" in ignored
 
 
-def test_bfcl300_has_every_category():
-    rows = load("bfcl300")
-    assert Counter(r["slices"][0] for r in rows) == dict.fromkeys(build.MIX, 75)
+@pytest.mark.parametrize("name, each", [("bfcl300", 75), ("bfcl_truth", 71)])
+def test_bfcl_mixes_have_every_category(name, each):
+    rows = load(name)
+    assert Counter(r["slices"][0] for r in rows) == dict.fromkeys(build.MIX, each)
     for r in rows:
         assert (len(r["tools"]) > 1) == ("multiple" in r["slices"][0])
         assert isinstance(r["expected"], list) == ("parallel" in r["slices"][0])
@@ -167,14 +169,14 @@ def test_expected_is_what_the_evaluators_read():
     def contract(family, **options):
         return Contract("c", family, 0.1, 0.05, 100, ("call" if options else "f1",), (), None, None, options, None)
 
-    for r in load("bfcl") + load("bfcl300"):
+    for r in load("bfcl") + load("bfcl300") + load("bfcl_truth"):
         wanted = r["expected"] if isinstance(r["expected"], list) else [r["expected"]]
         calls = tuple(
             {"name": w["name"], "arguments": {k: v[0] for k, v in w["arguments"].items() if v[0] != ""}} for w in wanted
         )
         row = Row(r["id"], r["input"], "", r["expected"], tool_calls=calls)
         assert evaluate(row, contract("structured", mode="tool_call")).values["call"] == 1, r["id"]
-    for r in load("xquad") + load("xquad600"):
+    for r in load("xquad") + load("xquad600") + load("xquad_truth"):
         assert evaluate(Row(r["id"], r["input"], r["expected"][0], r["expected"]), contract("short_text"))
 
 

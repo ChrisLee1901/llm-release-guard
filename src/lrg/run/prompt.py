@@ -17,8 +17,9 @@ from lrg.core.config import ConfigError
 from lrg.core.types import Release
 
 # [prompt] keys. user: template of one question, {name} = a field of the row. field: use one key of `expected`.
-# tool_prefix: put before every tool name. A typo must not silently switch something off.
-PROMPT = {"system", "user", "examples", "schema", "field", "tool_prefix"}
+# tool_prefix: put before every tool name. examples_file: pool to use instead of data/splits/examples.jsonl.
+# A typo must not silently switch something off.
+PROMPT = {"system", "user", "examples", "examples_file", "schema", "field", "tool_prefix"}
 
 
 def _grams(text):

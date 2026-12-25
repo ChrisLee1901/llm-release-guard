@@ -30,8 +30,8 @@ from lrg.core.io import pair
 from lrg.core.text import loads
 from lrg.core.types import Contract, Release, Row
 from lrg.run.client import TIMEOUT, chat
-from lrg.run.prompt import Examples, build_request
-from lrg.run.runner import load_split
+from lrg.run.prompt import build_request
+from lrg.run.runner import load_examples
 from lrg.serve.store import Store
 
 LIMIT = 64 * 1024
@@ -163,11 +163,9 @@ def create_app(
     timeout: float = TIMEOUT,
 ) -> FastAPI:
     """backends: release_id -> (release, llama-server base URL). The Store must belong to the serving thread."""
-    needs_examples = any(r.prompt.get("examples") for r, _ in backends.values())
-    examples = Examples(load_split("examples", root)) if needs_examples else None
 
     def request_body(release, text):
-        own = copy.copy(examples)
+        own = copy.copy(load_examples(release, root))
         if own:
             own.cache = {}  # the shared cache would keep every user's text in memory
         return build_request(release, {"input": text}, own, root)

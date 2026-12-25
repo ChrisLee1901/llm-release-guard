@@ -20,7 +20,7 @@ OPTIONS = {
     "custom": {"function"},
 }
 # Release keys that name a file in the repo; the file content goes into release_id.
-PATHS = (("prompt", "system"), ("prompt", "schema"))
+PATHS = (("prompt", "system"), ("prompt", "schema"), ("prompt", "examples_file"))
 TABLES = ("model", "prompt", "sampling", "server")
 
 

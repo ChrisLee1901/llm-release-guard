@@ -13,8 +13,8 @@ import build_data
 import fetch_model
 from lrg.core.config import load_release, release_id
 from lrg.run.client import WARM_UP, chat
-from lrg.run.prompt import Examples, build_request
-from lrg.run.runner import load_split, result_row
+from lrg.run.prompt import build_request
+from lrg.run.runner import load_examples, load_split, result_row
 from lrg.run.server import Server, ServerDied
 from phase0 import LLAMA, on_both_gpus, server_env
 from session import Stop
@@ -36,10 +36,10 @@ def load_jobs(root=ROOT):
 
 def plan(specs, root=ROOT):
     """Everything each job will send. The id also hashes the bodies, so changed code or data is a new job."""
-    examples, jobs = Examples(load_split("examples", root)), []
+    jobs = []
     for spec in specs:
         release = load_release(root / spec["release"])
-        items = load_split(spec["split"], root)
+        examples, items = load_examples(release, root), load_split(spec["split"], root)
         bodies = {i["id"]: build_request(release, i, examples, root) for i in items}
         sent = hashlib.sha256(json.dumps(bodies, ensure_ascii=False).encode()).hexdigest()[:8]
         rid = release_id(release, root)

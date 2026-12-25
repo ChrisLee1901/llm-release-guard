@@ -276,3 +276,6 @@ def test_changes_the_gate_did_not_run_are_counted(merge):
 def test_a_release_may_not_read_files_that_are_not_watched(tmp_path):
     write(tmp_path, {ci_gate.RELEASE: CI_RELEASE.replace("prompts/massive-json/v1.md", "prompts/../docs/x.md")})
     assert ci_gate.unwatched(tmp_path) == ["prompts/../docs/x.md"]
+    own = CI_RELEASE.replace("examples = 8", 'examples = 8\nexamples_file = "docs/pool.jsonl"')
+    write(tmp_path, {ci_gate.RELEASE: own})
+    assert ci_gate.unwatched(tmp_path) == ["docs/pool.jsonl"]

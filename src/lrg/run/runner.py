@@ -3,6 +3,7 @@
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -20,9 +21,24 @@ class RunSummary:
     errors: int
 
 
+def _load(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]
+
+
 def load_split(name: str, root: Path = Path()) -> list[dict]:
-    text = (root / "data" / "splits" / f"{name}.jsonl").read_text(encoding="utf-8")
-    return [json.loads(line) for line in text.split("\n") if line]
+    return _load(root / "data" / "splits" / f"{name}.jsonl")
+
+
+@cache  # building one takes seconds, and most releases share a pool
+def _pool(path):
+    return Examples(_load(path))
+
+
+def load_examples(release: Release, root: Path = Path()) -> Examples | None:
+    """The pool this release takes its examples from; None when its prompt has none."""
+    if not release.prompt.get("examples"):
+        return None
+    return _pool((root / release.prompt.get("examples_file", "data/splits/examples.jsonl")).resolve())
 
 
 def result_row(release: Release, rid: str, item: dict, reply: dict[str, Any]) -> dict[str, Any]:
@@ -64,7 +80,7 @@ def run_split(
     out.parent.mkdir(parents=True, exist_ok=True)
     have = _resume(out, rid, {i["id"] for i in items})
     todo = [i for i in items if i["id"] not in have]
-    examples = Examples(load_split("examples", root)) if todo and release.prompt.get("examples") else None
+    examples = load_examples(release, root) if todo else None
     errors = 0
     if todo:  # the server may be new: fill its cache with the shared prefix, so the first latency is like the others
         chat(base_url, build_request(release, items[0], examples, root), max(timeout, WARM_UP))

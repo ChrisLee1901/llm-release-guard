@@ -75,14 +75,14 @@ def smoke(rows=5, wait=600):
 
     from lrg.core.config import load_release
     from lrg.run.client import WARM_UP, chat
-    from lrg.run.prompt import Examples, build_request
-    from lrg.run.runner import load_split
+    from lrg.run.prompt import build_request
+    from lrg.run.runner import load_examples, load_split
 
-    examples = Examples(load_split("examples"))
     items = load_split("smoke")[:rows]
     failed = 0
     for side in ("STABLE", "CANARY"):
         url, release = os.environ[f"{side}_URL"], load_release(Path(os.environ[f"{side}_RELEASE"]))
+        examples = load_examples(release)
         deadline = time.monotonic() + wait
         while True:
             try:

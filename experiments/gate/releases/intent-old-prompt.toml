@@ -1,0 +1,24 @@
+# Bad: prompt and examples from before the intents were split; the schema is the new one.
+name = "intent-old-prompt"
+contract = "massive-intent"
+
+[model]
+repo = "unsloth/Qwen3.5-0.8B-GGUF"
+revision = "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0"
+file = "Qwen3.5-0.8B-Q8_0.gguf"
+sha256 = "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"
+
+[prompt]
+system = "prompts/massive-intent/v0.md"
+user = "Request: {input}\nIntent:"
+examples = 8
+schema = "contracts/schemas/massive-intent.json"
+field = "intent"
+examples_file = "experiments/gate/examples/old-labels.jsonl"
+
+[sampling]
+temperature = 0
+max_tokens = 256
+
+[server]
+ctx = 4096
