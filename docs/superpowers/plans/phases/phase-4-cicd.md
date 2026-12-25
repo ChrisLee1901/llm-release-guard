@@ -10,7 +10,7 @@ Action ghim theo SHA. Bản mới nhất tra ngày 2026-12-25: `actions/checkout
 
 **Trước khi chạy:** Phase 3 đã merge vào `main`. Chạy song song với Phase 5 được, mỗi phase một worktree.
 
-1. Mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`.
+1. Mở terminal ở thư mục gốc của repo, chạy `claude`, gõ `/model sonnet`.
 2. Dán prompt:
 
 ```

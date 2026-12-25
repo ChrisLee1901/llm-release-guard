@@ -14,7 +14,7 @@
 
 ## Bản đồ phase
 
-**Cách ít thao tác nhất:** mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`, dán prompt này. Bị ngắt giữa chừng thì mở lại và dán đúng prompt đó.
+**Cách ít thao tác nhất:** mở terminal ở thư mục gốc của repo, chạy `claude`, gõ `/model sonnet`, dán prompt này. Bị ngắt giữa chừng thì mở lại và dán đúng prompt đó.
 
 ```
 Thực thi plan docs/superpowers/plans/2026-12-25-llm-release-guard.md, bắt đầu từ step chưa

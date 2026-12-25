@@ -8,7 +8,7 @@
 
 **Trước khi chạy:** ADR `docs/adr/0001-kha-thi.md` ghi GO hoặc ADJUST.
 
-1. Mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`.
+1. Mở terminal ở thư mục gốc của repo, chạy `claude`, gõ `/model sonnet`.
 2. Dán prompt:
 
 ```

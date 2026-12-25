@@ -11,7 +11,7 @@ Notebook tự chạy hết 0.3 → 0.5 theo luật đã ghi, không dừng để
 
 **Trước khi chạy (một lần cho cả dự án):** 👤 gõ `uvx kaggle auth login` và đăng nhập trên trình duyệt. Tài khoản Kaggle cần đã xác minh số điện thoại để dùng GPU và Internet.
 
-1. Mở terminal ở `D:\fpt\intern\llm-release-guard`, chạy `claude`, gõ `/model sonnet`.
+1. Mở terminal ở thư mục gốc của repo, chạy `claude`, gõ `/model sonnet`.
 2. Dán prompt:
 
 ```
