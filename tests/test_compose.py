@@ -26,6 +26,7 @@ ROOT = Path(__file__).parents[1]
 COMPOSE = yaml.safe_load((ROOT / "compose.yml").read_text(encoding="utf-8"))
 SERVICES = COMPOSE["services"]
 PINNED = r"\S+@sha256:[0-9a-f]{64}"
+PORTS = {"gateway": "8080", "prometheus": "9090", "grafana": "3000"}  # this machine only
 
 
 @pytest.mark.parametrize("name", SERVICES)
@@ -36,7 +37,7 @@ def test_every_service_is_pinned_unprivileged_and_limited(name):
         assert service["user"] not in ("root", "0")  # our own image sets USER itself
     assert service["mem_limit"] and service["cap_drop"] == ["ALL"]
     assert "healthcheck" in service or name == "models"  # the download runs once and exits
-    assert service.get("ports", []) == (["127.0.0.1:8080:8080"] if name == "gateway" else [])
+    assert service.get("ports", []) == ([f"127.0.0.1:{PORTS[name]}:{PORTS[name]}"] if name in PORTS else [])
 
 
 def test_the_image():
@@ -59,8 +60,19 @@ def test_profiles():
     assert on("real") == {"models", "llama-stable", "llama-canary", "gateway", "controller", "traffic"}
     assert on("gpu") == {"gateway", "controller", "traffic"}
     assert on("fake") == {"fake-stable", "fake-canary", "gateway", "controller", "fake-traffic"}
+    assert on("obs") == {"gateway", "controller", "prometheus", "grafana"}
     assert SERVICES["traffic"]["command"][-1] == "${RATE:-0.1}"
     assert SERVICES["fake-traffic"]["command"][-1] == "${RATE:-2}"
+
+
+def test_monitoring():
+    prometheus, grafana = SERVICES["prometheus"], SERVICES["grafana"]
+    assert prometheus["mem_limit"] == grafana["mem_limit"] == "512m"
+    assert "--storage.tsdb.retention.time=3d" in prometheus["command"]
+    # Grafana falls back to admin/admin when the variable is empty, so the container must not start then
+    assert grafana["environment"]["GF_SECURITY_ADMIN_PASSWORD"] == "${GRAFANA_PASSWORD:-}"
+    guard = grafana["entrypoint"][-1]
+    assert 'test -n "$$GF_SECURITY_ADMIN_PASSWORD"' in guard and "!= admin" in guard and "exec /run.sh" in guard
 
 
 def test_env_example_names_only_what_compose_reads():
@@ -82,7 +94,7 @@ def test_compose_arguments_follow_the_release(tmp_path):
     fetch_model.for_compose(tmp_path, tmp_path / "r.toml", tmp_path / "r.toml")
     args = (tmp_path / "canary.args").read_bytes().decode().split("\0")[:-1]
     assert args[args.index("--host") + 1] == "0.0.0.0" and args[args.index("--port") + 1] == "8080"
-    assert args[args.index("-c") + 1] == "4096"
+    assert args[args.index("-c") + 1] == "4096" and "--metrics" in args
     assert args[args.index("--chat-template") + 1] == load_release(tmp_path / "r.toml").server["chat_template"]
 
 

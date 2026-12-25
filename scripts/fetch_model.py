@@ -46,6 +46,7 @@ def for_compose(models, stable, canary):
         release = load_release(Path(name))
         args = server_args(release, fetch(release.model, models), 8080)
         args[args.index("--host") + 1] = "0.0.0.0"  # reachable by the other containers, the port is not published
+        args.append("--metrics")  # for Prometheus; only where serving, so that measured runs stay as they were
         (models / f"{side}.args").write_bytes(b"".join(a.encode() + b"\0" for a in args))
         print(f"{side}: {name} -> {release.model['file']}", flush=True)
 

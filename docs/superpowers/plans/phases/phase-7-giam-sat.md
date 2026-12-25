@@ -32,11 +32,11 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `ops/prometheus.yml`, `ops/alerts.yml`, `ops/grafana/**`; Modify `compose.yml`; Test `tests/serve/test_metrics.py`
 
-- [ ] Chỉ số: `lrg_requests_total{role,status}`, `lrg_request_seconds{role}`, `lrg_tokens_total{role}`, `lrg_violations_total{role,code}`, `lrg_canary_weight`, `lrg_probe_score{role,metric}`, `lrg_decisions_total{decision}`. Nhãn `role` chỉ là `stable` hoặc `canary`; không đưa `release_id`, user hay câu hỏi vào nhãn.
+- [x] Chỉ số: `lrg_requests_total{role,status}`, `lrg_request_seconds{role}`, `lrg_tokens_total{role}`, `lrg_violations_total{role,code}`, `lrg_canary_weight`, `lrg_probe_score{role,metric}`, `lrg_decisions_total{decision}`. Nhãn `role` chỉ là `stable` hoặc `canary`; không đưa `release_id`, user hay câu hỏi vào nhãn.
 - [ ] Lấy thêm số liệu gốc của llama-server qua `--metrics`.
 - [ ] Một dashboard: hàng 1 kết luận và weight; hàng 2 điểm thăm dò hai bản kèm mức cho phép; hàng 3 lỗi, độ trễ, token. Nạp tự động từ file.
 - [ ] Cảnh báo: canary bị gỡ, `PAUSE` quá 5 phút, bản cũ lỗi trên 5%.
-- [ ] Prometheus giữ 3 ngày; hai dịch vụ thuộc profile `obs`, giới hạn 512 MB RAM mỗi dịch vụ; cổng chỉ mở ở `127.0.0.1`; mật khẩu Grafana lấy từ `.env`.
+- [x] Prometheus giữ 3 ngày; hai dịch vụ thuộc profile `obs`, giới hạn 512 MB RAM mỗi dịch vụ; cổng chỉ mở ở `127.0.0.1`; mật khẩu Grafana lấy từ `.env`.
 
 ### Task 7.2: Diễn tập 🤖
 
