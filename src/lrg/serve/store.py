@@ -2,7 +2,7 @@
 
 import json
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
@@ -95,11 +95,18 @@ class Store:
         ).fetchone()
         return None if row is None else dict(row)
 
-    def _require_active(self, rollout_id: int) -> dict[str, Any]:
+    def require_active(self, rollout_id: int) -> dict[str, Any]:
         rollout = self.active()
         if rollout is None or rollout["id"] != rollout_id:
             raise RuntimeError(f"rollout {rollout_id} is not the active one")
         return rollout
+
+    def rollout(self, rollout_id: int | None = None) -> dict[str, Any] | None:
+        """One rollout, finished or not (the newest when no id is given): id, stable_id, canary_id, status, look."""
+        row = self.db.execute(
+            "SELECT * FROM rollout WHERE id = COALESCE(?, (SELECT MAX(id) FROM rollout))", (rollout_id,)
+        ).fetchone()
+        return None if row is None else dict(row)
 
     def pointer(self) -> tuple[str, str | None, int] | None:
         """(stable_id, canary_id, weight), also when no rollout is active; None before the first release."""
@@ -145,7 +152,7 @@ class Store:
 
     def advance(self, rollout_id: int, weight: int, *, look: int | None = None) -> None:
         with self._transaction():
-            r = self._require_active(rollout_id)
+            r = self.require_active(rollout_id)
             look = r["look"] if look is None else look
             self.db.execute("UPDATE rollout SET look = ? WHERE id = ?", (look, rollout_id))
             self._point(r["stable_id"], r["canary_id"], weight)
@@ -154,7 +161,7 @@ class Store:
     def finish(self, rollout_id: int, outcome: Literal["PROMOTE", "HOLD", "ROLLBACK"], reasons: Sequence[str]) -> None:
         """Close the rollout; only PROMOTE makes the canary the stable release."""
         with self._transaction():
-            r = self._require_active(rollout_id)
+            r = self.require_active(rollout_id)
             self.db.execute("UPDATE rollout SET status = ? WHERE id = ?", (outcome, r["id"]))
             self._point(r["canary_id"] if outcome == "PROMOTE" else r["stable_id"], None, 0)
             self._event(r["id"], "finish", {"outcome": outcome, "reasons": list(reasons)})
@@ -172,6 +179,26 @@ class Store:
         return {
             d["id"]: Row(**{**d, "tool_calls": tuple(d["tool_calls"]), "slices": tuple(d["slices"])}) for d in answers
         }
+
+    def forget_probes(self, rollout_id: int, row_ids: Iterable[str]) -> None:
+        """Drop both answers of these rows, so that they are asked again."""
+        with self._transaction():
+            self.db.executemany(
+                "DELETE FROM probe WHERE rollout_id = ? AND row_id = ?", [(rollout_id, i) for i in row_ids]
+            )
+
+    def live(self, rollout_id: int, release_id: str, after: int = 0) -> list[tuple[int, bool]]:
+        """(sequence number, failed: status other than 200) of one side's live requests after `after`, in order."""
+        rows = self.db.execute(
+            "SELECT rowid, status != 200 FROM request WHERE rollout_id = ? AND release_id = ? AND rowid > ? "
+            "ORDER BY rowid",
+            (rollout_id, release_id, after),
+        )
+        return [(seq, bool(failed)) for seq, failed in rows]
+
+    def last_request(self) -> int:
+        """Sequence number of the newest live request, 0 when there is none."""
+        return self.db.execute("SELECT COALESCE(MAX(rowid), 0) FROM request").fetchone()[0]
 
     def log_request(
         self,
@@ -199,10 +226,12 @@ class Store:
         )
         return {release: (n, bad) for release, n, bad in rows}
 
-    def append_event(self, kind: str, data: dict[str, Any]) -> None:
+    def append_event(self, kind: str, data: dict[str, Any], rollout_id: int | None = None) -> None:
+        """Without rollout_id the event goes to the active rollout, if there is one."""
         with self._transaction():
-            rollout = self.active()
-            self._event(None if rollout is None else rollout["id"], kind, data)
+            if rollout_id is None and (rollout := self.active()):
+                rollout_id = rollout["id"]
+            self._event(rollout_id, kind, data)
 
     def events(self) -> list[dict[str, Any]]:
         rows = self.db.execute("SELECT * FROM event ORDER BY id").fetchall()

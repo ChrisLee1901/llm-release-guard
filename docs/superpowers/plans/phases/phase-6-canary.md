@@ -54,12 +54,12 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `src/lrg/serve/controller.py`; Modify `src/lrg/cli.py`; Test `tests/serve/test_controller.py`
 
-- [ ] Mỗi mốc: đặt weight 10, 50, 100; gửi `probe{look}` (300 câu) tới cả hai bản, xen kẽ; gọi `decide_look`. Ở mốc 100, bản cũ vẫn bật để so và để quay về.
-- [ ] Cuối mỗi mốc, nếu mỗi bên có từ 50 request thật: `unpaired_worse` trên tỉ lệ lỗi và vi phạm, alpha 0,01/3 → `ROLLBACK` `errors_up`. Dùng số cộng dồn từ đầu canary; ở mốc 100 bản cũ không còn nhận traffic thật nên lấy số của mốc 10 và 50. Chưa đủ 50 thì bỏ qua và ghi chú.
-- [ ] Ngắt mạch: 5 lỗi canary liên tiếp mà bản cũ khoẻ → `ROLLBACK` `canary_down` ngay. Bản cũ cũng lỗi → `PAUSE`, đưa weight về 0, thử lại sau 60 s, quá 5 lần thì giữ `PAUSE` và chờ người.
-- [ ] `HOLD` ở mốc cuối → weight về 0, bản cũ phục vụ, ghi lý do.
-- [ ] `ROLLBACK` xong thì gửi 5 câu kiểm tra, xác nhận đều do bản cũ trả lời, ghi thời gian từ lúc quyết định đến lúc xác nhận.
-- [ ] Test: tắt controller giữa mốc 2 rồi bật lại → tiếp tục mốc 2, không hỏi lại câu đã có, không nhảy lên 100; `lrg canary abort` → weight 0 và `manual_abort`; evaluator ném lỗi → `HOLD`, không `PROMOTE`.
+- [x] Mỗi mốc: đặt weight 10, 50, 100; gửi `probe{look}` (300 câu) tới cả hai bản, xen kẽ; gọi `decide_look`. Ở mốc 100, bản cũ vẫn bật để so và để quay về.
+- [x] Cuối mỗi mốc, nếu mỗi bên có từ 50 request thật: `unpaired_worse` trên tỉ lệ lỗi và vi phạm, alpha 0,01/3 → `ROLLBACK` `errors_up`. Dùng số cộng dồn từ đầu canary; ở mốc 100 bản cũ không còn nhận traffic thật nên lấy số của mốc 10 và 50. Chưa đủ 50 thì bỏ qua và ghi chú.
+- [x] Ngắt mạch: 5 lỗi canary liên tiếp mà bản cũ khoẻ → `ROLLBACK` `canary_down` ngay. Bản cũ cũng lỗi → `PAUSE`, đưa weight về 0, thử lại sau 60 s, quá 5 lần thì giữ `PAUSE` và chờ người.
+- [x] `HOLD` ở mốc cuối → weight về 0, bản cũ phục vụ, ghi lý do.
+- [x] `ROLLBACK` xong thì gửi 5 câu kiểm tra, xác nhận đều do bản cũ trả lời, ghi thời gian từ lúc quyết định đến lúc xác nhận.
+- [x] Test: tắt controller giữa mốc 2 rồi bật lại → tiếp tục mốc 2, không hỏi lại câu đã có, không nhảy lên 100; `lrg canary abort` → weight 0 và `manual_abort`; evaluator ném lỗi → `HOLD`, không `PROMOTE`.
 
 ### Task 6.4: Canary thật trên Kaggle 🤖
 
