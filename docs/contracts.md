@@ -129,8 +129,10 @@ the right answers. Keep this set fixed, and do not tune your prompt on it.
 ```
 
 `id`, `input` and `output` are required strings, and `id` is unique. Both files use the same `id` and `input`.
-Optional: `slices`, `tool_calls`, `finish_reason`, `latency_ms`, `completion_tokens`, `error`. Set `error` when the
-request failed (timeout, server down). A candidate row that is missing counts as an error.
+Optional: `slices` (list of strings), `tool_calls` (list of `{"name": ..., "arguments": {...}}`), `finish_reason`
+(string), `latency_ms` and `completion_tokens` (numbers), `error` (a string such as `"timeout"`, not `true`). Set `error`
+when the request failed (timeout, server down) and keep `"output": ""`. A candidate row that is missing counts as an
+error.
 
 **3. Choose the family** by the shape of the output:
 
@@ -145,8 +147,10 @@ request failed (timeout, server down). A candidate row that is missing counts as
 
 Options per family, such as number formats, date forms or banned phrases, are listed in
 [`contracts/README.md`](../contracts/README.md). An unknown key is refused. A `custom` contract has
-`[options] function = "my-contract/score.py:score"`: the function gets one row and returns `{metric: number from 0 to 1}`.
-The file must be inside the folder you run from.
+`[options] function = "my-contract/score.py:score"`: the function gets one row and returns `{metric: number from 0 to 1}`,
+with the names listed in `primary`. The row is an object, not a dict: read `row.id`, `row.input`, `row.output`,
+`row.expected`, `row.slices`, `row.tool_calls`. For example,
+`def score(row): return {"short": float(len(row.output) < 10)}`. The file must be inside the folder you run from.
 
 **4. Set the thresholds before you look at any result.** `margin` is the drop you refuse to accept. `ROLLBACK` happens
 when a metric is clearly worse (the interval of the difference lies entirely below 0), even by less than `margin`;
