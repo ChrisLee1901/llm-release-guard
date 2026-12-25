@@ -95,7 +95,7 @@ def compare(files):
         verdict = decide(load_contract(ROOT / f"contracts/{folder}.toml"), pairs, stable_id="s", candidate_id="c")
         same = sum(_said(s) == _said(c) for s, c in pairs)
         outcome = OUTCOME.get((kind, verdict.decision), "giữ lại")
-        if kind == "good" and same == len(pairs):
+        if kind == "good" and same == len(pairs) and verdict.decision != "ROLLBACK":
             outcome = "không thử được gì (output giống hệt)"
         metrics = ", ".join(f"{m.name} {m.delta:+.3f} [{m.low:+.3f}; {m.high:+.3f}]" for m in verdict.metrics)
         lines.append(

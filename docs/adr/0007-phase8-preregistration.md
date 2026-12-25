@@ -87,6 +87,8 @@ Mỗi bản so với `stable` cùng contract, cùng dữ liệu, bằng `scripts
 
 - **Contract đạt** khi `lrg selftest` cho `PROMOTE` với bản chạy lại và `ROLLBACK` với bản lỗi mẫu. Contract không đạt thì ghi "chưa đạt", không chỉnh để cho đạt.
 - **Không có mức tối thiểu** cho số bản bắt được. Báo đủ 25 bản, nêu tên từng bản bị sót, chặn nhầm và giữ lại. Không bỏ, không thay bản nào.
+- Kết quả tính như bảng trên. Bản bị `ROLLBACK` chỉ vì `latency_up` hoặc `tokens_up` (chất lượng không tụt) được liệt kê riêng.
+- Rủi ro đã biết: tool call không đọc được thì không có độ trễ; quá 5% số cặp như vậy thì cổng cho `HOLD` `no_latency_data`, có thể làm `tool-call-v2` chưa đạt selftest. Giữ nguyên, không sửa sau khi thấy.
 - Bản vô hại có output giống hệt `stable` ở mọi câu thì ghi "không thử được gì" và không tính là cho qua đúng.
 - "Lỗi" và "vô hại" là theo cách tạo, chưa phải mức tụt đã được xác nhận trên dữ liệu khác. Bản lỗi có thể không tệ hơn thật, bản vô hại có thể tệ hơn thật. Nhãn không đổi theo kết quả; luôn ghi kèm mức chênh đo được và khoảng của nó.
 - `temperature` 1,5 chạy đúng một seed (0), nên kết quả của hai bản `bad-hot` chỉ nói về seed đó.
