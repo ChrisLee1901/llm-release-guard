@@ -81,12 +81,84 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/demo.py ci
 
+  # the six incident drills on the same stack; stand-in model servers, so only the behaviour is checked
+  drill:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: # two halves of about equal length, each well inside the time limit
+        drills: ["half-labels kill-canary kill-both bad-calendar", "slow-canary restart-controller"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra serve
+      - run: uv run python scripts/drill.py compose $DRILLS
+        env:
+          DRILLS: ${{ matrix.drills }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drills-fake-model-${{ strategy.job-index }}
+          path: runs/drill-fake/
+          retention-days: 3
+
+  # the obs profile: targets and alert rules are loaded, memory of the stack, a picture of the dashboard
+  dashboard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COMPOSE_FILE: compose.yml:ops/drill/compose.yml
+      COMPOSE_PROFILES: fake,obs
+      FAKE_MS: "100" # one look then lasts about a minute, long enough to be seen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: corepack enable && corepack install --global pnpm@11.22.0
+      - run: pnpm -C web install --frozen-lockfile
+      - run: pnpm -C web exec playwright install --with-deps --only-shell chromium
+      - name: Start the stack
+        run: |
+          GRAFANA_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$GRAFANA_PASSWORD"
+          echo "GRAFANA_PASSWORD=$GRAFANA_PASSWORD" >> "$GITHUB_ENV"
+          export GRAFANA_PASSWORD
+          docker compose up -d --build gateway controller fake-stable fake-canary fake-traffic prometheus grafana
+      - name: Memory while the rollout runs
+        run: sleep 30 && python3 scripts/obs_check.py ram
+      - name: Wait for the decision, then for the next scrapes
+        run: docker wait "$(docker compose ps -a -q controller)" && sleep 30
+      - run: python3 scripts/obs_check.py prometheus
+      - run: node web/scripts/grafana-shot.mjs dashboard-fake-model.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard-fake-model
+          path: dashboard-fake-model.png
+          if-no-files-found: error
+          retention-days: 3
+      - if: always()
+        run: docker compose logs --no-color --tail 40
+
   ci-ok:
     if: always()
-    needs: [compose, secrets, test, web]
+    needs: [compose, dashboard, drill, secrets, test, web]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           STATE: ${{ needs.compose.result }}/${{ needs.test.result }}/${{ needs.secrets.result }}/${{ needs.web.result }}
-        run: test "$STATE" = success/success/success/success
+          DRILLS: ${{ needs.dashboard.result }}/${{ needs.drill.result }}
+          # they run on pull requests only
+          WANTED: ${{ github.event_name == 'pull_request' && 'success/success' || 'skipped/skipped' }}
+        run: test "$STATE" = success/success/success/success && test "$DRILLS" = "$WANTED"

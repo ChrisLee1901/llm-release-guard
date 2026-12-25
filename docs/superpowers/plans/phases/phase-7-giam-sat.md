@@ -54,5 +54,5 @@ Xong phase thì tự merge vào main.
 | Khởi động lại controller giữa mốc 2 | Tiếp tục đúng mốc |
 | Hỏng riêng nhóm `calendar` (`bad-calendar`, Task 3.3) | `HOLD` hoặc `ROLLBACK`; ghi kết quả thật |
 
-- [ ] `docs/runbook.md`: mỗi kết luận có 3 bước xử lý, kèm cách rollback tay.
+- [x] `docs/runbook.md`: mỗi kết luận có 3 bước xử lý, kèm cách rollback tay.
 - [ ] Ảnh dashboard chụp bằng Playwright trong job CI chạy profile `obs`, ghi chú "dữ liệu từ model giả". Trong job đó đo RAM của cả hệ thống và ghi vào README.

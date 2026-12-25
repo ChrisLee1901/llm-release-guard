@@ -1,0 +1,43 @@
+# For scripts/drill.py and the dashboard job in CI, on top of compose.yml and only with --profile fake.
+services:
+  # stand-in servers that take a little time, so that a drill can act while a rollout runs
+  fake-stable:
+    command: [python, tests/fakes/llama.py, -m, fake, --host, 0.0.0.0, --port, "8080", --ms, "${FAKE_MS:-20}"]
+
+  fake-canary:
+    command: [python, tests/fakes/llama.py, -m, fake, --host, 0.0.0.0, --port, "8080", --ms, "${FAKE_MS:-20}"]
+
+  # the 3x slower canary of one drill; used only when CANARY_URL points here
+  slow-canary:
+    image: llm-release-guard:local
+    pull_policy: never
+    profiles: [fake]
+    init: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 128m
+    command:
+      [python, scripts/slow.py, --upstream, "http://fake-canary:8080", --factor, "3", --host, 0.0.0.0, --port, "8080"]
+    volumes: ["./scripts/slow.py:/app/scripts/slow.py:ro"]
+    depends_on:
+      fake-canary: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 3s
+
+  gateway:
+    volumes: ["./ops/drill:/app/ops/drill:ro"]
+
+  controller:
+    environment:
+      DRILL_PAUSE_S: "2"
+    volumes:
+      - ./ops/drill:/app/ops/drill:ro
+      - ./scripts/drill_controller.py:/app/scripts/drill_controller.py:ro
+    command:
+      - sh
+      - -c
+      - >-
+        exec python scripts/drill_controller.py canary start --db /state/lrg.db --gateway-url http://gateway:8080
+        --stable "$$STABLE_RELEASE" --canary "$$CANARY_RELEASE"
+        --stable-url "$$STABLE_URL" --canary-url "$$CANARY_URL"
