@@ -62,6 +62,15 @@ def test_early_looks_only_pause_or_roll_back(k):
     assert v and v.decision == "ROLLBACK" and "errors_up" in v.reasons
 
 
+@pytest.mark.parametrize("k", [1, 2])
+def test_early_looks_need_100_pairs_to_roll_back(k):
+    assert look([], k) is None
+    assert look(pairs(drops=40, n=99), k) is None
+    assert look(pairs(drops=40, n=100), k) is not None
+    v = look([pair(i, error=(True, True)) for i in range(50)], k)
+    assert v and v.decision == "PAUSE"
+
+
 @pytest.mark.parametrize("k", [1, 2, 3])
 def test_stable_errors_pause_at_every_look(k):
     v = look([pair(i, error=(i < 15, i < 15)) for i in range(300)], k)
@@ -142,3 +151,14 @@ def test_simulation_no_change():
 
 def test_simulation_ten_point_drop():
     assert simulate(0.10)["ROLLBACK"] >= 0.99
+
+
+@pytest.mark.parametrize("counts", [(-1, 5, 0, 5), (6, 5, 0, 5), (0, 5, -1, 5), (0, 5, 6, 5), (1, 0, 0, 5)])
+def test_unpaired_worse_rejects_impossible_counts(counts):
+    bad_c, n_c, bad_s, n_s = counts
+    with pytest.raises(ValueError):
+        unpaired_worse(bad_c, n_c, bad_s, n_s, 0.05)
+
+
+def test_unpaired_worse_without_traffic():
+    assert unpaired_worse(0, 0, 0, 0, 0.05) is False
