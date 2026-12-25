@@ -1,6 +1,6 @@
 [project]
 name = "llm-release-guard"
-version = "0.1.0"
+version = "1.0.0"
 description = "Zero-cost release gate for LLM prompts, quantizations and settings"
 requires-python = ">=3.12"
 license = "MIT"

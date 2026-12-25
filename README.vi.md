@@ -28,6 +28,10 @@ giữ kín khác, tụt 3,3 và 4,4 điểm, không vào số đếm nào: cổn
 trước khi chạy. Trong 15 lần canary gỡ bản mới (không có traffic thật), gateway được xác nhận đã về bản cũ sau trung vị
 1,06 giây (lớn nhất 1,13 giây). [Toàn bộ số](docs/results.md), [những điều cần biết khi đọc](docs/results-notes.md).
 
+![Một lượt canary đã ghi, traffic mô phỏng: bản mới nhận 10%, cổng trả ROLLBACK lúc 2:46 và gateway quay về bản cũ](docs/images/rollback.gif)
+
+Phát lại từng bước một lượt đã ghi (không chạy trực tiếp), traffic mô phỏng, một ca lỗi dễ thấy.
+
 ## Chạy thử
 
 Cần [git](https://git-scm.com/) và [uv](https://docs.astral.sh/uv/), không cần GPU hay model.

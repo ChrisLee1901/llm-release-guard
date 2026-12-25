@@ -31,6 +31,10 @@ Setup: 16 held-out releases out of 40, all made by the author; `Qwen3.5-0.8B` (`
 confirmed back on the old release in a median of 1.06 s (max 1.13 s) after the decision.
 [All numbers](docs/results.md) and [what to know before quoting them](docs/results-notes.md) (in Vietnamese).
 
+![A recorded canary rollout with simulated traffic: the candidate gets 10%, the gate answers ROLLBACK at 2:46 and the gateway is back on the old release](docs/images/rollback.gif)
+
+A recorded run replayed step by step (not live), simulated traffic, one case with an easy fault.
+
 ## Try it in three commands
 
 You need [git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/). No GPU, no model download.

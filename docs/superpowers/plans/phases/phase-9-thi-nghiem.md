@@ -81,6 +81,6 @@ Xong phase thì tự merge vào main.
 ### Task 9.4: Ra mắt v1.0 🤖
 
 - [x] Web: thêm dòng thời gian canary (weight, điểm, kết luận) và trang kết quả.
-- [ ] README: bảng kết quả lên đầu, sơ đồ kiến trúc (skill `diagram-design`), GIF rollback, giới hạn.
+- [x] README: bảng kết quả lên đầu, sơ đồ kiến trúc (skill `diagram-design`), GIF rollback, giới hạn.
 - [ ] Ảnh Docker lên GHCR; thử từ thư mục sạch, tải ảnh **không đăng nhập**. Ảnh còn private mà không đổi được bằng lệnh thì 👤 bấm đổi sang public một lần.
 - [ ] Đủ điều kiện ở `00-shared.md` thì gắn tag `v1.0.0`. Dòng CV, điền số thật: *"Built a canary release system for self-hosted LLMs with automatic rollback; caught X/N harmful releases with Y/M false rollbacks across 4 output types."*

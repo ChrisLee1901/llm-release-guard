@@ -2,7 +2,7 @@
 
 Trạm kiểm định cho bản phát hành LLM. Bản mới (prompt, bản nén, template, tham số, LoRA) phải chứng minh không tệ hơn bản cũ; tệ hơn thì tự bị gỡ. Dự án cá nhân cho CV.
 
-**Trạng thái:** v0.1.0 đã phát hành; Phase 6, 7, 8 (canary, giám sát, diễn tập, làm sâu) xong. Việc kế tiếp: Phase 9-10 (tới v1.0.0). Cập nhật dòng này khi xong mỗi phase.
+**Trạng thái:** v1.0.0: Phase 0-9 xong (kết quả thí nghiệm cổng ở `docs/results.md`). Còn Phase 10 (LoRA, tuỳ chọn). Cập nhật dòng này khi xong mỗi phase.
 
 ## Đọc gì
 
