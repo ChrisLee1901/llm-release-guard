@@ -145,8 +145,8 @@ def test_unreadable_status_never_pushes(start, monkeypatch):
 EXPERIMENT = json.loads((Path(__file__).parents[1] / "experiment.ipynb").read_text("utf-8"))["metadata"]["lrg_build"]
 
 
-def test_the_full_experiment_follows_the_finished_pilot(start):
-    fake = FakeKaggle([session(1, build=EXPERIMENT + "-pilot"), session(2, streak=1, build=EXPERIMENT)])
+def test_the_pilot_of_the_experiment_is_never_mounted_by_the_full_run(start, tmp_path):
+    fake = FakeKaggle([session(1, build=EXPERIMENT + "-pilot"), session(1, build=EXPERIMENT)])
     with pytest.raises(SystemExit, match="protocol-v1 is not on origin"):
         start(fake, "experiment", pilot=True)
     assert fake.pushes == []
@@ -155,7 +155,8 @@ def test_the_full_experiment_follows_the_finished_pilot(start):
     start(fake, "experiment", pilot=True)
     start(fake, "experiment", pilot=True)  # finished: nothing new
     start(fake, "experiment")
-    assert fake.pushes == [("me/lrg-experiment-a", []), ("me/lrg-experiment-b", ["me/lrg-experiment-a"])]
+    assert fake.pushes == [("me/lrg-experiment-pilot-a", []), ("me/lrg-experiment-a", [])]
+    assert all((tmp_path / folder / "a/results.zip").exists() for folder in ("experiment", "experiment-pilot"))
 
 
 def test_the_experiment_needs_more_quota(start):

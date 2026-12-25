@@ -1,5 +1,6 @@
 """Run kaggle/<name>.ipynb on Kaggle until every job is done: python scripts/kaggle_run.py phase0
-The Phase 9 experiment has a pilot of two releases, whose results the full run reuses: ... experiment --pilot
+The Phase 9 experiment has a pilot of two releases, with notebooks of its own that the full run never mounts:
+python scripts/kaggle_run.py experiment --pilot
 
 Two notebooks take turns, <name>-a and <name>-b, and each one mounts the output of the other.
 All state is on Kaggle, so running this again follows the session in progress.
@@ -81,11 +82,12 @@ def check_quota(minimum):
 
 
 def push(name, slot, owner, previous, settings=None):
-    kernel = f"{owner}/lrg-{name}-{slot}"
+    label = f"{name}-pilot" if settings and settings[1] else name
+    kernel = f"{owner}/lrg-{label}-{slot}"
     meta = {
-        "id": kernel, "title": f"lrg {name} {slot}", "code_file": f"{name}.ipynb", "language": "python",
+        "id": kernel, "title": f"lrg {label} {slot}", "code_file": f"{name}.ipynb", "language": "python",
         "kernel_type": "notebook", "is_private": True, "enable_gpu": True, "enable_internet": True,
-        "kernel_sources": [f"{owner}/lrg-{name}-{previous}"] if previous else [],
+        "kernel_sources": [f"{owner}/lrg-{label}-{previous}"] if previous else [],
     }
     with tempfile.TemporaryDirectory() as tmp:
         book = json.loads((ROOT / "kaggle" / f"{name}.ipynb").read_text(encoding="utf-8"))
@@ -105,13 +107,14 @@ def push(name, slot, owner, previous, settings=None):
 def run(name, pilot=False):
     protocol = protocol_commit() if name == "experiment" else None
     owner = re.search(r"username: (\S+)", must("config", "view"))[1]
-    kernels = {slot: f"{owner}/lrg-{name}-{slot}" for slot in "ab"}
-    folders = {slot: RUNS / name / slot for slot in "ab"}
+    label = f"{name}-pilot" if pilot else name
+    kernels = {slot: f"{owner}/lrg-{label}-{slot}" for slot in "ab"}
+    folders = {slot: RUNS / label / slot for slot in "ab"}
     states = {slot: status(k) for slot, k in kernels.items()}
     progress = {s: fetch(kernels[s], folders[s]) for s, state in states.items() if state == "COMPLETE"}
     current = next((s for s, state in states.items() if state in ACTIVE), None)
     build_id = json.loads((ROOT / "kaggle" / f"{name}.ipynb").read_text(encoding="utf-8"))["metadata"]["lrg_build"]
-    build_id += "-pilot" if pilot else ""  # a finished pilot is not a finished experiment
+    build_id += "-pilot" if pilot else ""  # as the notebook reports it
     watched = False  # did this process see the last session end?
     while True:
         if current is None:

@@ -1,6 +1,8 @@
 """The Phase 9 experiment against the fake server. Its rows are replaced by a few from splits that are in the repo."""
 
 import json
+import os
+import subprocess
 import sys
 import time
 import tomllib
@@ -81,9 +83,9 @@ def test_job_list_is_the_protocol():
     assert pilot == ["stable", "json-wrong-examples", "stable", "summary-q6"] and {pilot[1], pilot[3]} <= tune
 
 
-def test_pilot_then_the_full_run_reuses_it(play, monkeypatch):
+def test_pilot_entries_end_to_end_then_a_session_that_skips_what_is_done(play, monkeypatch):
     pilot = [n for n, e in ENTRIES.items() if e["pilot"]]
-    first, progress = play(pilot, build="b1-pilot")
+    first, progress = play(pilot)
     assert progress["finished"] and progress["error"] is None and not progress["warnings"]
     assert progress["done"] == 4 * 2 + 1
     result, repeat = read(first, "canary-json-wrong-examples-*.jsonl")
@@ -97,8 +99,11 @@ def test_pilot_then_the_full_run_reuses_it(play, monkeypatch):
     monkeypatch.setattr(run, "chat", lambda url, body, *a: called.append(url) or real(url, body, *a))
     # Q2 is blocked by the offline gate, and goes into its canary all the same
     second, progress = play([*pilot, "massive-intent", "intent-q2"], "w2", first)
-    assert progress["finished"] and progress["session"] == 2 and progress["streak"] == 1 and progress["done"] == 14
-    assert len(called) == 2 * (20 + 10 + 2) and set(called) == {"http://127.0.0.1:8082"}  # nothing of the pilot again
+    assert progress["finished"] and progress["session"] == 2 and progress["streak"] == 2 and progress["done"] == 14
+    assert len(called) == 2 * (20 + 10 + 2) and set(called) == {"http://127.0.0.1:8082"}  # nothing finished again
+    with zipfile.ZipFile(second / "results.zip") as z:  # the tag, build and GPU of every session
+        assert {"logs/env-1.json", "logs/env-2.json"} <= set(z.namelist())
+        assert json.loads(z.read("logs/env-1.json")) == {"build": "b1"}
     for path in (first / "out").iterdir():
         assert (second / "out" / path.name).read_bytes() == path.read_bytes()
     row = read(second, f"{ENTRIES['intent-q2']['release_id']}-offline-*.jsonl")[0]
@@ -140,22 +145,40 @@ def test_no_canary_starts_without_time_for_all_of_it(play, monkeypatch):
     assert progress["left"] == 1 and progress["done"] == 4 and progress["error"] is None
 
 
-def break_server(monkeypatch, *names):
+DIES = """
+import os, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+
+    def do_POST(self):
+        os._exit(3)
+
+HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
+"""
+
+
+def break_server(monkeypatch, *names, code="raise SystemExit(3)"):
     real = run.Server
 
     def server(release, *args, command, **kw):
         if release.name in names:
-            command = [sys.executable, "-c", "raise SystemExit(3)"]
+            command = [sys.executable, "-c", code]
         return real(release, *args, command=command, **kw)
 
     monkeypatch.setattr(run, "Server", server)
 
 
-@pytest.mark.parametrize("how", ["exits", "refuses requests"])
+@pytest.mark.parametrize("how", ["exits", "dies on the first request", "refuses requests"])
 def test_a_refused_release_is_recorded_after_two_sessions(play, monkeypatch, how):
     names = ["massive-json", "json-alpaca-template"]
     if how == "exits":
         break_server(monkeypatch, "json-alpaca-template")
+    elif how == "dies on the first request":
+        break_server(monkeypatch, "json-alpaca-template", code=DIES)
     else:
         real_server, real_chat, broken = run.Server, run.chat, set()
 
@@ -247,6 +270,21 @@ def test_notebook_matches_sources_and_refuses_to_run_without_the_tag(tmp_path):
         assert gate.release_id(gate.load_release(tmp_path / e["release"]), tmp_path) == e["release_id"]
 
 
+def test_an_installed_package_named_experiments_does_not_shadow_ours(tmp_path):
+    other = tmp_path / "site/experiments"
+    other.mkdir(parents=True)
+    (other / "__init__.py").write_text("raise ImportError('the wrong one')")
+    cells = [c["source"] for c in json.loads(build_notebooks.build_experiment())["cells"]]
+    unpack = cells[0].replace("'/kaggle/temp/lrg'", repr(str(tmp_path / "lrg")))
+    setting = "PROTOCOL = 'a' * 40"
+    script = tmp_path / "cells.py"
+    end = "import experiments.gate.run as r\nprint(r.__file__)"
+    script.write_text("\n".join([unpack, setting, cells[2], end]), encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(tmp_path / "site")}
+    done = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True)
+    assert Path(done.stdout.strip()) == tmp_path / "lrg/experiments/gate/run.py", done.stderr
+
+
 def test_main_records_the_tag_and_ends_before_the_quota(monkeypatch):
     got = {}
     monkeypatch.setattr(phase0, "environment", lambda devices, build: {"build": build})
@@ -267,12 +305,15 @@ def test_forecast_uses_what_was_measured(tmp_path, monkeypatch):
         z.writestr("out/x.jsonl", "")
     planned = gate.forecast(archive)
     assert planned["total"] == pytest.approx(9.1, abs=0.15)  # protocol.md, which rounds up
+    look1 = {"id": "canary", "seconds": 150, "probes": {"stable": [0] * 300, "canary": [0] * 300}}
+    others = [{"id": "repeat", "not_needed": True}, {**look1, "seconds": 9, "probes": {"stable": [], "canary": []}}]
+    lines = "\n".join(map(json.dumps, [look1, *others]))
     row = {"id": "1", "release_id": ENTRIES["summary-q6"]["release_id"], "latency_ms": 1784}
     with zipfile.ZipFile(archive, "w") as z:
-        z.writestr("out/x.jsonl", json.dumps(row) + "\n" + json.dumps({"id": "canary", "seconds": 325}) + "\n")
+        z.writestr("out/x.jsonl", json.dumps(row) + "\n" + lines + "\n")
     slower = gate.forecast(archive)
     assert slower["gpu1"] == pytest.approx(planned["gpu1"] + 5200 * 0.892 / 3600)
-    assert slower["canaries"] == pytest.approx(planned["canaries"] / 2)
+    assert slower["canaries"] == pytest.approx(30 * 450 / 3600)  # stopped at look 1: a third of the work
 
 
 def test_everything_fits_in_the_output_limit_of_kaggle():

@@ -106,11 +106,15 @@ def run_canary(session, command, models, entry, work, *, root=ROOT):
 
 
 def pipeline(session, command, temp, *, pilot=False, root=ROOT, entries=None, fetch=fetch_model.fetch):
+    # env.json is only of the last session, and rule 7 needs to know what each one ran on
+    shutil.copy(session.work / "env.json", session.logs / f"env-{session.number}.json")
     entries = entries or load_entries(root, pilot)
     specs = [{**e, "split": split} for e in entries for split in e["splits"]]
     run.build_splits([*specs, *({"split": name} for name in PROBES)], root)
     if not (root / "experiments/gate/examples").exists():  # too big for the notebook
         build_examples.main()
+    print("planning: building every request, about 15 minutes with idle GPUs", flush=True)
+    start = time.monotonic()
     jobs = run.plan(specs, root)
     for job in jobs:
         if job.release_id != job.spec["release_id"]:
@@ -118,6 +122,7 @@ def pipeline(session, command, temp, *, pilot=False, root=ROOT, entries=None, fe
         session.plan(job.id, job.items)
     probes = [load_split(name, root) for name in PROBES]
     canaries = {canary_id(e, probes, root): e for e in entries if e["canary"]}
+    print(f"planned {len(jobs)} jobs, {len(canaries)} canaries in {time.monotonic() - start:.0f} s", flush=True)
     # the second row is the one repeat the protocol gives to a canary that ends in PAUSE
     rows = [{"id": "canary"}, {"id": "repeat"}]
     for name in canaries:
@@ -252,8 +257,8 @@ def forecast(archive, root=ROOT):
                 row = json.loads(line) if line else {}
                 if row.get("latency_ms") is not None and row.get("release_id") in contracts:
                     measured[contracts[row["release_id"]]].append(row["latency_ms"] / 1000)
-                if "seconds" in row:
-                    canaries.append(row["seconds"])
+                if asked := len(row.get("probes", {}).get("stable", ())):  # as if it had gone through all three looks
+                    canaries.append(row["seconds"] * 900 / asked)
     seconds = {**CALL_S, **{contract: fmean(values) for contract, values in measured.items()}}
     gpus = [0.0, 0.0]
     for e in entries:

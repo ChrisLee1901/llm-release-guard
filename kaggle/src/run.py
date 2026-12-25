@@ -111,6 +111,8 @@ def measure(session, command, temp, job, gpu, fetch):
             raise Refused(str(e)) from e
         # not recorded: fills the prompt cache
         reply = chat(server.url, job.bodies[job.items[0]["id"]], WARM_UP)
+        if "error" in reply and not server.alive():  # it was healthy, and the first request killed it
+            raise Refused(f"{server.url}: {reply['error']}")
         if refuses(reply) and refuses(chat(server.url, job.bodies[job.items[-1]["id"]], WARM_UP)):
             raise Refused(f"{server.url}: {reply['error']}")  # e.g. a chat template that cannot be rendered
         session.run_job(job.id, job.items, call)

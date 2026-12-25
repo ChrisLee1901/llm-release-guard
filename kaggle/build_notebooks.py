@@ -86,12 +86,14 @@ def build_drill():
 
 
 def build_experiment():
-    extra = tuple(f"experiments/gate/{name}" for name in ("run.py", "build_examples.py", "jobs.json", "releases/*.toml"))
+    # with __init__.py and first on the path, no installed package named experiments can take its place
+    extra = ("experiments/__init__.py", *(f"experiments/gate/{name}" for name in (
+        "__init__.py", "run.py", "build_examples.py", "jobs.json", "releases/*.toml")))
     # scripts/kaggle_run.py fills this cell in when it pushes: the tag cannot be known in the commit it points to
     settings = 'PROTOCOL, PILOT, QUOTA_H = "", False, 0.0'
     check = ("import re\n\nif not re.fullmatch('[0-9a-f]{40}', PROTOCOL):\n"
              "    raise RuntimeError('no commit of the tag protocol-v1: push this notebook with scripts/kaggle_run.py')\n"
-             "sys.path.append(str(root))")
+             "sys.path.insert(0, str(root))")
     return build_run("experiments.gate.run", extra=extra, setup=(settings, check, gateway_packages()),
                      start="experiments.gate.run.main(command, devices, VERSION, PROTOCOL, PILOT, QUOTA_H)")
 
