@@ -21,8 +21,8 @@ MAY_WRITE = {
 
 
 def test_there_is_something_to_check():
-    assert {"ci.yml", "model-gate.yml", "codeql.yml"} <= WORKFLOWS.keys()
-    assert len(STEPS) > 15
+    assert {"ci.yml", "model-gate.yml", "codeql.yml", "release.yml"} <= WORKFLOWS.keys()
+    assert len(STEPS) > 20
 
 
 @pytest.mark.parametrize("name", WORKFLOWS)
