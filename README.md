@@ -50,6 +50,41 @@ It prints `ROLLBACK` with the metric that dropped (0.920 to 0.770) and the rows 
 Use `examples/good.jsonl` as the candidate to get `PROMOTE` and exit code 0. The example files are made up by
 hand-written rules, not model output. The report printed by the CLI is in Vietnamese; the web demo is bilingual.
 
+## What the gate decides
+
+| Decision | When | Exit code |
+|---|---|---|
+| `PROMOTE` | Every main metric is shown to be within `margin` of the stable release, and nothing else is wrong | 0 |
+| `ROLLBACK` | A metric or the error rate is clearly worse (paired interval entirely below 0), or p95 latency or mean tokens exceed their limit | 1 |
+| `HOLD` | Not enough evidence: too few rows, a wide interval, a group of rows that dropped, missing latency or token numbers | 2 |
+| `PAUSE` | 5% or more of the stable release's requests failed (`error` is set, for example a timeout), so the comparison means nothing | 2 |
+
+Bad input or a crash exits with code 3, so a failure never looks like a decision.
+
+![Architecture: the offline check and the canary controller share the same gate code](docs/images/architecture.svg)
+
+The same Python code (`src/lrg/core/`, standard library only) runs in the CLI, in GitHub Actions and in the browser.
+
+## Use your own data
+
+The full walkthrough with a runnable example, slices and the anchor release: [`docs/contracts.md`](docs/contracts.md).
+
+1. Run your two releases on the same inputs and write one JSON object per line:
+
+   ```json
+   {"id": "q1", "input": "Tính 52 + 97", "expected": 149, "output": "149"}
+   ```
+
+   `id`, `input` and `output` are required. `expected` is also required for `exact`, `structured` and `short_text`.
+   Optional: `tool_calls`, `finish_reason`, `latency_ms`, `completion_tokens`, `error`, `slices`.
+2. Pick a contract in [`contracts/`](contracts/README.md), or copy one. It names the kind of output (`exact`,
+   `structured`, `short_text`, `free_text`, `custom`), the main metrics, `margin` and limits. A contract with
+   `[limits]` needs `latency_ms` and `completion_tokens` in the files, otherwise the gate answers `HOLD`.
+3. Run `uv run lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl`, or drop the files into the
+   [web demo](https://chrislee1901.github.io/llm-release-guard/#/try), where they never leave your browser (`custom` contracts run only in the CLI).
+
+`min_samples` must be at least 100.
+
 ## Install 1.0.0
 
 ```bash
@@ -64,9 +99,9 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/chrislee1901/llm-release-guard:
   lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl
 ```
 
-Docker Compose below does not use that image: it builds its own from your checkout.
+## Run the whole stack with Docker Compose
 
-
+Gateway, canary controller, two model servers and simulated traffic on your machine. It builds its own image from your checkout, not the published one.
 
 You need git and Docker with Compose 2.20 or newer. The two model servers run on the CPU.
 
@@ -109,22 +144,7 @@ run. [Picture of the dashboard](docs/images/dashboard-fake-model.png): fake mode
 set `STABLE_URL` and `CANARY_URL` in `.env`, and run `docker compose --profile gpu up --build`. Start each server with
 the model, context size and chat template of its release.
 
-## What the gate decides
-
-| Decision | When | Exit code |
-|---|---|---|
-| `PROMOTE` | Every main metric is shown to be within `margin` of the stable release, and nothing else is wrong | 0 |
-| `ROLLBACK` | A metric or the error rate is clearly worse (paired interval entirely below 0), or p95 latency or mean tokens exceed their limit | 1 |
-| `HOLD` | Not enough evidence: too few rows, a wide interval, a group of rows that dropped, missing latency or token numbers | 2 |
-| `PAUSE` | 5% or more of the stable release's requests failed (`error` is set, for example a timeout), so the comparison means nothing | 2 |
-
-Bad input or a crash exits with code 3, so a failure never looks like a decision.
-
-![Architecture: the offline check and the canary controller share the same gate code](docs/images/architecture.svg)
-
-The same Python code (`src/lrg/core/`, standard library only) runs in the CLI, in GitHub Actions and in the browser.
-
-## Measured results
+## Contract self-test
 
 `Qwen3.5-0.8B-Q8_0` on 2x Tesla T4 (Kaggle), llama.cpp `b13701`, run on 2026-12-24 (UTC). Thresholds, models and the
 deliberately broken releases were
@@ -159,26 +179,6 @@ Two closed pull requests, run on 2026-12-25 (UTC), show it working:
 - [#5, reworded prompt](https://github.com/ChrisLee1901/llm-release-guard/pull/5): the model check passes.
 - [#6, half of the labels removed](https://github.com/ChrisLee1901/llm-release-guard/pull/6): the unit tests stay
   green and the model check fails with `ROLLBACK`, `intent` 0.750 to 0.140.
-
-## Use your own data
-
-The full walkthrough with a runnable example, slices and the anchor release: [`docs/contracts.md`](docs/contracts.md).
-
-1. Run your two releases on the same inputs and write one JSON object per line:
-
-   ```json
-   {"id": "q1", "input": "Tính 52 + 97", "expected": 149, "output": "149"}
-   ```
-
-   `id`, `input` and `output` are required. `expected` is also required for `exact`, `structured` and `short_text`.
-   Optional: `tool_calls`, `finish_reason`, `latency_ms`, `completion_tokens`, `error`, `slices`.
-2. Pick a contract in [`contracts/`](contracts/README.md), or copy one. It names the kind of output (`exact`,
-   `structured`, `short_text`, `free_text`, `custom`), the main metrics, `margin` and limits. A contract with
-   `[limits]` needs `latency_ms` and `completion_tokens` in the files, otherwise the gate answers `HOLD`.
-3. Run `uv run lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl`, or drop the files into the
-   [web demo](https://chrislee1901.github.io/llm-release-guard/#/try), where they never leave your browser (`custom` contracts run only in the CLI).
-
-`min_samples` must be at least 100.
 
 ## Limitations
 
