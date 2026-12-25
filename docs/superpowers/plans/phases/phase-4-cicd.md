@@ -63,12 +63,12 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `.github/workflows/{pages,release}.yml`
 
-- [ ] `pages.yml` (làm sau khi Task 5.2 đã vào `main`): push `main` → build wheel, build web, kiểm tra, deploy. Chỉ job deploy có `pages: write` và `id-token: write`.
+- [x] `pages.yml` (làm sau khi Task 5.2 đã vào `main`): push `main` → build wheel, build web, kiểm tra, deploy. Chỉ job deploy có `pages: write` và `id-token: write`.
 - [x] `release.yml`: tag `v*` → chạy lại CI, build wheel, tạo GitHub Release kèm `SHA256SUMS`. Ở v1.0 thêm ảnh Docker lên GHCR, đặt public.
-- [ ] Dùng `gh api` bật Pages với nguồn GitHub Actions, và bảo vệ nhánh `main` yêu cầu `ci-ok` **và** `model-ok`. Không yêu cầu số người duyệt PR, vì Claude tự merge khi check xanh. Chỉ bật bảo vệ sau khi cả hai check đã chạy xong ít nhất một lần; từ đó mọi thay đổi vào `main` đi qua PR.
+- [x] Dùng `gh api` bật Pages với nguồn GitHub Actions, và bảo vệ nhánh `main` yêu cầu `ci-ok` **và** `model-ok`. Không yêu cầu số người duyệt PR, vì Claude tự merge khi check xanh. Chỉ bật bảo vệ sau khi cả hai check đã chạy xong ít nhất một lần; từ đó mọi thay đổi vào `main` đi qua PR.
 
 ### Task 4.4: Bằng chứng cổng hoạt động 🤖
 
-- [ ] PR A: `releases/ci/stable.toml` trỏ sang `prompts/massive-json/v2.md` (prompt của `good-reworded`). Kỳ vọng: không đỏ.
-- [ ] PR B: `releases/ci/stable.toml` lấy phần `[prompt]` của `releases/massive-json/bad-half-labels.toml`. Kỳ vọng: `model-ok` đỏ với `worse:intent`, còn `ci-ok` vẫn xanh, để thấy test thường không bắt được lỗi này. Để PR ở trạng thái đóng, gắn nhãn `demo`, dẫn link từ README.
-- [ ] Kết quả khác kỳ vọng thì ghi lại và tìm nguyên nhân bằng `superpowers:systematic-debugging`, không hạ ngưỡng cho xanh.
+- [x] PR A: `releases/ci/stable.toml` trỏ sang `prompts/massive-json/v2.md` (prompt của `good-reworded`). Kỳ vọng: không đỏ.
+- [x] PR B: `releases/ci/stable.toml` lấy phần `[prompt]` của `releases/massive-json/bad-half-labels.toml`. Kỳ vọng: `model-ok` đỏ với `worse:intent`, còn `ci-ok` vẫn xanh, để thấy test thường không bắt được lỗi này. Để PR ở trạng thái đóng, gắn nhãn `demo`, dẫn link từ README.
+- [x] Kết quả khác kỳ vọng thì ghi lại và tìm nguyên nhân bằng `superpowers:systematic-debugging`, không hạ ngưỡng cho xanh.
