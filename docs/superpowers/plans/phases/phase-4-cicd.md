@@ -41,8 +41,8 @@ Xong phase thì tự merge vào main.
 - [x] Chạy bản ở nhánh gốc và bản trong PR trên `smoke` **trong cùng một job**, không cache kết quả: CPU của các runner khác nhau có thể cho kết quả khác nhau. Contract **và lệnh `lrg gate`** lấy từ nhánh gốc để PR không tự nới ngưỡng hay sửa cổng; mỗi bên dùng `lrg run` của chính mình, chạy trong worktree riêng. Nhánh gốc chưa có `releases/ci/stable.toml` (chỉ xảy ra ở PR tạo ra nó) thì so bản trong PR với chính nó và ghi rõ trong báo cáo.
 - [x] Bắt mã thoát của `lrg gate`: 1 và 3 thì đỏ. Mã 2 gộp hai kết luận, nên đọc `decision` trong JSON: `HOLD` thì xanh kèm cảnh báo, vì 100 câu không đủ kết luận lỗi nhỏ; `PAUSE` thì **đỏ**, vì hạ tầng lỗi nghĩa là chưa kiểm được gì. Thiếu file hoặc giá trị lạ cũng đỏ. Test bảng quyết định này. Báo cáo ghi thẳng: cổng CI chỉ đáng tin với lỗi từ khoảng 15 điểm trở lên (sửa sau review: lỗi 10 điểm chỉ bị chặn 46-65% khi 20-30% câu đổi kết quả); lỗi nhỏ hơn do cổng 600 câu trên Kaggle lo.
 - [x] Ghi báo cáo Markdown vào `$GITHUB_STEP_SUMMARY`, nên không cần quyền ghi và chạy được với PR từ fork. Hai bên có cùng `release_id` thì ghi thẳng "bản phát hành CI không đổi, chỉ kiểm code chạy"; PR đổi file trong `releases/` ngoài `releases/ci/` thì ghi rõ thay đổi đó không được CI chạy model.
-- [ ] Mỗi lượt gọi có hạn 30 giây (`client.TIMEOUT`), đặt cho T4. Đo độ trễ trên runner CPU trước: có câu bị `timeout` thì thêm `--timeout` cho `lrg run`, vì từ 5% câu lỗi là cổng ra `PAUSE`.
-- [ ] `timeout-minutes: 60`. Đo thời gian thật; quá lâu thì giảm `examples` ở cả hai bản, không giảm số câu.
+- [x] Mỗi lượt gọi có hạn 30 giây (`client.TIMEOUT`), đặt cho T4. Đo độ trễ trên runner CPU trước: có câu bị `timeout` thì thêm `--timeout` cho `lrg run`, vì từ 5% câu lỗi là cổng ra `PAUSE`.
+- [x] `timeout-minutes: 60`. Đo thời gian thật; quá lâu thì giảm `examples` ở cả hai bản, không giảm số câu. Đo ngày 2026-12-25: mỗi bên 100 câu khoảng 4,7 phút, cả job 9 đến 10 phút, 0 lỗi, không timeout.
 
 **Khác plan, chọn khi làm (2026-12-25), đều theo hướng chặt hơn (luật cứng 8):**
 
