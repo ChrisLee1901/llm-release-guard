@@ -1,4 +1,4 @@
-import "@fontsource-variable/archivo/wght.css";
+import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./tokens.css";
 import "./app.css";

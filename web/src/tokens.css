@@ -1,32 +1,54 @@
-/* Hallmark · macrostructure: Workbench · theme: custom "bàn đo" · accent: none */
+/* Hallmark · macrostructure: Workbench · theme: custom "mực lấy dấu" · accent: dye blue */
 :root {
   color-scheme: light;
-  --paper: #eff5f5;  --panel: #fafcfc;  --well: #e1eaea;
-  --rule: #c2cdcd;   --rule-strong: #748485;
-  --ink: #121f23;    --muted: #4a5c5f;
-  --promote: #146d34; --hold: #865901; --rollback: #b7191c; --pause: #30599d;
+  --paper: #eff0f2;  --panel: #fcfcfd;  --well: #e3e5e9;
+  --rule: #c9ccd3;   --rule-strong: #70757f;
+  --ink: #16181d;    --muted: #50555f;
+  --accent: #2c3da8; --tint: #dfe3f7;
+  --promote: #006d5b; --hold: #806000; --rollback: #8f0f2f; --pause: #7a3b9a;
+  --dye: #25338f;
 
   --font-ui: "Archivo Variable", system-ui, sans-serif;
   --font-data: "JetBrains Mono Variable", ui-monospace, monospace;
 
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px;
-  --radius: 4px;
-  --t-fast: 120ms cubic-bezier(.2, 0, 0, 1);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px; --s24: 96px;
+  --radius: 6px; --radius-lg: 10px;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --t-fast: 120ms var(--ease-out);
+  --t-base: 220ms var(--ease-out);
+  --t-draw: 520ms var(--ease-out);
+  --gutter: 16px;
+}
+@media (min-width: 1024px) {
+  :root { --gutter: 32px; }
 }
 /* the two dark blocks must stay equal */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --paper: #0e1517;  --panel: #141e20;  --well: #1e292b;
-    --rule: #334043;   --rule-strong: #6d7e81;
-    --ink: #e5eded;    --muted: #a0aeb0;
-    --promote: #67d283; --hold: #edb755; --rollback: #fa7d71; --pause: #89b7f3;
+    --paper: #111317;  --panel: #1a1d22;  --well: #252930;
+    --rule: #383d47;   --rule-strong: #7b828f;
+    --ink: #e9ebef;    --muted: #a8aeb9;
+    --accent: #aab6ff; --tint: #2a3052;
+    --promote: #45cbb0; --hold: #f2cf63; --rollback: #ff7d7a; --pause: #d4a0f0;
+    --dye: #232f80;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0e1517;  --panel: #141e20;  --well: #1e292b;
-  --rule: #334043;   --rule-strong: #6d7e81;
-  --ink: #e5eded;    --muted: #a0aeb0;
-  --promote: #67d283; --hold: #edb755; --rollback: #fa7d71; --pause: #89b7f3;
+  --paper: #111317;  --panel: #1a1d22;  --well: #252930;
+  --rule: #383d47;   --rule-strong: #7b828f;
+  --ink: #e9ebef;    --muted: #a8aeb9;
+  --accent: #aab6ff; --tint: #2a3052;
+  --promote: #45cbb0; --hold: #f2cf63; --rollback: #ff7d7a; --pause: #d4a0f0;
+  --dye: #232f80;
+}
+/* the opening band: it only overrides tokens, so no component needs to know what it sits on */
+.dye {
+  color-scheme: dark;
+  --paper: var(--dye); --panel: var(--dye); --well: #1b2774; --tint: #3342a3;
+  --rule: #4c5abb; --rule-strong: #8f9be8;
+  --ink: #f4f5ff; --muted: #bcc5f2; --accent: #f4f5ff;
+  --promote: #5fe0c4; --hold: #f2cf63; --rollback: #ff9d99; --pause: #dcb0f4;
+  background: var(--dye); color: var(--ink);
 }
