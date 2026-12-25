@@ -82,8 +82,8 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 
 ### Task 5.5: Ra mắt v0.1 🤖
 
-- [ ] README tiếng Anh: vấn đề trong 2 câu, link demo, kết quả thật, chạy thử trong 3 lệnh, cách cắm dữ liệu riêng, sơ đồ, **giới hạn**, repo liên quan. Ba lệnh dùng `examples/`, không cần GPU hay model. Mục giới hạn lấy từ "Đọc kết quả cho đúng" ở ADR 0003: bản tụt nhẹ dưới `margin` vẫn bị gỡ, `qa-short` F1 nền 0,37, contract 100 câu chỉ bắt lỗi lớn, `ok` không đo chất lượng, chưa đo tỉ lệ chặn nhầm. Thêm `README.vi.md` tóm tắt.
-- [ ] Thử theo README trong thư mục sạch, từ clone tới kết luận.
-- [ ] Chạy `/code-review` và `superpowers:verification-before-completion`.
-- [ ] Đổi `version` trong `pyproject.toml` từ `0.1.0.dev0` thành `0.1.0` (kèm `uv.lock`) trước khi gắn tag.
+- [x] README tiếng Anh: vấn đề trong 2 câu, link demo, kết quả thật, chạy thử trong 3 lệnh, cách cắm dữ liệu riêng, sơ đồ, **giới hạn**, repo liên quan. Ba lệnh dùng `examples/`, không cần GPU hay model. Mục giới hạn lấy từ "Đọc kết quả cho đúng" ở ADR 0003: bản tụt nhẹ dưới `margin` vẫn bị gỡ, `qa-short` F1 nền 0,37, contract 100 câu chỉ bắt lỗi lớn, `ok` không đo chất lượng, chưa đo tỉ lệ chặn nhầm. Thêm `README.vi.md` tóm tắt.
+- [x] Thử theo README trong thư mục sạch, từ clone tới kết luận.
+- [x] Chạy `/code-review` và `superpowers:verification-before-completion`.
+- [x] Đổi `version` trong `pyproject.toml` từ `0.1.0.dev0` thành `0.1.0` (kèm `uv.lock`) trước khi gắn tag.
 - [ ] Đủ điều kiện ở `00-shared.md` thì gắn tag `v0.1.0`, rồi mở link demo thật kiểm lại. Dòng CV mẫu: *"Built a zero-cost release gate for LLMs that blocks prompt and quantization regressions across 4 output types; runs in GitHub Actions and in the browser."*

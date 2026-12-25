@@ -13,7 +13,8 @@ CC BY 4.0) with the recorded output of a Qwen model added to each row.
 
 ## MASSIVE 1.1 (vi-VN)
 
-- Files: `examples`, `smoke`, `offline`, `probe1`-`3`, `truth`, `kaggle/data/*.jsonl`
+- Files: `examples`, `smoke`, `offline`, `probe1`-`3`, `truth`, `kaggle/data/*.jsonl`; the same rows packed inside
+  `kaggle/phase0.ipynb`; `kaggle/phase0_smoke.json` (model outputs that quote them)
 - Source: <https://github.com/alexa/massive>, Copyright Amazon.com Inc. or its affiliates; translated
   and localised from SLURP (<https://github.com/pswietojanski/slurp>, CC BY 4.0).
 - Licence: CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>
@@ -35,7 +36,7 @@ CC BY 4.0) with the recorded output of a Qwen model added to each row.
 - Files: `bfcl.jsonl`
 - Source: <https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard> at
   revision `61fc0608cfd8`, by the Gorilla project (<https://github.com/ShishirPatil/gorilla>, UC Berkeley).
-- Licence: Apache 2.0, <https://www.apache.org/licenses/LICENSE-2.0>
+- Licence: Apache 2.0, <https://www.apache.org/licenses/LICENSE-2.0>, copy in [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0)
 - Changes: questions joined with `possible_answer/` by id; type `dict` renamed to `object`, `float`
   to `number`, `tuple` to `array`, `any` removed; dots in function names replaced by `_` in the
   question, the function definition and the answer; rows with nested-object answers or a mismatched

@@ -25,7 +25,7 @@ liệu tự đặt, không phải output của model.
 - `PROMOTE`: đủ bằng chứng bản mới không tệ hơn quá `margin`.
 - `ROLLBACK`: tệ hơn rõ rệt, hoặc chậm hơn, tốn token hơn giới hạn.
 - `HOLD`: chưa đủ bằng chứng.
-- `PAUSE`: chính bản đang dùng lỗi quá nhiều, không so được.
+- `PAUSE`: từ 5% request của bản đang dùng bị lỗi (có trường `error`, ví dụ timeout), không so được.
 
 ## Giới hạn chính
 

@@ -28,7 +28,7 @@ hand-written rules, not model output. The report printed by the CLI is in Vietna
 | `PROMOTE` | Every main metric is shown to be within `margin` of the stable release, and nothing else is wrong | 0 |
 | `ROLLBACK` | A metric or the error rate is clearly worse (paired interval entirely below 0), or p95 latency or mean tokens exceed their limit | 1 |
 | `HOLD` | Not enough evidence: too few rows, a wide interval, a group of rows that dropped, missing latency or token numbers | 2 |
-| `PAUSE` | The stable release itself fails on 5% of rows or more, so the comparison means nothing | 2 |
+| `PAUSE` | 5% or more of the stable release's requests failed (`error` is set, for example a timeout), so the comparison means nothing | 2 |
 
 Bad input or a crash exits with code 3, so a failure never looks like a decision.
 
@@ -73,8 +73,10 @@ Rerunning each stable release gave identical outputs and `PROMOTE`. Smaller chan
 
 ## In CI
 
-Every pull request that can change an answer runs the base release and the PR release on the same GitHub runner CPU
-(100 rows, a few minutes) and compares them. Two closed pull requests show it working:
+Every pull request that touches prompts, releases, contracts, data or the gate code runs one release,
+[`releases/ci/stable.toml`](releases/ci/stable.toml), from the base branch and from the PR on the same GitHub runner CPU
+(`Qwen3.5-0.8B-Q4_K_M`, 100 rows, about 6 to 10 minutes) and compares them. Changes to other releases are not run in CI.
+Two closed pull requests, run on 2026-12-25 (UTC), show it working:
 
 - [#5, reworded prompt](https://github.com/ChrisLee1901/llm-release-guard/pull/5): the model check passes.
 - [#6, half of the labels removed](https://github.com/ChrisLee1901/llm-release-guard/pull/6): the unit tests stay
@@ -88,13 +90,13 @@ Every pull request that can change an answer runs the base release and the PR re
    {"id": "q1", "input": "Tính 52 + 97", "expected": 149, "output": "149"}
    ```
 
-   `id`, `input` and `output` are required. Optional: `expected`, `tool_calls`, `finish_reason`, `latency_ms`,
-   `completion_tokens`, `error`, `slices`.
+   `id`, `input` and `output` are required. `expected` is also required for `exact`, `structured` and `short_text`.
+   Optional: `tool_calls`, `finish_reason`, `latency_ms`, `completion_tokens`, `error`, `slices`.
 2. Pick a contract in [`contracts/`](contracts/README.md), or copy one. It names the kind of output (`exact`,
    `structured`, `short_text`, `free_text`, `custom`), the main metrics, `margin` and limits. A contract with
    `[limits]` needs `latency_ms` and `completion_tokens` in the files, otherwise the gate answers `HOLD`.
 3. Run `uv run lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl`, or drop the files into the
-   [web demo](https://chrislee1901.github.io/llm-release-guard/#/try), where they never leave your browser.
+   [web demo](https://chrislee1901.github.io/llm-release-guard/#/try), where they never leave your browser (`custom` contracts run only in the CLI).
 
 `min_samples` must be at least 100.
 
@@ -102,9 +104,9 @@ Every pull request that can change an answer runs the base release and the PR re
 
 - **A drop smaller than `margin` can still be blocked.** The wrong chat template lost 3.7 points (95% interval 2.0 to
   5.4) against a 5-point margin and was rolled back: the gate rolls back when the interval is entirely below 0;
-  `margin` only separates `PROMOTE` from `HOLD`. In [simulation](docs/gate-power.md) (in Vietnamese), a true 2-point
-  drop on 600 rows is rolled back 32% to 46% of the time.
-- **Contracts with 100 rows only catch large drops**, about 15 points or more. In CI, `HOLD` passes with a warning.
+  `margin` only separates `PROMOTE` from `HOLD`. In [simulation](docs/gate-power.md) (in Vietnamese), a true 2-point drop on 600 rows is rolled back 32% (one main metric)
+  to 46% (two) of the time when 10% of the rows change their result, and 19% to 100% when 20% down to 2% of them do.
+- **Contracts with 100 rows only catch large drops**, about 15 points or more. In CI, a `HOLD` caused only by a wide interval passes with a warning; any other `HOLD` fails.
 - **`qa-short` starts from a low score** (F1 0.37). It catches a lost passage; it does not show the model answers well,
   and because the model often writes a full sentence, shorter answers alone can raise the F1.
 - **`ok` for free text is a set of format rules**, not a quality score. A fluent but wrong summary passes.
