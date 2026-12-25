@@ -59,6 +59,11 @@ def test_two_canaries_end_to_end_and_are_not_run_twice(play, monkeypatch):
     assert good["releases"]["stable"]["release_id"] != good["releases"]["canary"]["release_id"]
     assert bad["decision"] == "ROLLBACK" and bad["rollback"]["verified"] and bad["rollback"]["seconds"] >= 0
     assert bad["latency_p95_ms"]["probes"] == {"stable": 150.0, "canary": 150.0}
+    assert good["probes_answered"] == {side: {"asked": 300, "errors": 0} for side in ("stable", "canary")}
+    assert "detect the problem is not included" in bad["rollback"]["measures"]
+    assert 0 < good["rollout_duration_s"] <= good["duration_with_setup_s"] + 1
+    assert {"live_checks_simulated", "live_requests_simulated"} <= set(good)
+    assert not {"live_checks", "live_requests", "duration_s"} & set(good)
 
     monkeypatch.setattr(canary.local, "run", lambda *a, **kw: pytest.fail("a finished canary ran again"))
     second, progress = play("w2", work)
@@ -77,6 +82,31 @@ def test_a_canary_that_fails_is_left_open_and_the_other_runs(play, monkeypatch):
     work, progress = play()
     assert not progress["finished"] and progress["left"] == 1 and progress["done"] == 1 and progress["error"] is None
     assert "no GPU" in progress["warnings"][0] and not list((work / "out").glob("*rerun*"))
+
+
+@pytest.mark.parametrize("end", ["PAUSE", "crash"])
+def test_an_unfinished_canary_keeps_its_store_and_drops_old_results(play, monkeypatch, tmp_path, end):
+    def local_run(contract, stable, release, probes, db, **kw):
+        store = canary.Store(db)
+        store.append_event("seen", {"release": release.name})
+        store.close()
+        if end == "crash":
+            raise OSError("boom")
+        return {"decision": "PAUSE"}
+
+    monkeypatch.setattr(canary.local, "run", local_run)
+    old = tmp_path / "old"
+    (old / "out").mkdir(parents=True)
+    (old / "out/rerun.summary.json").write_text("{}", encoding="utf-8")
+    (old / "progress.json").write_text('{"session": 1, "streak": 1, "build": "b0"}', encoding="utf-8")
+    work, progress = play("w", old)
+    assert progress["left"] == 2 and not list((work / "out").glob("rerun.*"))
+    with zipfile.ZipFile(work / "results.zip") as z:
+        assert "out/rerun.summary.json" not in z.namelist()
+        z.extract("logs/canary-rerun-unfinished.sqlite", tmp_path / "unzipped")
+    store = canary.Store(tmp_path / "unzipped/logs/canary-rerun-unfinished.sqlite")
+    assert [e["data"] for e in store.events()] == [{"release": "stable-rerun"}]
+    store.close()
 
 
 def test_no_canary_starts_without_time_for_all_of_it(play, monkeypatch):

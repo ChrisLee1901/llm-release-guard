@@ -6,6 +6,7 @@ that was cut short has no row and starts again from nothing in the next session.
 
 import json
 import shutil
+import sqlite3
 import time
 import traceback
 from dataclasses import asdict, replace
@@ -45,6 +46,18 @@ def p95(values):
     return _p95(values) if values else None
 
 
+def export_unfinished(db, out):
+    """The store of a canary that reached no decision: its events and probes say why."""
+    if not db.exists():
+        return
+    source, copy = sqlite3.connect(db), sqlite3.connect(out)
+    try:
+        source.backup(copy)  # also what is still in the WAL
+    finally:
+        source.close()
+        copy.close()
+
+
 def summarize(store, result, sides):
     """Only what was measured, read back from the store. sides: {"stable": (release id, release), "canary": ...}"""
     rid = result["rollout_id"]
@@ -57,28 +70,35 @@ def summarize(store, result, sides):
     live = store.db.execute("SELECT release_id, latency_ms FROM request WHERE rollout_id = ?", (rid,)).fetchall()
     counts = store.request_counts(rid)
     rollback = of("rollback_check")
+    start, finish = (datetime.fromisoformat(of(kind)[-1]["at"]) for kind in ("start", "finish"))
     summary = {
         "decision": result["decision"],
         "reasons": of("finish")[-1]["reasons"],
+        "rollout_duration_s": round((finish - start).total_seconds(), 3),
         "releases": {
             side: {"release_id": i, "name": r.name, "model": r.model, "prompt": r.prompt, "sampling": r.sampling,
                    "server": r.server}
             for side, (i, r) in sides.items()
         },
         "looks": of("look"),
-        "live_checks": of("live_check"),
+        "live_checks_simulated": of("live_check"),
         "pauses": of("pause"),
-        "live_requests": {side: dict(zip(("n", "bad"), counts.get(i, (0, 0)), strict=True))
+        "live_requests_simulated": {side: dict(zip(("n", "bad"), counts.get(i, (0, 0)), strict=True))
                           for side, (i, _) in sides.items()},
         "traffic": {"label": "simulated",
                     "how": "closed loop, one virtual user, new X-User-Id per request, smoke inputs, through the gateway",
                     **result["traffic"]},
-        "rollback": rollback[-1] if rollback else None,
+        "rollback": {
+            **rollback[-1],
+            "measures": "from the decision to 5 confirmed stable answers through the gateway, asked one after "
+                        "another; the time it took to detect the problem is not included",
+        } if rollback else None,
         "latency_p95_ms": {
             "probes": {side: p95(r["latency_ms"] for r in rows) for side, rows in probes.items()},
             "live_simulated": {side: p95(ms for r, ms in live if r == i) for side, (i, _) in sides.items()},
         },
-        "probes_answered": {side: len(rows) for side, rows in probes.items()},
+        "probes_answered": {side: {"asked": len(rows), "errors": sum(bool(r["error"]) for r in rows)}
+                            for side, rows in probes.items()},
     }
     return summary, events, probes
 
@@ -103,6 +123,20 @@ def pipeline(session, command, temp, *, root=ROOT, fetch=fetch_model.fetch):
         work = temp / "canary" / name
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
+        with session.lock:  # results of an earlier build must not pass for this run's
+            if session.closed:
+                raise Stop
+            for old in session.out.glob(f"{name}.*"):
+                old.unlink()
+        try:
+            return measure_and_save(name, release, work)
+        except BaseException:
+            with session.lock:  # after close() the results are packed already
+                if not session.closed:
+                    export_unfinished(work / "store.sqlite", session.logs / f"canary-{name}-unfinished.sqlite")
+            raise
+
+    def measure_and_save(name, release, work):
         start = time.monotonic()
         result = local.run(
             contract, stable, release, probes, work / "store.sqlite", inputs=inputs, root=root, command=command,
@@ -122,7 +156,7 @@ def pipeline(session, command, temp, *, root=ROOT, fetch=fetch_model.fetch):
         summary = {
             "canary": name,
             "date_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-            "duration_s": round(time.monotonic() - start),
+            "duration_with_setup_s": round(time.monotonic() - start),
             "environment": {
                 **{k: env.get(k) for k in ("gpus", "llama_cpp", "archives")},
                 "code_build": session.build,  # hash of every file in the notebook; the git commit is not known there
@@ -138,7 +172,7 @@ def pipeline(session, command, temp, *, root=ROOT, fetch=fetch_model.fetch):
                 (session.out / f"{name}.{suffix}.json").write_text(text, encoding="utf-8")
             shutil.copy(work / "store.sqlite", session.out / f"{name}.store.sqlite")
         print(f"canary {name}: {summary['decision']} {summary['reasons']}, rollback: {summary['rollback']}", flush=True)
-        return {k: summary[k] for k in ("decision", "reasons", "duration_s")}
+        return {k: summary[k] for k in ("decision", "reasons", "duration_with_setup_s")}
 
     def call(name):
         def measure(row):
