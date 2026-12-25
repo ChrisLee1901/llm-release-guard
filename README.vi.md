@@ -33,13 +33,13 @@ docker compose --profile real up --build
 - **Tải về:** khoảng 1,2 GB: model (`Qwen3.5-0.8B-Q8_0.gguf`, 812 MB, kiểm SHA-256), ảnh llama.cpp server (316 MB nén,
   amd64), ảnh Python (43 MB), ảnh công cụ build (25 MB) và vài gói Python.
 - **RAM:** các container đang chạy bị giới hạn tổng cộng khoảng 5,6 GiB (mỗi model server 2 GiB, còn lại cho gateway,
-  controller và traffic). Mức dùng thật dưới Docker chưa đo.
+  controller và traffic). Mức dùng với model thật chưa đo.
 - **Diễn biến:** gateway trả lời ở `http://127.0.0.1:8080/v1/chat/completions`, traffic **mô phỏng** (0,1 request/s)
   gửi vào đó, controller đưa canary qua 10%, 50%, 100%. Canary mặc định là bản lỗi mất nửa số nhãn, nên mong đợi là
   `ROLLBACK`. Muốn thử bản khác thì đặt `CANARY_RELEASE` (xem [`.env.example`](.env.example)). Một lượt hỏi tới 900 câu
   mỗi bản, chạy trên CPU sẽ lâu; chưa đo mất bao lâu.
 - **Hai model server dùng chung CPU**, nên độ trễ dao động và bản tốt vẫn có thể bị gỡ vì chậm.
-- **Không số nào trong README được đo dưới Docker.** CI chỉ kiểm bộ này với server giả. Ảnh Docker là llama.cpp `b13681`, còn số đo dùng `b13701` (không có ảnh server).
+- **Không kết quả model nào trong README được đo dưới Docker.** CI chỉ kiểm bộ này với server giả. Ảnh Docker là llama.cpp `b13681`, còn số đo dùng `b13701` (không có ảnh server).
 
 Khi đang chạy, mở terminal khác:
 
@@ -51,6 +51,11 @@ docker compose exec gateway lrg canary abort --db /state/lrg.db --gateway-url ht
 Bấm Ctrl+C hoặc kill controller thì **trọng số canary giữ nguyên**: lần `up` sau đưa về 0 rồi chạy tiếp, hoặc dùng
 `abort`. Lượt đã xong không chạy lại. Muốn chạy từ đầu, hoặc sau khi đổi release, chạy
 `docker compose --profile real down` rồi `docker volume rm llm-release-guard_state`.
+
+**Dashboard:** đặt `GRAFANA_PASSWORD=...` trong `.env`, thêm `--profile obs` vào lệnh `up`, rồi mở
+`http://127.0.0.1:3000` (user `admin`). RAM của cả bộ trong CI với model server giả: 869 MiB (PR #14, 2026-12-25),
+không phải RAM của một lượt chạy thật. [Ảnh dashboard](docs/images/dashboard-fake-model.png): model giả, traffic mô
+phỏng.
 
 **Có GPU riêng** (chưa kiểm thử trên máy có GPU): chạy hai `llama-server` mà container gọi tới được, đặt `STABLE_URL` và
 `CANARY_URL` trong `.env`, rồi `docker compose --profile gpu up --build`. Mỗi server phải chạy đúng model, context và

@@ -184,11 +184,11 @@ def test_alerts_and_dashboard_use_metrics_that_exist():
     assert [r["alert"] for r in rules] == ["CanaryRemoved", "PausedTooLong", "StableErrors"]
     assert rules[1]["for"] == "5m" and "> 0.05" in rules[2]["expr"]
     dashboard = json.loads(ops("grafana/dashboards/lrg.json"))
-    queries = [t["expr"] for panel in dashboard["panels"] for t in panel["targets"]]
+    queries = [t["expr"] for panel in dashboard["panels"] for t in panel.get("targets", [])]
     for expr in [r["expr"] for r in rules] + queries:
         used = {re.sub(r"_(bucket|count|sum)$", "", m) for m in re.findall(r"lrg_\w+", expr)}
         assert used and used <= set(NAMES)
-    assert sorted({p["gridPos"]["y"] for p in dashboard["panels"]}) == [0, 8, 16]
+    assert sorted({p["gridPos"]["y"] for p in dashboard["panels"]}) == [0, 8, 16, 24]
     # the allowed level on the dashboard is the margin of the contract the stack ships with
     margin = tomllib.loads((ROOT / "contracts/massive-json.toml").read_text(encoding="utf-8"))["margin"]
     assert [q for q in queries if q.endswith(f"- {margin}")]
@@ -201,3 +201,39 @@ def test_the_dashboard_is_loaded_from_files():
     assert provider["options"]["path"] == "/var/lib/grafana-dashboards"
     text = ops("grafana/dashboards/lrg.json")
     assert set(re.findall(r'"uid": "(\w+)"', text)) == {source["uid"], "lrg"}
+
+
+def test_a_series_has_the_same_colour_in_every_panel():
+    panels = {p["title"]: p for p in json.loads(ops("grafana/dashboards/lrg.json"))["panels"]}
+    colours: dict[str, set[str]] = {}
+    for panel in panels.values():
+        overrides = panel.get("fieldConfig", {}).get("overrides", [])
+        for target in panel.get("targets", []):
+            name = re.sub(r"{{(status|code)}}", "x", target["legendFormat"])
+            names = ["stable", "canary"] if name.startswith("{{role}}") else [name]
+            if name.startswith("{{decision}}"):
+                names = ["PROMOTE", "HOLD", "ROLLBACK", "PAUSE"]
+            for series in names:
+                shown = name.replace("{{role}}", series) if "{{role}}" in name else series
+                found = [
+                    o["properties"][0]["value"]["fixedColor"]
+                    for o in overrides
+                    if (o["matcher"]["id"] == "byName" and o["matcher"]["options"] == shown)
+                    or (o["matcher"]["id"] == "byRegexp" and re.search(o["matcher"]["options"].strip("/"), shown))
+                ]
+                assert len(found) == 1, (panel["title"], shown, found)
+                colours.setdefault(series, set()).add(found[0])
+    assert all(len(c) == 1 for c in colours.values()), colours
+    assert colours["stable"] != colours["canary"]
+
+
+def test_empty_counts_read_zero_and_the_dashboard_says_where_the_reason_is():
+    panels = json.loads(ops("grafana/dashboards/lrg.json"))["panels"]
+    empty = {
+        p["title"]: p["fieldConfig"]["defaults"].get("noValue")
+        for p in panels
+        if p["title"] in ("Failed calls", "Violations")
+    }
+    assert empty == {"Failed calls": "0", "Violations": "0"}
+    text = [p for p in panels if p["type"] == "text"]
+    assert len(text) == 1 and "event log" in text[0]["options"]["content"]

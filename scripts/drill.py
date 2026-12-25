@@ -87,6 +87,11 @@ def no_user_errors(facts):
     return [] if sent and not failed else [f"{failed} of {sent} user requests failed"]
 
 
+def dead_canary(facts):
+    reached = facts["live_failed"]["canary"]
+    return no_user_errors(facts) + ([] if reached else ["no user request reached the dead canary"])
+
+
 def resumed(facts):
     kinds = [e["kind"] for e in facts["events"]]
     looks = [e["data"]["look"] for e in facts["events"] if e["kind"] == "look"]
@@ -95,6 +100,15 @@ def resumed(facts):
         found.append("the rollout was started again")
     if looks != list(range(1, len(looks) + 1)) or len(looks) < 2:
         found.append(f"looks judged: {looks}, each must be judged once and look 2 after the restart")
+    # a restarted controller takes the canary off (weight 0) and gives the weight of look 2 back
+    between, seen = [], 0
+    for event in facts["events"]:
+        if event["kind"] == "look":
+            seen += 1
+        elif seen == 1 and event["kind"] == "advance" and event["data"]["look"] == 2:
+            between.append(event["data"]["weight"])
+    if 0 not in between or 50 not in between[between.index(0) :]:
+        found.append(f"weights at look 2: {between}, expected 0 and then 50 after the restart")
     return found
 
 
@@ -108,7 +122,7 @@ DRILLS = (
           ("ROLLBACK",), "worse:intent", check=still_200),
     Drill("kill-canary", "The canary's model server is killed at 50%", RERUN, ("ROLLBACK",), "canary_down",
           injected="the canary's model server is killed during look 2", when=at(2, 320),
-          act=lambda driver: driver.kill("canary"), check=no_user_errors),
+          act=lambda driver: driver.kill("canary"), check=dead_canary),
     Drill("slow-canary", "The canary is 3 times slower", RERUN, ("ROLLBACK",), "latency_up", slow=True,
           injected=f"a proxy in front of the canary's server waits {FACTOR - 1}x the time the server reported "
                    "and adds what it waited to timings.predicted_ms; contract and thresholds are unchanged"),
@@ -291,6 +305,18 @@ class Compose:
 
 
 # --- one drill
+def p95_note(drill):
+    if not drill.slow:
+        return {}
+    return {"latency_p95_note": "the canary's p95 includes the injected wait of the proxy, it is not the model's own"}
+
+
+def release_facts(path, release_id):
+    r = load_release(ROOT / path)
+    return {"release_id": release_id, "name": r.name, "model": r.model, "prompt": r.prompt, "sampling": r.sampling,
+            "server": r.server}  # fmt: skip
+
+
 def analyse(drill, store, code, traffic, acted_at, models):
     """The summary of one drill, from what the store holds. Raises when no verdict was reached."""
     rollout = store.rollout()
@@ -337,13 +363,17 @@ def analyse(drill, store, code, traffic, acted_at, models):
         "as_expected": not problems,
         "problems": problems,
         "acted_at": acted_at,
-        "releases": {"canary_file": drill.canary, **ids},
+        "releases": {
+            "stable": release_facts(STABLE, ids["stable"]),
+            "canary": release_facts(drill.canary, ids["canary"]),
+        },
         "looks": of("look"),
         "live_checks_simulated": of("live_check"),
         "pauses": of("pause"),
         "rollback": rollback[-1] if rollback else None,
         "probes_answered": {s: {"asked": len(rows), "errors": facts["probe_errors"][s]} for s, rows in probes.items()},
         "latency_p95_ms_probes": {side: _p95(v) if v else None for side, v in latencies.items()},
+        **p95_note(drill),
         "live_requests_simulated": {
             side: {**dict(zip(("n", "bad"), counts.get(i, (0, 0)), strict=True)), "failed": facts["live_failed"][side]}
             for side, i in ids.items()
@@ -368,8 +398,8 @@ def run_drill(drill, driver, out: Path, inputs, *, models: str, timeout=3600, po
                 if drill.act and drill.when and acted_at is None:
                     status = driver.status()
                     if drill.when(status):
+                        acted_at = {"utc": datetime.now(UTC).isoformat(timespec="milliseconds"), **status}
                         drill.act(driver)
-                        acted_at = status
                 time.sleep(poll)
         driver.snapshot(database)
     finally:

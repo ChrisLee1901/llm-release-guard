@@ -2,6 +2,7 @@
 
 import json
 import urllib.request
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import drill
@@ -63,12 +64,15 @@ def facts(**changes):
 
 def test_checks_report_what_is_wrong():
     kill = BY_NAME["kill-canary"]
-    assert kill.problems(facts()) == []
-    assert kill.problems(facts(traffic={"sent": 10, "failed": 1}))  # the user must get no error
-    assert kill.problems(facts(traffic={"sent": 0, "failed": 0}))
-    assert kill.problems(facts(acted_at=None))  # the canary was never killed
-    assert kill.problems(facts(rollback_verified=False))
-    assert kill.problems(facts(reasons=["errors_up"]))
+    lost = facts(live_failed={"stable": 0, "canary": 2})
+    assert kill.problems(lost) == []
+    assert kill.problems(facts())  # no user request reached the dead canary, so nothing was shown
+    facts_kill = lost
+    assert kill.problems(dict(facts_kill, traffic={"sent": 10, "failed": 1}))  # the user must get no error
+    assert kill.problems(dict(facts_kill, traffic={"sent": 0, "failed": 0}))
+    assert kill.problems(dict(facts_kill, acted_at=None))  # the canary was never killed
+    assert kill.problems(dict(facts_kill, rollback_verified=False))
+    assert kill.problems(dict(facts_kill, reasons=["errors_up"]))
     both = BY_NAME["kill-both"]
     assert both.problems(facts(decision="PAUSE", reasons=[], rollback_verified=None)) == []
     assert both.problems(facts(decision="ROLLBACK"))
@@ -78,10 +82,19 @@ def test_checks_report_what_is_wrong():
     assert half.problems({**good, "probe_errors": {"stable": 0, "canary": 3}})  # 200 and still worse
     restart = BY_NAME["restart-controller"]
     start = {"kind": "start", "data": {}}
-    looks = [{"kind": "look", "data": {"look": n}} for n in (1, 2, 3)]
-    assert restart.problems(facts(decision="PROMOTE", events=[start, *looks])) == []
-    assert restart.problems(facts(decision="PROMOTE", events=[start, looks[0], *looks]))  # look 1 judged again
-    assert restart.problems(facts(decision="PROMOTE", events=[start, start, *looks]))
+    first, second, third = ({"kind": "look", "data": {"look": n}} for n in (1, 2, 3))
+    off, on = ({"kind": "advance", "data": {"weight": w, "look": 2}} for w in (0, 50))
+
+    def resumed(*events):
+        return restart.problems(facts(decision="PROMOTE", events=list(events)))
+
+    assert resumed(start, first, on, off, on, second, third) == []
+    assert resumed(start, first, first, on, off, on, second)  # look 1 judged again
+    assert resumed(start, start, first, on, off, on, second)
+    assert resumed(start, first, on, second, third)  # the controller never took the canary off again
+    assert resumed(start, first, on, off, second, third)  # nor gave the weight back
+    assert resumed(start, first, off, on, second) == []
+    assert resumed(start, off, on, first, second)  # before look 1: not the restart of look 2
 
 
 def test_the_slow_proxy_waits_and_says_so():
@@ -101,6 +114,13 @@ def test_a_drill_with_processes(tmp_path, name):
     assert summary["as_expected"], summary["problems"]
     assert summary["traffic"]["label"] == "simulated" and "not a measurement" in summary["models"]
     assert json.loads((tmp_path / "out" / f"{name}.summary.json").read_text("utf-8")) == summary
+    for side in ("stable", "canary"):
+        release = summary["releases"][side]
+        assert {"release_id", "name", "model", "prompt", "sampling", "server"} == set(release)
+    assert release_id(load_release(ROOT / BY_NAME[name].canary), ROOT) == summary["releases"]["canary"]["release_id"]
+    assert datetime.fromisoformat(summary["acted_at"]["utc"]).utcoffset() == timedelta(0)
+    assert summary["acted_at"]["rollout"]["look"] in (1, 2)
+    assert "latency_p95_note" not in summary
     events = json.loads((tmp_path / "out" / f"{name}.events.json").read_text("utf-8"))
     store = Store(tmp_path / "out" / f"{name}.store.sqlite")
     try:
@@ -175,3 +195,14 @@ def test_ram_is_added_up():
     assert obs_check.mib("12.5MiB / 512MiB") == 12.5
     assert obs_check.mib("1.5GiB / 2GiB") == 1536
     assert obs_check.mib("512KiB / 2GiB") == 0.5
+
+
+def test_only_the_slow_drill_says_that_its_p95_holds_the_injected_wait():
+    assert "injected wait" in drill.p95_note(BY_NAME["slow-canary"])["latency_p95_note"]
+    assert drill.p95_note(BY_NAME["kill-canary"]) == {}
+
+
+def test_the_real_model_job_also_reads_the_servers_metrics():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/compose-real.yml").read_text(encoding="utf-8"))
+    script = "\n".join(s.get("run", "") for s in workflow["jobs"]["compose-real"]["steps"])
+    assert "/metrics" in script and "llama-stable" in script and "llama-canary" in script

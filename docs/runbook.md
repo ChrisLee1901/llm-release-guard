@@ -34,8 +34,9 @@ Thoát 3 là đầu vào sai hoặc chương trình lỗi, không phải kết l
 
 ## `ROLLBACK`
 
-1. Đọc mã lý do trong `status` (`last_event`) và nhật ký sự kiện. `rollback_check` phải có `"verified": true`,
-   nghĩa là 5 câu kiểm tra qua gateway đều do bản cũ trả lời. Nếu `false`, kiểm tra gateway và bản cũ trước.
+1. Đọc mã lý do trên sự kiện `finish` của nhật ký sự kiện (lệnh ở đầu trang). Không tìm ở `status.last_event`: sau một
+   `ROLLBACK`, sự kiện cuối là `rollback_check`. Sự kiện này (xem bằng `status`) phải có `"verified": true`, nghĩa là
+   5 câu kiểm tra qua gateway đều do bản cũ trả lời. Nếu `false`, kiểm tra gateway và bản cũ trước.
 2. Tìm nguyên nhân theo mã:
    - `worse:<metric>`, `errors_up`: so hai bản trên tập offline (lệnh ở mục `HOLD`), rồi xem prompt, schema, template,
      file model đã đổi gì.
@@ -47,7 +48,7 @@ Thoát 3 là đầu vào sai hoặc chương trình lỗi, không phải kết l
 
 ## `HOLD`
 
-1. Đọc mã lý do: `inconclusive:<metric>` (khoảng tin cậy quá rộng), `too_few_samples`, `slice_drop:<nhóm>` (một nhóm
+1. Đọc mã lý do trên sự kiện `finish`: `inconclusive:<metric>` (khoảng tin cậy quá rộng), `too_few_samples`, `slice_drop:<nhóm>` (một nhóm
    câu tụt), `no_latency_data` / `no_tokens_data` (server không trả `timings` hoặc số token), `evaluator_error` (xem
    sự kiện `error`).
 2. Kiểm trên tập offline, nhiều câu hơn hoặc đúng nhóm bị tụt:

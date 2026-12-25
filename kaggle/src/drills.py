@@ -1,8 +1,8 @@
 """The six incident drills on Kaggle T4 x2, with real models. Kaggle glue only: the drills are in scripts/drill.py.
 
 One drill is one Session job with one row, so a drill that was cut short has no row and starts again from nothing in
-the next session. A verdict other than the expected one is a result, recorded as it is; only a drill that reached no
-verdict is left open.
+the next session. A verdict other than the expected one is a result, recorded as it is. Left open: a drill that reached no
+verdict, was paused without meaning to be, or ended before it could act.
 """
 
 import json
@@ -42,7 +42,12 @@ def pipeline(session, command, temp, *, root=ROOT, fetch=fetch_model.fetch):
 
     def real_server(side, release, port, log):
         env = server_env(command, 0 if side == "stable" else 1)
-        return Server(release, port, command=command, models=temp / "models", env=env, log=log).wait()
+        server = Server(release, port, command=command, models=temp / "models", env=env, log=log)
+        try:
+            return server.wait()
+        except BaseException:  # nobody else knows about it yet
+            server.stop()
+            raise
 
     def one(d):
         for release in (stable, load_release(root / d.canary)):
@@ -59,6 +64,11 @@ def pipeline(session, command, temp, *, root=ROOT, fetch=fetch_model.fetch):
         driver = drill.Processes(work, real_server, root=root, register=session.add_server)
         try:
             summary = drill.run_drill(d, driver, out, inputs, models="real")
+            # neither says anything about the release: the infrastructure failed, or the drill did not happen
+            if summary["actual"]["decision"] == "PAUSE" and "PAUSE" not in d.expect:
+                raise RuntimeError(f"{d.name}: the rollout stayed in PAUSE, the model servers are not healthy")
+            if d.act and summary["acted_at"] is None:
+                raise RuntimeError(f"{d.name}: the rollout ended before the drill could act")
         except BaseException:
             with session.lock:  # after close() the results are packed already
                 if not session.closed:

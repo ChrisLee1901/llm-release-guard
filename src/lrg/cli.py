@@ -9,7 +9,7 @@ import hashlib
 import io
 import json
 import sys
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from lrg.core.config import load_contract, load_release, release_id
@@ -214,9 +214,16 @@ def _canary_parser(commands):
             command.add_argument("--gateway-url", help="used to confirm a rollback")
 
 
+def _version():
+    try:
+        return version("llm-release-guard")
+    except PackageNotFoundError:  # run from the sources, as the Kaggle notebooks do
+        return "unknown"
+
+
 def _parser():
     parser = Parser(prog="lrg", description="Release gate for LLM changes.")
-    parser.add_argument("--version", action="version", version=version("llm-release-guard"))
+    parser.add_argument("--version", action="version", version=_version())
     commands = parser.add_subparsers(required=True, metavar="command")
     command = commands.add_parser("run", help="call the model of a release", description="call the model of a release")
     command.set_defaults(run=_run)
