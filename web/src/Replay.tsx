@@ -29,6 +29,23 @@ export function Replay({ id }: { id?: string }) {
   );
 }
 
+/** One link per recorded release; also the list on the first screen. */
+export function CaseLinks({ records, current }: { records: Index["records"]; current?: Index["records"][number] }) {
+  const { lang } = useI18n();
+  return (
+    <ul>
+      {records.map((r) => (
+        <li key={r.id}>
+          <a href={`#/replay/${r.id}`} aria-current={r === current ? "page" : undefined}>
+            <span>{r.title[lang]}</span>
+            <VerdictBadge decision={r.decision} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Cases({ index, id }: { index: Index; id?: string }) {
   const { t, lang } = useI18n();
   // only an id from the index is ever put in a URL
@@ -36,16 +53,7 @@ function Cases({ index, id }: { index: Index; id?: string }) {
   return (
     <div className="replay">
       <nav aria-label={t("replay.list")} className="case-list">
-        <ul>
-          {index.records.map((r) => (
-            <li key={r.id}>
-              <a href={`#/replay/${r.id}`} aria-current={r === entry ? "page" : undefined}>
-                <span>{r.title[lang]}</span>
-                <VerdictBadge decision={r.decision} />
-              </a>
-            </li>
-          ))}
-        </ul>
+        <CaseLinks records={index.records} current={entry} />
       </nav>
       <label className="case-select">
         {t("replay.pick")}

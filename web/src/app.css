@@ -363,8 +363,6 @@ details[open] > summary::before {
 /* evidence */
 section,
 .case,
-.home-claim,
-.home-proof,
 form,
 .result {
   display: grid;
@@ -373,14 +371,9 @@ form,
   align-content: start;
 }
 .case,
-.home-claim,
-.home-proof,
 form,
 .result {
   gap: var(--s6);
-}
-.home-claim .verdict {
-  justify-self: start;
 }
 .reasons {
   display: grid;
@@ -650,7 +643,75 @@ form > .button-main {
   gap: var(--s12);
 }
 
+/* first screen */
+main > .hero:first-child {
+  margin-top: calc(-1 * var(--s8));
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+  padding-block: var(--s8);
+}
+.hero > section {
+  padding-top: var(--s3);
+}
+.hero h1 {
+  font-size: clamp(2.125rem, 1.3rem + 3.4vw, 4rem);
+  line-height: 1.18;
+}
+.hero-claim,
+.hero-claim > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  align-content: start;
+}
+.hero-claim {
+  gap: var(--s6);
+}
+.lede {
+  max-width: 62ch;
+  font-size: 1.125rem;
+}
+.hero .actions {
+  flex-direction: column;
+}
+.hero .chart {
+  border: 0;
+  padding-inline: 0;
+}
+.recorded ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+}
+.recorded a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  height: 100%;
+  min-height: 56px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+}
+.recorded a:hover {
+  background: var(--well);
+}
+
 @media (min-width: 720px) {
+  .recorded ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero .actions {
+    flex-direction: row;
+  }
   footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -676,11 +737,18 @@ form > .button-main {
     padding-inline: var(--s3);
   }
   main {
+    gap: var(--s12) 0;
     padding: var(--s12) 0 var(--s16);
   }
-  .home {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  main > .hero:first-child {
+    margin-top: calc(-1 * var(--s12));
+  }
+  .hero {
+    gap: var(--s4);
+    padding-block: var(--s6) var(--s8);
+  }
+  .hero-claim {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--s12);
   }
   .legend {
@@ -705,13 +773,6 @@ form > .button-main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 1023px) {
-  .home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s12);
-  }
-}
 @media (forced-colors: active) {
   .chart .interval,
   .chart .weight-line,
@@ -733,6 +794,7 @@ form > .button-main {
   .button,
   .tabs a,
   .case-list a,
+  .recorded a,
   .drop,
   tbody tr > * {
     transition:
