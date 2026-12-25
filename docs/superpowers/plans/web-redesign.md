@@ -253,7 +253,7 @@ Lệnh kiểm chung **(K)**: `pnpm -C web typecheck && pnpm -C web test && pnpm 
 - [x] **Task 4. Màn 1.** `web/src/Home.tsx`, `web/src/Replay.tsx` (tách `CaseLinks`), hai file i18n, `web/e2e/replay.spec.ts:50`. **Kiểm:** (K); ở 1440×900 thấy H1, kết luận và cả ba hàng của biểu đồ mà không cuộn; lệnh khớp từng chữ với `README.md`.
 - [x] **Task 5. Màn 2 và canary.** `web/src/Replay.tsx`, `web/src/Canary.tsx`, `web/src/app.css`. **Kiểm:** (K); mở ca `massive-json-wrong-template-100` và `summary-free-16-tokens` ở hai cỡ; chữ "mô phỏng" thấy được mà không cần mở thẻ nào.
 - [x] **Task 6. Màn kết quả.** `web/src/Results.tsx`, `web/src/app.css`, hai file i18n. `RateChart`, nhãn quyết định, cột cố định. Thêm một unit test: `RateChart` hiện đúng `k/n` của dữ liệu giả và không vỡ khi khoảng là `null`. **Kiểm:** (K); đối chiếu tám cặp `k/n` với bảng trong `README.md`.
-- [ ] **Task 7. Màn tự thử.** `web/src/try/TryPage.tsx`, `web/src/app.css`. Đổi thứ tự, ô trống, vạch chờ. **Kiểm:** (K), nhất là `try.spec.ts` ở cả hai cỡ; bàn phím đi theo đúng thứ tự nhìn thấy.
+- [x] **Task 7. Màn tự thử.** `web/src/try/TryPage.tsx`, `web/src/app.css`. Đổi thứ tự, ô trống, vạch chờ. **Kiểm:** (K), nhất là `try.spec.ts` ở cả hai cỡ; bàn phím đi theo đúng thứ tự nhìn thấy.
 - [ ] **Task 8. Rà và ghi lại.** `docs/design-system.md` viết lại theo mục 3–8. Chụp 5 trang × hai nền × 390 và 1440, xem từng ảnh; thử thêm 768 px, tiếng Anh, và `forced-colors`. Chạy `hallmark audit web/src` và sửa lỗi mức Critical, Major. Đo dung lượng font đã tải ở màn 1; quá 300 KB thì quay lại `wght.css` và bỏ độ rộng chữ. **Kiểm:** (K); `git diff --stat main` chỉ có `web/`, `docs/design-system.md` và file plan này.
 
 ## 11. Rủi ro và phần bỏ qua

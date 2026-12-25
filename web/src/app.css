@@ -732,6 +732,25 @@ legend {
 form > .button-main {
   justify-self: start;
 }
+form {
+  padding: var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+/* long sample names wrap on a narrow phone */
+form .actions .button {
+  padding-block: var(--s2);
+  white-space: normal;
+}
+.result {
+  position: relative;
+}
+.result[data-empty="true"] {
+  padding: var(--s4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-lg);
+}
 .try {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -876,6 +895,14 @@ main > .hero:first-child {
   .try {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  form {
+    padding: var(--s6);
+  }
+  .result[data-empty="true"] {
+    position: sticky;
+    top: var(--s4);
+    align-self: start;
+  }
 }
 @media (forced-colors: active) {
   .chart .interval,
@@ -923,6 +950,21 @@ main > .hero:first-child {
   .chart .weight-line {
     stroke-dasharray: 1;
     animation: trace 700ms var(--ease-out) backwards;
+  }
+  /* something is being waited for; the status line says what */
+  .result[data-busy="true"]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 30%;
+    border-top: 3px solid var(--accent);
+    animation: wait 1.2s ease-in-out infinite alternate;
+  }
+}
+@keyframes wait {
+  to {
+    transform: translateX(233%);
   }
 }
 @keyframes draw {

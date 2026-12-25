@@ -162,6 +162,17 @@ export default function TryPage() {
               {t("try.contract.edit.help")}
             </p>
           </details>
+          <fieldset>
+            <legend>{t("try.samples")}</legend>
+            <div className="actions">
+              {(Object.keys(SAMPLES) as Sample[]).map((name) => (
+                <button key={name} type="button" className="button" disabled={busy} onClick={() => sample(name)}>
+                  {t(`try.sample.${name}`)}
+                </button>
+              ))}
+            </div>
+            <p className="small">{t("try.samples.text")}</p>
+          </fieldset>
           <p>{t("try.private")}</p>
           <div className="drops">
             <Drop title={t("try.stable")} file={stable} onFile={(f) => take("stable", f)} />
@@ -174,17 +185,6 @@ export default function TryPage() {
               {EXAMPLE}
             </pre>
           </details>
-          <fieldset>
-            <legend>{t("try.samples")}</legend>
-            <div className="actions">
-              {(Object.keys(SAMPLES) as Sample[]).map((name) => (
-                <button key={name} type="button" className="button" disabled={busy} onClick={() => sample(name)}>
-                  {t(`try.sample.${name}`)}
-                </button>
-              ))}
-            </div>
-            <p className="small">{t("try.samples.text")}</p>
-          </fieldset>
           {problem && <ErrorBox>{problem}</ErrorBox>}
           <button
             type="submit"
@@ -199,7 +199,7 @@ export default function TryPage() {
           </p>
           {broken && <ErrorBox retry={restart}>{t(`try.error.${status}`)}</ErrorBox>}
         </form>
-        <section className="result">
+        <section className="result" data-empty={!answer} data-busy={busy || status === "loading"}>
           <h2 ref={heading} tabIndex={-1}>
             {t("try.result")}
           </h2>
