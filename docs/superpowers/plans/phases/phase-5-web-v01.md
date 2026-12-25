@@ -53,15 +53,15 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 
 **Files:** Create `web/` (Vite, React, TypeScript strict), `web/src/{Replay,VerdictBadge,IntervalChart}.tsx`, `web/src/i18n/{vi,en}.json`; Test `web/src/**/*.test.tsx`, `web/e2e/replay.spec.ts`
 
-- [ ] `base: "/llm-release-guard/"`; điều hướng bằng hash để tải lại trang không 404.
-- [ ] Test: output `<img src=x onerror=alert(1)>` hiện nguyên văn dạng chữ; không dùng `dangerouslySetInnerHTML`; hai file ngôn ngữ đủ khoá như nhau; dữ liệu lỗi thì hiện thông báo và nút thử lại.
-- [ ] Mỗi ca ghi rõ "đã ghi ngày ..., trên phần cứng ...", tên file model hai bên (`model`) và số câu; không để người xem tưởng đang chạy trực tiếp.
-- [ ] `web/public/data/` đã có sẵn từ Task 3.4: tạo khung Vite mà không xoá nó. Bản ghi do `scripts/export_replay.py` sinh, không sửa tay.
-- [ ] Câu sai: ghi "hiện 20 trên `failures_total`". Ca `PROMOTE` cũng có câu sai, phải giải thích là bản tốt vẫn sai vài câu. `summary-free` có danh sách rỗng nhưng `failures_total` > 0: ghi "không hiện vì giấy phép", không ghi "không có câu sai". `expected` có thể là chuỗi, danh sách hoặc object.
-- [ ] Biểu đồ vẽ cả mốc 0 và `-margin` (lấy từ contract). Ca sai template ghi rõ 100 câu là `HOLD`, cùng bản đó trên 600 câu là `ROLLBACK`. Ca `qa-short` ghi F1 nền chỉ 0,37.
-- [ ] Mọi mã trong `verdict.reasons` có câu giải thích ở cả hai ngôn ngữ; test quét tám bản ghi và bảng mã ở `00-shared.md`.
-- [ ] Hiện nguồn và giấy phép cạnh mỗi ca theo `data/ATTRIBUTION.md` (MASSIVE CC BY 4.0, XQuAD CC BY-SA 4.0, BFCL Apache 2.0).
-- [ ] Thêm job `web` vào `ci.yml` (`pnpm install --frozen-lockfile`, kiểm kiểu, unit test, build, Playwright) và cho `ci-ok` phụ thuộc nó; bật CodeQL JavaScript và Dependabot `npm`.
+- [x] `base: "/llm-release-guard/"`; điều hướng bằng hash để tải lại trang không 404.
+- [x] Test: output `<img src=x onerror=alert(1)>` hiện nguyên văn dạng chữ; không dùng `dangerouslySetInnerHTML`; hai file ngôn ngữ đủ khoá như nhau; dữ liệu lỗi thì hiện thông báo và nút thử lại.
+- [x] Mỗi ca ghi rõ "đã ghi ngày ..., trên phần cứng ...", tên file model hai bên (`model`) và số câu; không để người xem tưởng đang chạy trực tiếp.
+- [x] `web/public/data/` đã có sẵn từ Task 3.4: tạo khung Vite mà không xoá nó. Bản ghi do `scripts/export_replay.py` sinh, không sửa tay.
+- [x] Câu sai: ghi "hiện 20 trên `failures_total`". Ca `PROMOTE` cũng có câu sai, phải giải thích là bản tốt vẫn sai vài câu. `summary-free` có danh sách rỗng nhưng `failures_total` > 0: ghi "không hiện vì giấy phép", không ghi "không có câu sai". `expected` có thể là chuỗi, danh sách hoặc object.
+- [x] Biểu đồ vẽ cả mốc 0 và `-margin` (lấy từ contract). Ca sai template ghi rõ 100 câu là `HOLD`, cùng bản đó trên 600 câu là `ROLLBACK`. Ca `qa-short` ghi F1 nền chỉ 0,37.
+- [x] Mọi mã trong `verdict.reasons` có câu giải thích ở cả hai ngôn ngữ; test quét tám bản ghi và bảng mã ở `00-shared.md`.
+- [x] Hiện nguồn và giấy phép cạnh mỗi ca theo `data/ATTRIBUTION.md` (MASSIVE CC BY 4.0, XQuAD CC BY-SA 4.0, BFCL Apache 2.0).
+- [ ] Thêm job `web` vào `ci.yml` (`pnpm install --frozen-lockfile`, kiểm kiểu, unit test, build, Playwright) và cho `ci-ok` phụ thuộc nó; bật CodeQL JavaScript và Dependabot `npm`. *(Đã viết job `web` và `pages.yml`, chưa chạy trên GitHub. Còn: thêm `javascript-typescript` vào `codeql.yml` và `npm` ở `/web` vào `dependabot.yml` sau khi gộp nhánh `phase-4`, nơi hai file đó được tạo.)*
 
 ### Task 5.3: Tự thử trong trình duyệt 🤖
 
@@ -69,16 +69,16 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 **Consumes:** `parse_contract`, `read_rows`, `pair`, `decide`, `find_failures`, `verdict_json`, `verdict_markdown`.
 **Produces:** `src/lrg/core/browser.py`: `run(contract_toml: str, stable: str, candidate: str) -> str`, trả JSON `{ok: true, verdict, failures, markdown: {vi, en}}` hoặc `{ok: false, error, line}`.
 
-- [ ] Pyodide 314.0.8 tự host cùng trang, chạy trong Web Worker, chỉ tải khi mở màn này. Nạp wheel của repo bằng `unpackArchive`.
-- [ ] Có 5 mẫu contract chọn sẵn và nút "dùng file mẫu". File mẫu là bản sao nhỏ của kết quả thật cho MASSIVE, ghi nguồn, hoặc `examples/` (dữ liệu tự viết, phải ghi rõ là không phải output của model). Không dùng dữ liệu WikiLingua (CC BY-NC-SA). `runs/` không có trên CI, nên file mẫu phải được commit. Giới hạn 10 MB và 20.000 dòng mỗi file, báo trước khi xử lý.
-- [ ] Test: ba cặp file mẫu cho kết luận trùng khớp `lrg gate`; dòng hỏng thì hiện số dòng; `family="custom"` bị từ chối; khi xử lý không có request mạng nào.
-- [ ] Kết luận tải về được dạng JSON và Markdown.
+- [x] Pyodide 314.0.8 tự host cùng trang, chạy trong Web Worker, chỉ tải khi mở màn này. Nạp wheel của repo bằng `unpackArchive`.
+- [x] Có 5 mẫu contract chọn sẵn và nút "dùng file mẫu". File mẫu là bản sao nhỏ của kết quả thật cho MASSIVE, ghi nguồn, hoặc `examples/` (dữ liệu tự viết, phải ghi rõ là không phải output của model). Không dùng dữ liệu WikiLingua (CC BY-NC-SA). `runs/` không có trên CI, nên file mẫu phải được commit. Giới hạn 10 MB và 20.000 dòng mỗi file, báo trước khi xử lý.
+- [x] Test: ba cặp file mẫu cho kết luận trùng khớp `lrg gate`; dòng hỏng thì hiện số dòng; `family="custom"` bị từ chối; khi xử lý không có request mạng nào.
+- [x] Kết luận tải về được dạng JSON và Markdown.
 
 ### Task 5.4: Kiểm tra chất lượng 🤖
 
-- [ ] Playwright trên khổ 390 px và 1440 px: không tràn ngang, dùng được hoàn toàn bằng bàn phím, `prefers-reduced-motion` tắt chuyển động.
-- [ ] axe không có lỗi mức nghiêm trọng. Lighthouse trang đầu: Performance ≥ 90, Accessibility ≥ 95.
-- [ ] Chạy skill `design:accessibility-review` và sửa lỗi tìm được.
+- [x] Playwright trên khổ 390 px và 1440 px: không tràn ngang, dùng được hoàn toàn bằng bàn phím, `prefers-reduced-motion` tắt chuyển động.
+- [x] axe không có lỗi mức nghiêm trọng. Lighthouse trang đầu: Performance ≥ 90, Accessibility ≥ 95.
+- [x] Chạy skill `design:accessibility-review` và sửa lỗi tìm được.
 
 ### Task 5.5: Ra mắt v0.1 🤖
 
