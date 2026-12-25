@@ -109,4 +109,26 @@ Chưa có thay đổi nào.
 
 ## Kết quả
 
-Chưa chạy.
+Chạy ngày 2026-12-25, 2x Tesla T4 trên Kaggle (llama.cpp `b13701`), notebook build `e3bd3b3917df`, commit `75f771c`, không lỗi và không cảnh báo. Chấm bằng `scripts/check_run.py`.
+
+**Selftest:** cả 8 contract đạt (bản chạy lại `PROMOTE`, bản lỗi mẫu `ROLLBACK`).
+
+**25 bản đã đăng ký:**
+
+| | Tổng | Đúng | Sai | Giữ lại |
+|---|---|---|---|---|
+| Bản lỗi | 15 | bắt được 12 | bỏ sót 3 | 0 |
+| Bản vô hại | 10 | cho qua 9 | chặn nhầm 1 | 0 |
+
+| Ca sai | Kết luận | Chênh lệch đo được [khoảng 90%] |
+|---|---|---|
+| `massive-intent/bad-conflict` | bỏ sót | `match` +0,010 [-0,003; +0,023] |
+| `qa-short-v2/bad-hot` | bỏ sót | `f1` -0,008 [-0,029; +0,013] |
+| `tool-call-v2/bad-conflict` | bỏ sót | `call` -0,010 [-0,024; +0,004] |
+| `massive-json/good-q6` | chặn nhầm | `slots_f1` -0,013 [-0,022; -0,005], `intent` -0,003 [-0,012; +0,005] |
+
+- Ba ca "bỏ sót" không tụt đo được trên bộ này: nhãn "lỗi" là theo cách tạo. `bad-hot` chỉ chạy một seed.
+- Ca chặn nhầm là tụt nhỏ nhưng có thật trên bộ này (khoảng nằm hẳn dưới 0), dưới `margin`; luật `ROLLBACK` của cổng không xét độ lớn.
+- Không bản nào bị `ROLLBACK` chỉ vì `latency_up` hoặc `tokens_up`. Không bản vô hại nào có output giống hệt bản cũ.
+- `qa-short-v2/good-reworded` cao hơn bản cũ 27,9 điểm `f1`: prompt của `stable` trong contract này còn yếu. Không sửa, vì đã thấy kết quả.
+- Ngoài 25 bản: `massive-json/bad-wrong-template` trên `smoke` (100 câu) là `HOLD` `too_few_samples`, đúng thiết kế.
