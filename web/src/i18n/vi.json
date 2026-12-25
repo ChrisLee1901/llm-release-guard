@@ -161,6 +161,7 @@
   "results.versus.few": "Phần giữ kín chỉ có {bad} bản xấu, quá ít để kết luận về khả năng bắt lỗi.",
   "results.identical": "Có hơn 3 bản cho output giống hệt bản cũ, vượt mức đã đăng ký, nên bảng chính bỏ các bản đó.",
   "results.main": "Số chính: phần giữ kín",
+  "results.chart.note": "Trong biểu đồ, chấm là tỉ lệ đếm được, thanh là khoảng Wilson 95%. Bảng ngay dưới ghi đủ các số.",
   "results.main.note": "Trong ngoặc vuông là khoảng Wilson 95%. HOLD không tính là bắt đúng. Bản trong vùng xám (không rõ xấu hay tốt), bản không chạy được và bản thiếu dữ liệu không nằm trong bảng.",
   "results.other": "Các cách đếm khác",
   "results.counted.all": "{side}, tính cả bản có output giống hệt bản cũ",

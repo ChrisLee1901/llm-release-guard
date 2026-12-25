@@ -3,6 +3,7 @@ import { REPO } from "./sources";
 import { GATES, isReport, LAYERS, SIDES, type Gate, type Report, type Tally, type Tested } from "./types";
 import { Loaded, printable } from "./ui";
 import { useJson } from "./useJson";
+import { VerdictBadge } from "./VerdictBadge";
 
 // Empty until analyze.py has written docs/results.json: the build then ships that very file, nothing is copied by hand.
 const files = import.meta.glob<string>("../../docs/results.json", { query: "?url", import: "default", eager: true });
@@ -81,6 +82,8 @@ function Numbers({ report }: { report: Report }) {
       <section>
         <h2>{t("results.main")}</h2>
         {report.too_many_identical && <p>{t("results.identical")}</p>}
+        <RateChart counts={main["held-out"]} />
+        <p className="small">{t("results.chart.note")}</p>
         <Counts title={t("results.main")} head="results.gate" names={GATES} counts={main["held-out"]} />
         <p className="small">{t("results.main.note")}</p>
         <details>
@@ -157,6 +160,53 @@ function Versus({ report }: { report: Report }) {
   );
 }
 
+const RATES = [
+  ["results.caught", "caught", "bad", "caught_95"],
+  ["results.blocked", "false_block", "false_block_n", "false_block_95"],
+] as const;
+
+/** The two rates of each gate with their intervals, all in one colour. Hidden from readers: the table below has it all. */
+export function RateChart({ counts }: { counts: Record<Gate, Tally> }) {
+  const { t, int, percent } = useI18n();
+  const at = (share: number) => `${share * 100}%`;
+  return (
+    <div className="rates" aria-hidden="true">
+      {RATES.map(([title, k, n, ci]) => (
+        <div className="rate-panel" key={title}>
+          <strong>{t(title)}</strong>
+          {GATES.map((gate) => {
+            const c = counts[gate];
+            const interval = c[ci];
+            return (
+              <div className="rate" key={gate}>
+                <span className="small">{t(`results.gate.${gate}`)}</span>
+                {interval ? (
+                  <>
+                    <svg width="100%" height="16">
+                      <line className="rate-axis" x1="0" x2="100%" y1="8" y2="8" />
+                      <line className="rate-range" x1={at(interval[0])} x2={at(interval[1])} y1="8" y2="8" />
+                      <circle className="rate-dot" cx={at(c[k] / c[n])} cy="8" r="6" />
+                    </svg>
+                    <span className="data">
+                      {int(c[k])}/{int(c[n])}
+                    </span>
+                  </>
+                ) : (
+                  <span className="small quiet">{t("results.empty")}</span>
+                )}
+              </div>
+            );
+          })}
+          <div className="rate-scale data">
+            <span>{percent(0)}</span>
+            <span>{percent(1)}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Counts<Name extends string>({
   title,
   head,
@@ -173,7 +223,7 @@ function Counts<Name extends string>({
     interval ? `${k}/${n} = ${percent(k / n)} [${interval.map(percent).join("; ")}]` : t("results.empty");
   const columns = ["caught", "missed", "held_bad", "blocked", "passed", "held_good", "ops_right"] as const;
   return (
-    <div className="table-scroll" tabIndex={0} role="group" aria-label={title}>
+    <div className="table-scroll pinned" tabIndex={0} role="group" aria-label={title}>
       <table>
         <thead>
           <tr>
@@ -216,13 +266,13 @@ function Releases({ releases }: { releases: Tested[] }) {
   };
   const decision = (r: Tested, gate: Gate | "canary") => {
     const verdict = r.gates[gate];
-    return verdict ? printable(verdict.decision) : t("results.missing");
+    return verdict ? <VerdictBadge decision={printable(verdict.decision)} /> : t("results.missing");
   };
   return (
     <section>
       <h2>{t("results.releases")}</h2>
       <p className="small">{t("results.releases.note")}</p>
-      <div className="table-scroll" tabIndex={0} role="group" aria-label={t("results.releases")}>
+      <div className="table-scroll pinned" tabIndex={0} role="group" aria-label={t("results.releases")}>
         <table>
           <thead>
             <tr>

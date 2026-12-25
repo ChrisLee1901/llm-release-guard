@@ -528,6 +528,8 @@ th {
   font-weight: 600;
 }
 thead th {
+  vertical-align: bottom;
+  white-space: normal;
   color: var(--muted);
 }
 th small {
@@ -535,6 +537,74 @@ th small {
   max-width: 24ch;
   font-weight: 400;
   white-space: normal;
+}
+
+@media (min-width: 720px) {
+  .pinned tr > :first-child {
+    position: sticky;
+    left: 0;
+    background: var(--panel);
+  }
+  .pinned tbody tr:hover > :first-child {
+    background: var(--well);
+  }
+}
+
+/* results */
+.rates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+}
+.rate-panel {
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+  padding: var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.rate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6ch;
+  align-items: center;
+  column-gap: var(--s4);
+}
+.rate > .small {
+  grid-column: 1 / -1;
+}
+.rate svg {
+  display: block;
+  overflow: visible;
+}
+.rate .data {
+  text-align: right;
+}
+.rate-axis {
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+.rate-range {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.rate-dot {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.rate-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-right: calc(6ch + var(--s4));
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+@media (min-width: 720px) {
+  .rates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* canary */
@@ -814,8 +884,12 @@ main > .hero:first-child {
   .chart .margin {
     stroke: CanvasText;
   }
-  .chart .dot {
+  .chart .dot,
+  .rate-dot {
     fill: CanvasText;
+  }
+  .rate-range {
+    stroke: CanvasText;
   }
   .chart .tolerance,
   .chart .area {

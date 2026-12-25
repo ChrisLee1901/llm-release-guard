@@ -161,6 +161,7 @@
   "results.versus.few": "Bad releases in the held-out part: {bad}. That is too few to conclude how well faults are caught.",
   "results.identical": "More than 3 releases gave exactly the stable output, over the registered limit, so the main table leaves them out.",
   "results.main": "Main numbers: held-out part",
+  "results.chart.note": "In the chart, the dot is the counted rate and the bar its 95% Wilson interval. The table below has every number.",
   "results.main.note": "Square brackets hold the 95% Wilson interval. HOLD does not count as caught. Releases in the grey zone (not clearly bad or good), releases that cannot run and releases without data are not in the table.",
   "results.other": "Other ways to count",
   "results.counted.all": "{side}, including releases with exactly the stable output",
