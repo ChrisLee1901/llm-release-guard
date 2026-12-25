@@ -8,7 +8,7 @@ from llama import FakeLlama
 from lrg.core.config import load_contract, load_release, release_id
 from lrg.core.gate import decide
 from lrg.core.io import pair, read_rows
-from lrg.run.runner import load_split, run_split
+from lrg.run.runner import load_examples, load_split, run_split
 
 ROOT = Path(__file__).parents[2]
 RELEASE = load_release(ROOT / "releases/massive-json/bad-half-labels.toml")  # no examples: fast prompts
@@ -35,6 +35,18 @@ def test_rows_are_valid_gate_input(tmp_path):
     assert got[0].expected == ITEMS[0]["expected"] and got[0].slices == tuple(ITEMS[0]["slices"])
     assert got[0].latency_ms == 150.0 and got[0].completion_tokens == 9
     assert {r["release_id"] for r in rows(tmp_path / "a.jsonl")} == {summary.release_id}
+
+
+def test_examples_come_from_the_file_the_release_names(tmp_path):
+    (tmp_path / "data/splits").mkdir(parents=True)
+    for path, word in (("data/splits/examples.jsonl", "a"), ("pool.jsonl", "b")):
+        (tmp_path / path).write_text(json.dumps({"input": word, "expected": word}) + "\n", encoding="utf-8")
+    default = replace(RELEASE, prompt={"examples": 1})
+    own = replace(RELEASE, prompt={"examples": 1, "examples_file": "pool.jsonl"})
+    pools = [load_examples(r, tmp_path) for r in (default, own)]
+    assert [p.rows[0]["input"] for p in pools if p] == ["a", "b"]
+    assert load_examples(default, tmp_path) is pools[0]  # shared, not built again
+    assert load_examples(replace(RELEASE, prompt={"examples": 0}), tmp_path) is None
 
 
 def test_warm_up_sends_the_first_row_once_and_records_nothing(tmp_path):

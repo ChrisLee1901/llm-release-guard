@@ -36,7 +36,7 @@ def test_index_matches_the_files():
     index = read("index")
     ids = [entry["id"] for entry in index["records"]]
     assert index["schema"] == 1 and len(set(ids)) == 8
-    assert {p.stem for p in DATA.glob("*.json")} == {*ids, "index"}
+    assert {p.stem for p in DATA.glob("*.json")} == {*ids, "index", "canary"}
     for entry, record in zip(index["records"], records(), strict=True):
         assert entry == {
             "id": record["id"],

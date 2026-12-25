@@ -1,0 +1,23 @@
+# The only place that says which release is for tuning and which is held out. Fixed before any run: protocol.md.
+# The families say how a release was made. Whether it is bad or good is measured on the truth rows.
+
+[tune]
+labels-prompt-examples = [
+    "json-wrong-examples", "json-missing-labels", "intent-wrong-examples", "intent-conflict", "qa-conflict",
+]
+tokens-sampling = ["json-32-tokens", "json-card-params", "intent-hot", "summary-192-tokens"]
+quantization = ["json-iq3", "intent-q2", "tool-iq2"]
+harmless = [
+    "json-10-examples", "json-reworded", "json-q6", "json-q8xl", "json-512-tokens",
+    "intent-10-examples", "intent-reworded", "intent-q6", "intent-q8xl", "intent-rerun",
+    "qa-reworded", "summary-q6",
+]
+
+[held-out]
+chat-template = ["json-alpaca-template", "intent-vicuna-template", "qa-gemma-template"]
+old-prompt = ["json-old-prompt", "intent-old-prompt", "tool-old-prompt"]
+one-group = ["json-no-email", "intent-no-play"]
+harmless = [
+    "json-6-examples", "json-reworded-2", "json-q6xl", "intent-6-examples", "intent-reworded-2",
+    "qa-q5", "summary-reworded-2", "tool-q6xl",
+]

@@ -17,6 +17,7 @@ READ = {"contents": "read"}
 MAY_WRITE = {
     ("codeql.yml", "analyze"): {"contents": "read", "security-events": "write"},
     ("release.yml", "publish"): {"contents": "write"},
+    ("release.yml", "image-publish"): {"packages": "write"},  # pushes the image built without that right
     ("pages.yml", "deploy"): {"pages": "write", "id-token": "write"},
 }
 

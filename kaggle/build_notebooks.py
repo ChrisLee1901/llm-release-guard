@@ -1,4 +1,4 @@
-"""Build kaggle/phase0.ipynb, run.ipynb, canary.ipynb and drill.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
+"""Build every kaggle/*.ipynb from the sources. Run: python kaggle/build_notebooks.py"""
 
 import base64
 import bz2
@@ -39,7 +39,10 @@ def build():
     return notebook(cells, version)
 
 
-def build_run(module="run", extra=(), setup=()):
+def build_run(module="run", extra=(), setup=(), start=None):
+    start = start or (
+        "env = phase0.environment(devices, VERSION)\n"
+        f"phase0.main(command, env, previous=phase0.previous_output(), pipeline={module}.pipeline)")
     root = KAGGLE.parent
     files = {p.relative_to(root).as_posix(): text(p) for pattern in (*RUN, *extra) for p in sorted(root.glob(pattern))}
     files = {name: source for name, source in files.items() if not name.startswith(PR_GATE)}
@@ -55,8 +58,7 @@ def build_run(module="run", extra=(), setup=()):
         *setup,
         f"import phase0\nimport {module}\n\n"
         "command = phase0.install(Path('/kaggle/temp'))\ndevices = phase0.check_gpus(command)",
-        f"env = phase0.environment(devices, {version!r})\n"
-        f"phase0.main(command, env, previous=phase0.previous_output(), pipeline={module}.pipeline)",
+        start.replace("VERSION", repr(version)),
         "print(phase0.message())",
     ], version)
 
@@ -83,6 +85,19 @@ def build_drill():
     return build_run("drills", extra=extra, setup=(gateway_packages(),))
 
 
+def build_experiment():
+    # with __init__.py and first on the path, no installed package named experiments can take its place
+    extra = ("experiments/__init__.py", *(f"experiments/gate/{name}" for name in (
+        "__init__.py", "run.py", "build_examples.py", "jobs.json", "releases/*.toml")))
+    # scripts/kaggle_run.py fills this cell in when it pushes: the tag cannot be known in the commit it points to
+    settings = 'PROTOCOL, PILOT, QUOTA_H = "", False, 0.0'
+    check = ("import re\n\nif not re.fullmatch('[0-9a-f]{40}', PROTOCOL):\n"
+             "    raise RuntimeError('no commit of the tag protocol-v1: push this notebook with scripts/kaggle_run.py')\n"
+             "sys.path.insert(0, str(root))")
+    return build_run("experiments.gate.run", extra=extra, setup=(settings, check, gateway_packages()),
+                     start="experiments.gate.run.main(command, devices, VERSION, PROTOCOL, PILOT, QUOTA_H)")
+
+
 def notebook(cells, version):
     content = {
         "cells": [
@@ -105,5 +120,5 @@ def notebook(cells, version):
 
 if __name__ == "__main__":
     for name, source in (("phase0", build()), ("run", build_run()), ("canary", build_canary()),
-                         ("drill", build_drill())):
+                         ("drill", build_drill()), ("experiment", build_experiment())):
         (KAGGLE / f"{name}.ipynb").write_text(source, encoding="utf-8", newline="\n")

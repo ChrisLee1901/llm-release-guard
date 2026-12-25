@@ -13,8 +13,8 @@ import build_data
 import fetch_model
 from lrg.core.config import load_release, release_id
 from lrg.run.client import WARM_UP, chat
-from lrg.run.prompt import Examples, build_request
-from lrg.run.runner import load_split, result_row
+from lrg.run.prompt import build_request
+from lrg.run.runner import load_examples, load_split, result_row
 from lrg.run.server import Server, ServerDied
 from phase0 import LLAMA, on_both_gpus, server_env
 from session import Stop
@@ -22,6 +22,11 @@ from session import Stop
 ROOT = Path(__file__).resolve().parents[2]  # same layout here and on Kaggle
 MAX_TIMEOUTS = 3  # in a row: the server is hung
 DOWNLOAD_LOCK = threading.Lock()  # both GPU workers may want the same file
+
+
+class Refused(ServerDied):
+    """The server never came up, or answers no request at all: what a broken configuration looks like."""
+
 
 Job = namedtuple("Job", "id spec release release_id items bodies")
 
@@ -36,10 +41,10 @@ def load_jobs(root=ROOT):
 
 def plan(specs, root=ROOT):
     """Everything each job will send. The id also hashes the bodies, so changed code or data is a new job."""
-    examples, jobs = Examples(load_split("examples", root)), []
+    jobs = []
     for spec in specs:
         release = load_release(root / spec["release"])
-        items = load_split(spec["split"], root)
+        examples, items = load_examples(release, root), load_split(spec["split"], root)
         bodies = {i["id"]: build_request(release, i, examples, root) for i in items}
         sent = hashlib.sha256(json.dumps(bodies, ensure_ascii=False).encode()).hexdigest()[:8]
         rid = release_id(release, root)
@@ -70,6 +75,65 @@ def phase0_differences(rows, root=ROOT):
     return [i for i in expected.keys() | got.keys() if expected.get(i) != got.get(i)]
 
 
+def refuses(reply):
+    return reply.get("error", "").startswith(("rejected", "HTTP"))
+
+
+def measure(session, command, temp, job, gpu, fetch):
+    """One job on a server of its own."""
+    if session.is_done(job.id):
+        return
+    with DOWNLOAD_LOCK:
+        fetch(job.release.model, temp / "models")
+    # shortcut: fixed 900 s guess for start and warm-up (Phase 0 measured up to 262 s)
+    if not session.can_start(900):
+        raise Stop
+    print(f"{job.id}: {job.spec['release']} {part(job.spec)} on GPU {gpu}", flush=True)
+    server = Server(job.release, 8081 + gpu, command=command, models=temp / "models",
+                    env=server_env(command, gpu), log=session.logs / f"{job.id}.log")
+    session.add_server(server)
+    timeouts = 0
+
+    def call(item):
+        nonlocal timeouts
+        reply = chat(server.url, job.bodies[item["id"]])
+        timeouts = timeouts + 1 if reply.get("error") == "timeout" else 0
+        if "error" in reply and (timeouts == MAX_TIMEOUTS or not server.alive()):
+            raise ServerDied(f"{server.url}: {reply['error']}")
+        row = {**result_row(job.release, job.release_id, item, reply), "gpu": gpu, "session": session.number}
+        # the same request is refused again: final now, not after one more session
+        return {**row, "attempt": 2} if reply.get("error", "").startswith("rejected") else row
+
+    try:
+        try:
+            server.wait()
+        except ServerDied as e:
+            raise Refused(str(e)) from e
+        # not recorded: fills the prompt cache
+        reply = chat(server.url, job.bodies[job.items[0]["id"]], WARM_UP)
+        if "error" in reply and not server.alive():  # it was healthy, and the first request killed it
+            raise Refused(f"{server.url}: {reply['error']}")
+        if refuses(reply) and refuses(chat(server.url, job.bodies[job.items[-1]["id"]], WARM_UP)):
+            raise Refused(f"{server.url}: {reply['error']}")  # e.g. a chat template that cannot be rendered
+        session.run_job(job.id, job.items, call)
+    finally:
+        server.stop()
+
+
+def attempt(session, command, temp, job, gpu, fetch):
+    """Two tries. Returns what went wrong when both failed, and leaves the job open; otherwise []."""
+    failures = []
+    for _ in range(2):
+        try:
+            measure(session, command, temp, job, gpu, fetch)
+            return []
+        except (ServerDied, OSError) as e:  # OSError: the model download failed
+            failures.append(e)
+            print(f"{job.id}: {e!r}", flush=True)
+    print(f"{job.id}: left open for the next session", flush=True)
+    return failures
+
+
 def pipeline(session, command, temp, *, root=ROOT, specs=None, fetch=fetch_model.fetch):
     specs = specs or load_jobs(root)
     build_splits(specs, root)
@@ -77,47 +141,8 @@ def pipeline(session, command, temp, *, root=ROOT, specs=None, fetch=fetch_model
     for job in jobs:
         session.plan(job.id, job.items)
 
-    def serve(job, gpu):
-        if session.is_done(job.id):
-            return
-        with DOWNLOAD_LOCK:
-            fetch(job.release.model, temp / "models")
-        # shortcut: fixed 900 s guess for start and warm-up (Phase 0 measured up to 262 s)
-        if not session.can_start(900):
-            raise Stop
-        print(f"{job.id}: {job.spec['release']} {part(job.spec)} on GPU {gpu}", flush=True)
-        server = Server(job.release, 8081 + gpu, command=command, models=temp / "models",
-                        env=server_env(command, gpu), log=session.logs / f"{job.id}.log")
-        session.add_server(server)
-        timeouts = 0
-
-        def call(item):
-            nonlocal timeouts
-            reply = chat(server.url, job.bodies[item["id"]])
-            timeouts = timeouts + 1 if reply.get("error") == "timeout" else 0
-            if "error" in reply and (timeouts == MAX_TIMEOUTS or not server.alive()):
-                raise ServerDied(f"{server.url}: {reply['error']}")
-            row = {**result_row(job.release, job.release_id, item, reply), "gpu": gpu}
-            # the same request is refused again: final now, not after one more session
-            return {**row, "attempt": 2} if reply.get("error", "").startswith("rejected") else row
-
-        try:
-            server.wait()
-            chat(server.url, job.bodies[job.items[0]["id"]], WARM_UP)  # not recorded: fills the prompt cache
-            session.run_job(job.id, job.items, call)
-        finally:
-            server.stop()
-
-    def one(job, gpu):
-        for _ in range(2):
-            try:
-                return serve(job, gpu)
-            except (ServerDied, OSError) as e:  # OSError: the model download failed
-                print(f"{job.id}: {e!r}", flush=True)
-        print(f"{job.id}: left open for the next session", flush=True)
-
     def both(todo):
-        on_both_gpus([lambda gpu, job=job: one(job, gpu) for job in todo])
+        on_both_gpus([lambda gpu, job=job: attempt(session, command, temp, job, gpu, fetch) for job in todo])
 
     checks = [j for j in jobs if (j.spec["release"], part(j.spec)) == ("releases/massive-json/stable.toml", "smoke")]
     both(checks)

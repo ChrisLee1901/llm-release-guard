@@ -80,7 +80,7 @@ Tiêu đề không nghiêng, `text-wrap: balance`, `overflow-wrap: anywhere`. Kh
 | | 390 px (dưới 720) | 1440 px (từ 1024) |
 |---|---|---|
 | Khung | lề 16px, một cột | rộng tối đa 1200px, giữa trang, lề 32px |
-| Đầu trang | hàng 1: tên và nút VI/EN, sáng/tối; hàng 2: ba tab chia đều | một hàng: tên, ba tab, hai nút |
+| Đầu trang | hàng 1: tên và nút VI/EN, sáng/tối; hàng 2: năm tab, xuống dòng khi quá hẹp | một hàng: tên, năm tab, hai nút |
 | Màn 1 | H1, kết luận, câu ví dụ, biểu đồ, nút | trái 5/12: H1, kết luận, nút; phải 7/12: câu ví dụ, biểu đồ |
 | Màn 2 | `<select>` chọn ca ở trên, chi tiết ở dưới | danh sách 8 ca 320px bên trái (sticky), chi tiết bên phải |
 | Câu sai | xếp dọc: câu hỏi, mong đợi, bản cũ, bản mới | câu hỏi và mong đợi ở trên; bản cũ và bản mới hai cột bằng nhau |
@@ -88,7 +88,7 @@ Tiêu đề không nghiêng, `text-wrap: balance`, `overflow-wrap: anywhere`. Kh
 
 Từ 720 đến 1023 dùng bố cục một cột, câu sai và hai vùng thả đã chia hai cột. Cột lưới luôn là `minmax(0, 1fr)`. Trang không tràn ngang từ 320px. Khoảng cách: trong nhóm 8–12, giữa nhóm 24, giữa phần 48 (điện thoại) hoặc 64. Các phần ngăn bằng một đường `rule`; không lồng thẻ trong thẻ, không bóng đổ, không sọc màu cạnh trái.
 
-Tuyến: `#/`, `#/replay/<id>`, `#/try`. `id` lạ thì hiện thông báo và liên kết về danh sách. Đổi tuyến thì đưa focus về H1. Chân trang hai dòng: nguồn và giấy phép dữ liệu, liên kết repo.
+Tuyến: `#/`, `#/replay/<id>`, `#/canary`, `#/results`, `#/try`. `id` lạ thì hiện thông báo và liên kết về danh sách. Đổi tuyến thì đưa focus về H1. Chân trang hai dòng: nguồn và giấy phép dữ liệu, liên kết repo.
 
 ## 5. Bốn kết luận (`VerdictBadge`)
 
@@ -136,7 +136,7 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 
 `margin`, `alpha`, `min_samples`, `primary` **không có trong bản ghi**. Lấy từ `contracts/<contract>.toml` bằng `?raw` (Task 5.3 cũng cần chuỗi này) và đọc các dòng ở đầu file; test đủ năm contract. Không chép số vào TypeScript. Khi chạy dev cần `server.fs.allow: [".."]`.
 
-## 7. Ba màn
+## 7. Các màn
 
 **Màn 1, ca thật `massive-json-no-calendar`.** Mọi số đọc từ bản ghi.
 
@@ -157,6 +157,16 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 
 - Câu "File được xử lý trong trình duyệt, không gửi đi đâu." đặt ngay trên hai vùng thả, cỡ thân bài. Giới hạn 10 MB và 20.000 dòng ghi trong vùng thả.
 - "Dùng file mẫu" là nút phụ, cạnh nó ghi nguồn của mẫu.
+
+**Màn canary** (Task 9.4). Dữ liệu: `web/public/data/canary.json`, sinh bằng `scripts/export_canary.py` từ lượt chạy của ADR 0004. Luôn ghi ngày, phần cứng, số cặp câu và "traffic mô phỏng".
+
+- `WeightChart`: đường bậc thang 2px `ink` cho phần trăm traffic của bản mới, lưới ở đúng các mức 0/10/50/100, một chấm cho mỗi mốc. Hai ca dùng chung thang thời gian. Không tô theo kết luận; chữ kết luận ghi cạnh chấm.
+- Mỗi chấm hover và focus được như hàng của `IntervalChart`. Bảng "Từng bước" luôn mở và là bản chữ của biểu đồ: lúc, việc, điểm cũ → mới, kết luận.
+- Bộ điều khiển không ghi điểm ở mốc chưa kết luận, nên script tính lại từ câu trả lời đã ghi, và trang nói rõ điều đó.
+
+**Màn kết quả** (Task 9.4). Đọc thẳng `docs/results.json` do `experiments/gate/analyze.py` ghi, lấy lúc build. Chưa có file thì chỉ ghi "Chưa có kết quả nào được công bố", không có số nào. Số bịa để test chỉ nằm ở `tests/fakes/fake-results.json`.
+
+- Thứ tự: cảnh báo chạy thử hoặc thiếu dữ liệu; điều kiện đo; so với cổng của repo (cổng nào hơn cổng của repo thì nằm đầu); bảng phần giữ kín; các cách đếm khác; lớp canary; từng bản. Chỉ có bảng, không vẽ biểu đồ.
 
 ## 8. Thành phần chung
 

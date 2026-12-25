@@ -103,14 +103,15 @@ header {
   gap: var(--s2);
 }
 .tabs {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 1 / -1;
   grid-row: 2;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .tabs a {
   min-height: 44px;
-  padding: 8px var(--s3) 6px;
+  flex: 1 1 auto;
+  padding: 8px var(--s2) 6px;
   border-bottom: 2px solid transparent;
   text-align: center;
   text-decoration: none;
@@ -439,6 +440,17 @@ th small {
   white-space: normal;
 }
 
+/* canary */
+.rollout {
+  padding-top: var(--s6);
+  border-top: 1px solid var(--rule);
+}
+.steps tbody th {
+  min-width: 26ch;
+  font-weight: 400;
+  white-space: normal;
+}
+
 /* replay */
 .legend {
   display: grid;
@@ -551,9 +563,12 @@ form > .button-main {
     gap: var(--s8);
   }
   .tabs {
-    display: flex;
     grid-column: 2;
     grid-row: 1;
+  }
+  .tabs a {
+    flex-grow: 0;
+    padding-inline: var(--s3);
   }
   main {
     padding: var(--s16) 0;

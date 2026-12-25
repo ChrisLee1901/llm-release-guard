@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Canary } from "./Canary";
 import { Home } from "./Home";
 import { stored, useI18n, type Key } from "./i18n";
 import { Replay } from "./Replay";
+import { Results } from "./Results";
 import { ATTRIBUTION, REPO } from "./sources";
 import { asset } from "./useJson";
 
@@ -17,16 +19,18 @@ function useHash() {
   );
 }
 
-type Page = "home" | "replay" | "try";
+type Page = "home" | "replay" | "canary" | "results" | "try";
 function route(hash: string): { page: Page; id?: string } {
   const [page, id] = hash.replace(/^#\/?/, "").split("/");
   if (page === "replay") return { page, id: id || undefined };
-  return { page: page === "try" ? "try" : "home" };
+  return { page: TABS.find(([name]) => name === page)?.[0] ?? "home" };
 }
 
 const TABS: [Page, string, Key][] = [
   ["home", "#/", "nav.home"],
   ["replay", "#/replay", "nav.replay"],
+  ["canary", "#/canary", "nav.canary"],
+  ["results", "#/results", "nav.results"],
   ["try", "#/try", "nav.try"],
 ];
 
@@ -109,6 +113,8 @@ export function App() {
       <main ref={main} tabIndex={-1}>
         {page === "home" && <Home />}
         {page === "replay" && <Replay id={id} />}
+        {page === "canary" && <Canary />}
+        {page === "results" && <Results />}
         {page === "try" && (
           <Suspense fallback={null}>
             <TryPage />

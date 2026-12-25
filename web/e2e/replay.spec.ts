@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const ROUTES = ["#/", "#/replay", "#/replay/massive-json-wrong-template-100", "#/replay/summary-free-16-tokens", "#/try"];
+const ROUTES = ["#/", "#/replay", "#/replay/massive-json-wrong-template-100", "#/replay/summary-free-16-tokens", "#/canary", "#/results", "#/try"];
 
 async function open(page: Page, route: string) {
   await page.goto(route);
   await expect(page.locator("h1")).toBeVisible();
   if (route.startsWith("#/replay")) await expect(page.locator(".case .chart").first()).toBeVisible();
+  if (route === "#/canary") await expect(page.locator(".rollout")).toHaveCount(2);
   await page.evaluate(() => document.fonts.ready);
 }
 

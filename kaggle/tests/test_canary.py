@@ -12,9 +12,7 @@ import build_notebooks  # noqa: E402
 import canary  # noqa: E402
 import phase0  # noqa: E402
 import run  # noqa: E402
-from lrg.run.prompt import Examples  # noqa: E402
 from lrg.run.runner import load_split  # noqa: E402
-from lrg.serve import controller, gateway  # noqa: E402
 
 FAKE = [sys.executable, str(ROOT / "tests/fakes/llama.py")]
 
@@ -24,16 +22,9 @@ def fake_fetch(model, models):
     (models / model["file"]).write_bytes(b"")
 
 
-@pytest.fixture(scope="module")
-def index():
-    return Examples(load_split("examples", ROOT))
-
-
 @pytest.fixture
-def play(tmp_path, monkeypatch, index):
+def play(tmp_path, monkeypatch):
     monkeypatch.setattr("lrg.run.server.verified", lambda model, path: path)
-    for module in (controller, gateway):
-        monkeypatch.setattr(module, "Examples", lambda rows: index)  # building it takes seconds
     monkeypatch.setattr(run, "build_splits", lambda specs, root: None)  # it downloads
     # 100 rows a look are enough for min_samples and keep the test short
     monkeypatch.setattr(canary, "load_split", lambda name, root: load_split(name, root)[:100])

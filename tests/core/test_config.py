@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from lrg.core.config import ConfigError, load_contract, load_release, parse_contract, release_id
@@ -105,6 +108,23 @@ def test_release_id_ignores_key_order_and_line_endings(tmp_path):
 def test_release_id_follows_file_content(tmp_path):
     first = release_id(repo(tmp_path), tmp_path)
     assert release_id(repo(tmp_path, prompt="Phân loại câu!\n"), tmp_path) != first
+
+
+def test_release_id_follows_the_content_of_the_examples_file(tmp_path):
+    release = repo(tmp_path, change("examples = 8", 'examples = 8\nexamples_file = "pool.jsonl"', RELEASE))
+    ids = []
+    for text in ("a\n", "b\n", "b\r\n"):
+        (tmp_path / "pool.jsonl").write_bytes(text.encode())
+        ids.append(release_id(release, tmp_path))
+    assert ids[0] != ids[1] == ids[2] and release_id(repo(tmp_path), tmp_path) not in ids
+
+
+# every release that existed before prompt.examples_file, as recorded by the runs and ADRs
+def test_ids_of_existing_releases_do_not_change():
+    root = Path(__file__).parents[2]
+    recorded = json.loads((root / "tests/core/release_ids.json").read_text(encoding="utf-8"))
+    assert {name: release_id(load_release(root / name), root) for name in recorded} == recorded
+    assert len(recorded) == 52
 
 
 @pytest.mark.parametrize("path", ["../../etc/x", "prompts/missing.md"])

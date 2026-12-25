@@ -1,0 +1,22 @@
+# Harmless: a slightly more compressed file of the same model.
+name = "json-q6xl"
+contract = "massive-json"
+
+[model]
+repo = "unsloth/Qwen3.5-0.8B-GGUF"
+revision = "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0"
+file = "Qwen3.5-0.8B-UD-Q6_K_XL.gguf"
+sha256 = "8f0cb1e8e058e45c7d9676fcd4da2f08eb62ff537da747a6ffc7157c1f6a5684"
+
+[prompt]
+system = "prompts/massive-json/v1.md"
+user = "Request: {input}\nJSON:"
+examples = 8
+schema = "contracts/schemas/massive.json"
+
+[sampling]
+temperature = 0
+max_tokens = 256
+
+[server]
+ctx = 4096

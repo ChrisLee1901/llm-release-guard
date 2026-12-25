@@ -7,6 +7,35 @@ when it is worse, at zero cost: no paid API and no LLM judging another LLM.
 **[Live demo](https://chrislee1901.github.io/llm-release-guard/)** · replay 8 recorded releases, or drop your own two
 result files and run the gate in your browser. [Tiếng Việt](README.vi.md)
 
+## Results
+
+**On our held-out test, a simple average-score check did better than this repo's gate.** Both caught 8 of 8 harmful
+releases. The simple check (roll back if a main score falls more than 5 points) blocked 0 of 6 good ones; this repo's
+gate blocked 1 of 6.
+
+| Gate (held-out releases) | Harmful caught | Good ones blocked |
+|---|---|---|
+| Only checks that the server answers | 0/8 | 0/6 |
+| Errors, latency and token count | 4/8 | 0/6 |
+| Average score drops more than 5 points | 8/8 | 0/6 |
+| This repo's paired gate | 8/8 | 1/6 |
+
+The difference is one release, so this is a count, not a statistical conclusion (95% Wilson intervals for false blocks:
+0-39% and 3-56%). "Harmful" means a drop of more than 5 points on separate rows, a definition that favours the simple
+check. Two more held-out releases, with drops of 3.3 and 4.4 points, are in neither count: this repo's gate blocked both
+and the simple check passed both.
+
+Setup: 16 held-out releases out of 40, all made by the author; `Qwen3.5-0.8B` (`Q8_0` baseline), llama.cpp `b13701`,
+2x Tesla T4 on Kaggle, 2026-12-25 (UTC). The rules were locked in the public tag
+[`protocol-v1`](experiments/gate/protocol.md) before the run. In 15 canary rollbacks without live traffic, the gateway was
+confirmed back on the old release in a median of 1.06 s (max 1.13 s) after the decision.
+[All numbers](docs/results.md) and [what to know before quoting them](docs/results-notes.md) (in Vietnamese).
+
+![A recorded canary rollout with simulated traffic: the candidate gets 10%, the gate answers ROLLBACK at 2:46 and the gateway is back on the old release](docs/images/rollback.gif)
+
+A recorded run replayed step by step (not live), simulated traffic, one case with an easy fault. It is a separate run from the
+15 rollbacks above; here the confirmation took 1.74 s.
+
 ## Try it in three commands
 
 You need [git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/). No GPU, no model download.
@@ -21,7 +50,23 @@ It prints `ROLLBACK` with the metric that dropped (0.920 to 0.770) and the rows 
 Use `examples/good.jsonl` as the candidate to get `PROMOTE` and exit code 0. The example files are made up by
 hand-written rules, not model output. The report printed by the CLI is in Vietnamese; the web demo is bilingual.
 
-## Run a canary with Docker
+## Install 1.0.0
+
+```bash
+uv tool install https://github.com/ChrisLee1901/llm-release-guard/releases/download/v1.0.0/llm_release_guard-1.0.0-py3-none-any.whl
+```
+
+`SHA256SUMS` next to the wheel on the [release page](https://github.com/ChrisLee1901/llm-release-guard/releases/tag/v1.0.0)
+checks the download. The same code is also an image, with your files mounted into it:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/chrislee1901/llm-release-guard:1.0.0 \
+  lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl
+```
+
+Docker Compose below does not use that image: it builds its own from your checkout.
+
+
 
 You need git and Docker with Compose 2.20 or newer. The two model servers run on the CPU.
 
@@ -75,17 +120,7 @@ the model, context size and chat template of its release.
 
 Bad input or a crash exits with code 3, so a failure never looks like a decision.
 
-```mermaid
-flowchart LR
-    S[stable release] --> R[run both on the same rows]
-    C[candidate release] --> R
-    R --> E[deterministic evaluators]
-    E --> G{paired gate<br/>contract: margin, alpha, limits}
-    G --> P[PROMOTE]
-    G --> H[HOLD]
-    G --> B[ROLLBACK]
-    G --> U[PAUSE]
-```
+![Architecture: the offline check and the canary controller share the same gate code](docs/images/architecture.svg)
 
 The same Python code (`src/lrg/core/`, standard library only) runs in the CLI, in GitHub Actions and in the browser.
 
@@ -147,7 +182,7 @@ The full walkthrough with a runnable example, slices and the anchor release: [`d
 
 ## Limitations
 
-- **A drop smaller than `margin` can still be blocked.** The wrong chat template lost 3.7 points (95% interval 2.0 to
+- **A drop smaller than `margin` can still be blocked.** The wrong chat template lost 3.7 points (90% two-sided interval 2.0 to
   5.4) against a 5-point margin and was rolled back: the gate rolls back when the interval is entirely below 0;
   `margin` only separates `PROMOTE` from `HOLD`. In [simulation](docs/gate-power.md) (in Vietnamese), a true 2-point drop on 600 rows is rolled back 32% (one main metric)
   to 46% (two) of the time when 10% of the rows change their result, and 19% to 100% when 20% down to 2% of them do.
@@ -157,7 +192,8 @@ The full walkthrough with a runnable example, slices and the anchor release: [`d
 - **`ok` for free text is a set of format rules**, not a quality score. A fluent but wrong summary passes.
 - **The self-test is easy.** The broken releases are broken almost by construction, so passing shows the contracts are
   wired correctly, not that they catch small regressions.
-- **The false-alarm rate on real model output is not measured.** Identical reruns passing only shows repeatability.
+- **The false-alarm rate is measured on few releases** (see [Results](#results)): 1 of 6 held-out good releases, none
+  of them for short or free-text answers.
 - One small model, one kind of hardware, mostly Vietnamese data. Numbers do not transfer to other models.
 - The canary has only seen simulated traffic, never real users
   ([measured run](docs/adr/0004-canary.md), in Vietnamese).

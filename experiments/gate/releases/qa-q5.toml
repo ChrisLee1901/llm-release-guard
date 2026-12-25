@@ -1,0 +1,21 @@
+# Harmless: a more compressed file of the same model, still 5 bits.
+name = "qa-q5"
+contract = "qa-short-v2"
+
+[model]
+repo = "unsloth/Qwen3.5-0.8B-GGUF"
+revision = "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0"
+file = "Qwen3.5-0.8B-Q5_K_M.gguf"
+sha256 = "c3ef5827b322c4be08a3a26ce424460d8b37daf593356c2cc1f4e40a7ab0581b"
+
+[prompt]
+system = "prompts/qa-short/v1.md"
+user = "Đoạn văn: {context}\n\nCâu hỏi: {input}\nTrả lời:"
+examples = 0
+
+[sampling]
+temperature = 0
+max_tokens = 256
+
+[server]
+ctx = 4096

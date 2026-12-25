@@ -20,8 +20,8 @@ from lrg.core.gate import score_pairs
 from lrg.core.io import InputError, pair, read_rows
 from lrg.core.types import Contract, Decision, Release, Row, Verdict
 from lrg.run.client import TIMEOUT, chat
-from lrg.run.prompt import Examples, build_request
-from lrg.run.runner import load_split, result_row
+from lrg.run.prompt import build_request
+from lrg.run.runner import load_examples, result_row
 from lrg.run.server import warm_up
 from lrg.serve.store import Side, Store
 
@@ -95,10 +95,9 @@ class Controller:
         one_url = self.urls["stable"].rstrip("/") == self.urls["canary"].rstrip("/")
         if one_url and (stable[0].model, stable[0].server) != (canary[0].model, canary[0].server):
             raise ValueError("both releases have the same URL, but one llama-server cannot serve two models")
-        needs = any(r.prompt.get("examples") for r in self.releases.values())
-        self.examples = Examples(load_split("examples", root)) if needs else None
-        for release in self.releases.values():  # one that cannot be prompted must fail before any traffic moves
-            build_request(release, probes[0][0], self.examples, root)
+        self.examples = {side: load_examples(r, root) for side, r in self.releases.items()}
+        for side, release in self.releases.items():  # one that cannot be prompted must fail before any traffic moves
+            build_request(release, probes[0][0], self.examples[side], root)
         judged_with = json.dumps([asdict(contract), list(map(list, probes))], sort_keys=True, ensure_ascii=False)
         self.inputs = hashlib.sha256(judged_with.encode()).hexdigest()
         self.rollout_id: int | None = None
@@ -248,7 +247,7 @@ class Controller:
 
     def _ask(self, side: Side, item: dict) -> Row:
         release = self.releases[side]
-        reply = chat(self.urls[side], build_request(release, item, self.examples, self.root), self.timeout)
+        reply = chat(self.urls[side], build_request(release, item, self.examples[side], self.root), self.timeout)
         row = result_row(release, self.ids[side], item, reply)
         try:
             return read_rows(json.dumps(row))[0]

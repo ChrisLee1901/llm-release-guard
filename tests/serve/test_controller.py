@@ -10,7 +10,6 @@ from llama import FakeLlama
 
 from lrg import cli
 from lrg.core.config import load_contract, load_release, release_id
-from lrg.run.prompt import Examples
 from lrg.run.runner import load_split
 from lrg.serve import controller
 from lrg.serve.controller import Controller, abort
@@ -23,16 +22,6 @@ CANARY = replace(STABLE, sampling={**STABLE.sampling, "max_tokens": 200})
 S, C = release_id(STABLE, ROOT), release_id(CANARY, ROOT)
 PROBES = [load_split(f"probe{look}", ROOT)[:100] for look in (1, 2, 3)]
 ITEMS = [i for probe in PROBES for i in probe]
-
-
-@pytest.fixture(scope="module")
-def index():
-    return Examples(load_split("examples", ROOT))
-
-
-@pytest.fixture(autouse=True)
-def one_index(monkeypatch, index):
-    monkeypatch.setattr(controller, "Examples", lambda rows: index)  # building it takes seconds
 
 
 @pytest.fixture
@@ -78,6 +67,15 @@ def gateway():
 
 def make(store, fakes, **kw):
     return Controller(store, CONTRACT, (STABLE, fakes[0].url), (CANARY, fakes[1].url), PROBES, root=ROOT, **kw)
+
+
+def test_each_release_takes_examples_from_its_own_file(store, fakes):
+    own = replace(CANARY, prompt={**STABLE.prompt, "examples_file": "experiments/gate/examples/old-labels.jsonl"})
+    c = Controller(store, CONTRACT, (STABLE, fakes[0].url), (own, fakes[1].url), PROBES, root=ROOT)
+    for side in ("stable", "canary"):
+        c._ask(side, ITEMS[0])
+    stable, canary = (fake.bodies[-1]["messages"][1]["content"] for fake in fakes)
+    assert "_" in stable and "_" not in canary  # alarm_set is alarm in the old labels
 
 
 def opened(store, fakes):

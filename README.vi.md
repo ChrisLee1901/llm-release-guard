@@ -7,6 +7,31 @@
 **[Demo](https://chrislee1901.github.io/llm-release-guard/)** (phát lại 8 bản phát hành, hoặc thả hai file kết quả của
 bạn, chạy ngay trong trình duyệt) · [Bản đầy đủ tiếng Anh](README.md)
 
+## Kết quả
+
+**Trên phần giữ kín, cách kiểm đơn giản bằng điểm trung bình tốt hơn cổng của repo này.** Cả hai bắt được 8/8 bản gây
+hại. Cách đơn giản (gỡ nếu một điểm chính tụt quá 5) không chặn nhầm bản tốt nào trong 6; cổng của repo chặn nhầm 1/6.
+
+| Cổng (bản giữ kín) | Bắt được bản xấu | Chặn nhầm bản tốt |
+|---|---|---|
+| Chỉ kiểm server còn trả lời | 0/8 | 0/6 |
+| Lỗi, độ trễ, số token | 4/8 | 0/6 |
+| Điểm trung bình tụt quá 5 điểm | 8/8 | 0/6 |
+| Cổng so theo cặp của repo | 8/8 | 1/6 |
+
+Chênh nhau đúng một bản, nên đây là số đếm, không phải kết luận thống kê (khoảng Wilson 95% của tỉ lệ chặn nhầm:
+0-39% và 3-56%). "Gây hại" nghĩa là tụt quá 5 điểm trên phần câu riêng, định nghĩa này có lợi cho cách đơn giản. Hai bản
+giữ kín khác, tụt 3,3 và 4,4 điểm, không vào số đếm nào: cổng của repo gỡ cả hai, cách đơn giản cho qua cả hai.
+
+Điều kiện: 16 bản giữ kín trong 40 bản, đều do tác giả tạo; `Qwen3.5-0.8B` (bản cũ `Q8_0`), llama.cpp `b13701`,
+2x Tesla T4 trên Kaggle, 2026-12-25 (UTC). Luật được khoá ở tag công khai [`protocol-v1`](experiments/gate/protocol.md)
+trước khi chạy. Trong 15 lần canary gỡ bản mới (không có traffic thật), gateway được xác nhận đã về bản cũ sau trung vị
+1,06 giây (lớn nhất 1,13 giây). [Toàn bộ số](docs/results.md), [những điều cần biết khi đọc](docs/results-notes.md).
+
+![Một lượt canary đã ghi, traffic mô phỏng: bản mới nhận 10%, cổng trả ROLLBACK lúc 2:46 và gateway quay về bản cũ](docs/images/rollback.gif)
+
+Phát lại từng bước một lượt đã ghi (không chạy trực tiếp), traffic mô phỏng, một ca lỗi dễ thấy. Đây là lượt khác với 15 lần gỡ ở trên; ở lượt này xác nhận mất 1,74 giây.
+
 ## Chạy thử
 
 Cần [git](https://git-scm.com/) và [uv](https://docs.astral.sh/uv/), không cần GPU hay model.
@@ -22,7 +47,23 @@ liệu tự đặt, không phải output của model.
 
 Dùng cho dữ liệu của bạn: [`docs/contracts.md`](docs/contracts.md) (tiếng Anh).
 
-## Chạy canary bằng Docker
+## Cài bản 1.0.0
+
+```bash
+uv tool install https://github.com/ChrisLee1901/llm-release-guard/releases/download/v1.0.0/llm_release_guard-1.0.0-py3-none-any.whl
+```
+
+`SHA256SUMS` cạnh file wheel ở [trang release](https://github.com/ChrisLee1901/llm-release-guard/releases/tag/v1.0.0)
+để kiểm file tải về. Cùng code đó cũng có dạng ảnh, gắn thư mục của bạn vào:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/chrislee1901/llm-release-guard:1.0.0 \
+  lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl
+```
+
+Docker Compose ở dưới không dùng ảnh này: nó tự build từ bản clone của bạn.
+
+
 
 Cần git và Docker có Compose 2.20 trở lên. Hai model server chạy bằng CPU.
 
@@ -63,6 +104,8 @@ phỏng.
 `CANARY_URL` trong `.env`, rồi `docker compose --profile gpu up --build`. Mỗi server phải chạy đúng model, context và
 chat template của release tương ứng.
 
+![Kiến trúc: bước kiểm offline và bộ điều khiển canary dùng chung code cổng](docs/images/architecture.svg)
+
 ## Bốn kết luận
 
 - `PROMOTE`: đủ bằng chứng bản mới không tệ hơn quá `margin`.
@@ -74,7 +117,7 @@ chat template của release tương ứng.
 
 - Bản tụt ít hơn `margin` vẫn có thể bị gỡ. Contract 100 câu chỉ bắt được lỗi lớn (khoảng 15 điểm trở lên).
 - `qa-short` có F1 nền chỉ 0,37. `ok` của tóm tắt chỉ là luật hình thức, không đo chất lượng.
-- Chưa đo tỉ lệ chặn nhầm trên output thật. Một model nhỏ (`Qwen3.5-0.8B`), một loại phần cứng (Kaggle T4).
+- Tỉ lệ chặn nhầm mới đo trên ít bản (mục Kết quả): 1/6 bản tốt giữ kín, không có bản nào trả lời ngắn hay văn bản tự do. Một model nhỏ (`Qwen3.5-0.8B`), một loại phần cứng (Kaggle T4).
 - Canary mới chạy với traffic mô phỏng, chưa có người dùng thật ([lượt đo](docs/adr/0004-canary.md)).
 
 Số liệu và lý do: [`docs/adr/0003-contracts.md`](docs/adr/0003-contracts.md). Giấy phép dữ liệu:

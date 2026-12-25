@@ -46,12 +46,19 @@ and would drop this section). Sources and licences: `data/ATTRIBUTION.md`.
 | `xquad600.jsonl` | 600 | `short_text` | yes | the 100 questions of `xquad`; 0 too long |
 | `bfcl300.jsonl` | 300 | `structured` (tool calls) | yes | the 100 questions of `bfcl`; nested-object answers: 5 `simple`, 3 `multiple`, 2 `parallel`, 4 `parallel_multiple`; 1 `simple` whose answer names another function; 0 too long |
 | `wikilingua300.jsonl` | 300 | `free_text` | **no** (CC BY-NC-SA) | the first 200 articles, which `wikilingua` came from; 1,302 sections over the length limit in the other 6,416 |
+| `xquad_truth.jsonl` | 481 | `short_text` | yes | all that `xquad` and `xquad600` left; 0 too long |
+| `bfcl_truth.jsonl` | 284 | `structured` (tool calls) | yes | the questions of `bfcl` and `bfcl300`; 71 of each category, the most that every category has left |
+| `wikilingua_truth.jsonl` | 1000 | `free_text` | **no** (CC BY-NC-SA) | the articles of `wikilingua` and `wikilingua300` |
 
 The three larger files serve the `-v2` contracts (`docs/adr/0007-phase8-preregistration.md`). None of their inputs is in
 the 100-row file of the same source, whose results were known by then. An XQuAD passage can be in both, with other
 questions. `bfcl300` has 75 rows of each BFCL category, named in `slices`: `simple` (one tool, one call), `multiple`
 (a choice of 2 to 4 tools, one call), `parallel` (one tool, several calls), `parallel_multiple` (several of both).
 There, `expected` is a list of calls when several are needed.
+
+The three `_truth` files do for these contracts what `truth` does for MASSIVE: they only label the releases of
+`experiments/gate` bad or good. No model has seen them. Never tune on them. XQuAD and BFCL have no more unused questions,
+so these two are shorter than 1,000 rows.
 
 `scripts/build_data.py` writes nothing when a file differs from its SHA-256:
 
@@ -63,6 +70,9 @@ There, `expected` is a list of calls when several are needed.
 | `bfcl300` | `79093709832b3cf4f0f1b02156d4dbf519cb8572b4d3d93d0c76921b04a178df` |
 | `wikilingua` | `430e594c3ad5806f5d2b69c558f38117be7b78fd15864900f1f6dc11280434ad` |
 | `wikilingua300` | `87fe2aad8cf04d4c0700dd5009b5aacbdee6efe8294a199ac314f8145a8c4864` |
+| `xquad_truth` | `91478f743b6dd898105fae7a29948eb53951a7a7b184884ddf5b64e7c38d4aa4` |
+| `bfcl_truth` | `8f112e7c8dedd97805f79ab71bdb2422a25ec51a5bd8de56d78cd2b023de7124` |
+| `wikilingua_truth` | `ca24ddb6b81d1e32f49efdda566552336a1775a63a45c1019bb69a2286238b19` |
 
 Total input is `input` + `context` + `tools` (as JSON), at most 4,000 characters, filtered before
 any model run.

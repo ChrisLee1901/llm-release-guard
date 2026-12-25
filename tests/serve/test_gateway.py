@@ -30,11 +30,6 @@ def index():
     return Examples(load_split("examples", ROOT))
 
 
-@pytest.fixture(autouse=True)
-def one_index(monkeypatch, index):
-    monkeypatch.setattr(gateway, "Examples", lambda rows: index)  # building it takes seconds
-
-
 @pytest.fixture
 def store(tmp_path):
     s = Store(tmp_path / "store.sqlite")

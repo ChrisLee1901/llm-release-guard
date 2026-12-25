@@ -25,7 +25,7 @@ export function domain(metrics: Metric[], margin: number | null) {
   return [low - pad, high + pad] as const;
 }
 
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   useLayoutEffect(() => {

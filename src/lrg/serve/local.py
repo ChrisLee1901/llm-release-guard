@@ -109,7 +109,8 @@ def run(
 ) -> dict:
     """One rollout from start to decision; everything it started is stopped on the way out.
 
-    db must not exist yet: a canary that was cut short starts again from nothing. inputs: the simulated questions.
+    db must not exist yet: a canary that was cut short starts again from nothing. inputs: the simulated questions;
+    empty means no traffic.
     """
     if db.exists():
         raise ValueError(f"{db} already exists")

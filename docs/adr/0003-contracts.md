@@ -79,6 +79,7 @@ Chưa có thay đổi nào sau khi có kết quả.
   - Đã đọc mã nguồn llama.cpp `b13701`: `enum` ở gốc được hỗ trợ khi ép schema, và lời gọi công cụ của Qwen3.5 (dạng XML) được đọc đúng kiểu dữ liệu. Vẫn chưa chạy thật.
 - **2026-12-25, sau khi có kết quả.** Không đổi ngưỡng, model, prompt hay bản lỗi mẫu; không chạy lại. Ca `HOLD` chính (`bad-wrong-template` trên `offline`) ra `ROLLBACK`, nên dùng ca dự phòng đã đăng ký (bản đó trên `smoke`). Ca tốt chính (`good-reworded`) ra `PROMOTE`, không cần dự phòng.
 - **2026-12-25, trước khi có bất kỳ lượt chạy CI nào.** Thêm contract thứ sáu `ci-massive`, chỉ cho cổng PR (Task 4.1): `smoke` 100 câu, `intent`, `margin = 0.10`, `alpha = 0.05`, `min_samples = 100`, `tokens_ratio = 1.5`, không giới hạn độ trễ vì CPU của runner khác nhau. Không có bản lỗi mẫu; bằng chứng nó bắt được lỗi là PR B ở Task 4.4.
+- **2026-12-25, sửa cách gọi.** Khoảng trong mục "Kết quả" từng ghi là 95%. Cổng đặt `alpha` 0,05 ở **mỗi phía**, nên đó là khoảng 90% hai phía. Không số nào và không kết luận nào thay đổi.
 
 ## Kết quả (Task 3.3)
 
@@ -88,7 +89,7 @@ Một phiên Kaggle ngày 2026-12-24 (UTC), 2x Tesla T4 (driver 580.178.04), lla
 
 Bản chạy lại: cả năm ra `PROMOTE`, chênh lệch chỉ số chính 0. Bản lỗi mẫu: cả năm ra `ROLLBACK`.
 
-| Contract | n | Chỉ số | Bản cũ | Bản lỗi mẫu | Chênh lệch [khoảng 95%] | Lý do |
+| Contract | n | Chỉ số | Bản cũ | Bản lỗi mẫu | Chênh lệch [khoảng 90% hai phía] | Lý do |
 |---|---|---|---|---|---|---|
 | `massive-json` | 600 | `intent` | 0,803 | 0,150 | -0,653 [-0,688; -0,619] | `worse:intent`, `worse:slots_f1`, `errors_up` |
 | | | `slots_f1` | 0,600 | 0,165 | -0,436 [-0,471; -0,401] | |
@@ -110,7 +111,7 @@ Bản chạy lại: cả năm ra `PROMOTE`, chênh lệch chỉ số chính 0. B
 
 ### Đọc kết quả cho đúng
 
-- `bad-wrong-template` bị gỡ dù tụt 3,7 điểm (khoảng 95%: -5,4 tới -2,0), ít hơn `margin` 5 điểm: cổng gỡ khi khoảng tin cậy nằm hẳn dưới 0, `margin` chỉ quyết định `PROMOTE` hay `HOLD`. Đây là hệ quả đã biết của luật (ADR 0002), không phải lỗi, nhưng `margin` không có nghĩa là "tụt dưới 5 điểm thì được qua". Trong 3,7 điểm có một câu (`15427`) đúng nhãn nhưng JSON trùng khoá nên bị tính hỏng.
+- `bad-wrong-template` bị gỡ dù tụt 3,7 điểm (khoảng 90% hai phía: -5,4 tới -2,0), ít hơn `margin` 5 điểm: cổng gỡ khi khoảng tin cậy nằm hẳn dưới 0, `margin` chỉ quyết định `PROMOTE` hay `HOLD`. Đây là hệ quả đã biết của luật (ADR 0002), không phải lỗi, nhưng `margin` không có nghĩa là "tụt dưới 5 điểm thì được qua". Trong 3,7 điểm có một câu (`15427`) đúng nhãn nhưng JSON trùng khoá nên bị tính hỏng.
 - `selftest` là phép thử dễ. Hai bản lỗi hỏng gần như theo định nghĩa: `bad-renamed-tool` sai tên hàm ở mọi lời gọi, `bad-16-tokens` bị cắt ở 100/100 câu. Qua `selftest` chứng minh contract nối đúng dây, không chứng minh bắt được lỗi nhỏ.
 - Bản chạy lại cho output y hệt, nên `PROMOTE` ở đó chỉ cho thấy hệ thống lặp lại được, không đo tỉ lệ chặn nhầm. Việc đó thuộc Phase 9.
 - `good-reworded` được `PROMOTE` nhưng lát `qa` (65 câu) tụt 4,6 điểm intent, khoảng chưa hiệu chỉnh nằm dưới 0. Sau hiệu chỉnh Holm cho nhiều lát thì không đủ để ra `slice_drop`.

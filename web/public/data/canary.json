@@ -1,0 +1,238 @@
+{
+ "schema": 1,
+ "contract": "massive-json",
+ "recorded_at": "2026-12-25",
+ "hardware": "Kaggle, 2x Tesla T4, llama.cpp b13701",
+ "traffic": "simulated",
+ "rollouts": [
+  {
+   "id": "rerun",
+   "title": {
+    "vi": "Bản giống hệt",
+    "en": "Identical release"
+   },
+   "change": {
+    "vi": "Chỉ đổi tên. Model, prompt và tham số giống hệt bản cũ, nên bản này phải được phát hành.",
+    "en": "Only the name differs. Model, prompt and settings are those of the stable release, so it should ship."
+   },
+   "model": {
+    "stable": "Qwen3.5-0.8B-Q8_0.gguf",
+    "candidate": "Qwen3.5-0.8B-Q8_0.gguf"
+   },
+   "decision": "PROMOTE",
+   "reasons": [
+    "not_worse"
+   ],
+   "requests": {
+    "sent": 1515,
+    "failed": 0
+   },
+   "steps": [
+    {
+     "at_s": 0.333,
+     "kind": "weight",
+     "weight": 10
+    },
+    {
+     "at_s": 165.131,
+     "kind": "look",
+     "look": 1,
+     "n": 300,
+     "decision": null,
+     "scores": [
+      {
+       "name": "intent",
+       "stable": 0.7766666666666666,
+       "candidate": 0.7766666666666666
+      },
+      {
+       "name": "slots_f1",
+       "stable": 0.5860714285714286,
+       "candidate": 0.5822380952380952
+      }
+     ]
+    },
+    {
+     "at_s": 165.138,
+     "kind": "weight",
+     "weight": 50
+    },
+    {
+     "at_s": 332.577,
+     "kind": "look",
+     "look": 2,
+     "n": 600,
+     "decision": null,
+     "scores": [
+      {
+       "name": "intent",
+       "stable": 0.7816666666666666,
+       "candidate": 0.7816666666666666
+      },
+      {
+       "name": "slots_f1",
+       "stable": 0.5794642857142858,
+       "candidate": 0.5767142857142857
+      }
+     ]
+    },
+    {
+     "at_s": 332.593,
+     "kind": "weight",
+     "weight": 100
+    },
+    {
+     "at_s": 506.236,
+     "kind": "look",
+     "look": 3,
+     "n": 900,
+     "decision": "PROMOTE",
+     "scores": [
+      {
+       "name": "intent",
+       "stable": 0.7688888888888888,
+       "candidate": 0.7677777777777778
+      },
+      {
+       "name": "slots_f1",
+       "stable": 0.575058201058201,
+       "candidate": 0.5707063492063491
+      }
+     ]
+    },
+    {
+     "at_s": 506.243,
+     "kind": "finish",
+     "decision": "PROMOTE",
+     "reasons": [
+      "not_worse"
+     ]
+    }
+   ],
+   "metrics": [
+    {
+     "name": "intent",
+     "n": 900,
+     "stable": 0.7688888888888888,
+     "candidate": 0.7677777777777778,
+     "delta": -0.0011111111111111111,
+     "low": -0.004276047129985955,
+     "high": 0.002053824907763733
+    },
+    {
+     "name": "slots_f1",
+     "n": 900,
+     "stable": 0.575058201058201,
+     "candidate": 0.5707063492063491,
+     "delta": -0.004351851851851852,
+     "low": -0.00917147227824465,
+     "high": 0.0004677685745409447
+    },
+    {
+     "name": "no_error",
+     "n": 900,
+     "stable": 1.0,
+     "candidate": 1.0,
+     "delta": 0.0,
+     "low": -0.0018276151410571905,
+     "high": 0.0018276151410571905
+    }
+   ]
+  },
+  {
+   "id": "bad-half-labels",
+   "title": {
+    "vi": "Mất nửa số nhãn",
+    "en": "Half of the labels gone"
+   },
+   "change": {
+    "vi": "Prompt và schema chỉ còn 30 trong 60 ý định, bỏ ví dụ truy hồi.",
+    "en": "Prompt and schema keep only 30 of the 60 intents; retrieved examples removed."
+   },
+   "model": {
+    "stable": "Qwen3.5-0.8B-Q8_0.gguf",
+    "candidate": "Qwen3.5-0.8B-Q8_0.gguf"
+   },
+   "decision": "ROLLBACK",
+   "reasons": [
+    "worse:intent",
+    "worse:slots_f1"
+   ],
+   "requests": {
+    "sent": 484,
+    "failed": 0
+   },
+   "steps": [
+    {
+     "at_s": 0.355,
+     "kind": "weight",
+     "weight": 10
+    },
+    {
+     "at_s": 166.826,
+     "kind": "look",
+     "look": 1,
+     "n": 300,
+     "decision": "ROLLBACK",
+     "scores": [
+      {
+       "name": "intent",
+       "stable": 0.7766666666666666,
+       "candidate": 0.13333333333333333
+      },
+      {
+       "name": "slots_f1",
+       "stable": 0.5860714285714286,
+       "candidate": 0.1771111111111111
+      }
+     ]
+    },
+    {
+     "at_s": 166.831,
+     "kind": "finish",
+     "decision": "ROLLBACK",
+     "reasons": [
+      "worse:intent",
+      "worse:slots_f1"
+     ]
+    },
+    {
+     "at_s": 168.571,
+     "kind": "rollback_check",
+     "verified": true,
+     "answers": 5,
+     "seconds": 1.74
+    }
+   ],
+   "metrics": [
+    {
+     "name": "intent",
+     "n": 300,
+     "stable": 0.7766666666666666,
+     "candidate": 0.13333333333333333,
+     "delta": -0.6433333333333333,
+     "low": -0.6920155257703473,
+     "high": -0.5946511408963193
+    },
+    {
+     "name": "slots_f1",
+     "n": 300,
+     "stable": 0.5860714285714286,
+     "candidate": 0.1771111111111111,
+     "delta": -0.40896031746031747,
+     "low": -0.4601974483814428,
+     "high": -0.35772318653919216
+    },
+    {
+     "name": "no_error",
+     "n": 300,
+     "stable": 1.0,
+     "candidate": 0.9966666666666667,
+     "delta": -0.0033333333333333335,
+     "low": -0.008816178756504906,
+     "high": 0.002149512089838239
+    }
+   ]
+  }
+ ]
+}
