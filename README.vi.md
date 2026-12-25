@@ -63,6 +63,8 @@ phỏng.
 `CANARY_URL` trong `.env`, rồi `docker compose --profile gpu up --build`. Mỗi server phải chạy đúng model, context và
 chat template của release tương ứng.
 
+![Kiến trúc: bước kiểm offline và bộ điều khiển canary dùng chung code cổng](docs/images/architecture.svg)
+
 ## Bốn kết luận
 
 - `PROMOTE`: đủ bằng chứng bản mới không tệ hơn quá `margin`.
