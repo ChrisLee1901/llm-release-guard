@@ -147,7 +147,7 @@ The full walkthrough with a runnable example, slices and the anchor release: [`d
 
 ## Limitations
 
-- **A drop smaller than `margin` can still be blocked.** The wrong chat template lost 3.7 points (95% interval 2.0 to
+- **A drop smaller than `margin` can still be blocked.** The wrong chat template lost 3.7 points (90% two-sided interval 2.0 to
   5.4) against a 5-point margin and was rolled back: the gate rolls back when the interval is entirely below 0;
   `margin` only separates `PROMOTE` from `HOLD`. In [simulation](docs/gate-power.md) (in Vietnamese), a true 2-point drop on 600 rows is rolled back 32% (one main metric)
   to 46% (two) of the time when 10% of the rows change their result, and 19% to 100% when 20% down to 2% of them do.

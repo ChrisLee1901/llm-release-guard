@@ -1,5 +1,5 @@
-# Harmless: top_k does nothing at temperature 0. Probably the same output as stable.
-name = "intent-top-k"
+# Harmless: stable again under another name. Probably the same output as stable.
+name = "intent-rerun"
 contract = "massive-intent"
 
 [model]
@@ -18,7 +18,6 @@ field = "intent"
 [sampling]
 temperature = 0
 max_tokens = 256
-top_k = 20
 
 [server]
 ctx = 4096

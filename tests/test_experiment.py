@@ -54,10 +54,17 @@ def test_the_model_gets_something_else_than_from_stable(name):
         rows = [{"id": "1", "input": "x", "context": "y", "expected": None}]
     body, other = ([build_request(r, row, load_examples(r, ROOT), ROOT) for row in rows] for r in (release, stable))
     args, other_args = (server_args(r, Path(r.model["sha256"]), 8081) for r in (release, stable))
-    assert body != other or args != other_args
+    # the rerun is there on purpose: it shows the noise of the system, and results are given with and without it
+    assert (body != other or args != other_args) == (name != "intent-rerun")
     logical = {key for key in changes(release) if key != ("model", "sha256")}
     # one change each; an old prompt comes with its examples, missing labels leave the schema too, a card is six numbers
-    several = {"json-old-prompt": 2, "intent-old-prompt": 2, "json-missing-labels": 2, "json-card-params": 6}
+    several = {
+        "intent-rerun": 0,
+        "json-old-prompt": 2,
+        "intent-old-prompt": 2,
+        "json-missing-labels": 2,
+        "json-card-params": 6,
+    }
     assert len(logical) == several.get(name, 1)
 
 
