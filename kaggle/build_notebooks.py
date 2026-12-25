@@ -12,6 +12,7 @@ PHASE0 = ("data", "experiment", "phase0", "score", "session")
 RUN = ("src/lrg/**/*.py", "contracts/*.toml", "contracts/schemas/*.json", "releases/*/*.toml", "prompts/*/*.md", "data/splits/README.md",
        "scripts/build_data.py", "scripts/fetch_model.py", "kaggle/jobs.json", "kaggle/phase0_smoke.json",
        "kaggle/src/data.py", "kaggle/src/phase0.py", "kaggle/src/run.py", "kaggle/src/session.py")
+PR_GATE = ("contracts/ci-", "releases/ci/")  # only GitHub Actions runs these
 LIMIT = 1_000_000  # Kaggle refuses a notebook source above 1 MB
 
 
@@ -41,6 +42,7 @@ def build():
 def build_run():
     root = KAGGLE.parent
     files = {p.relative_to(root).as_posix(): text(p) for pattern in RUN for p in sorted(root.glob(pattern))}
+    files = {name: source for name, source in files.items() if not name.startswith(PR_GATE)}
     source = json.dumps(files, ensure_ascii=False, sort_keys=True)
     version = hashlib.sha256(source.encode()).hexdigest()[:12]
     blob = base64.b64encode(bz2.compress(source.encode())).decode()

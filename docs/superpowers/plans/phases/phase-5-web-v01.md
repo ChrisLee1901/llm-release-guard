@@ -61,7 +61,7 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 - [x] Biểu đồ vẽ cả mốc 0 và `-margin` (lấy từ contract). Ca sai template ghi rõ 100 câu là `HOLD`, cùng bản đó trên 600 câu là `ROLLBACK`. Ca `qa-short` ghi F1 nền chỉ 0,37.
 - [x] Mọi mã trong `verdict.reasons` có câu giải thích ở cả hai ngôn ngữ; test quét tám bản ghi và bảng mã ở `00-shared.md`.
 - [x] Hiện nguồn và giấy phép cạnh mỗi ca theo `data/ATTRIBUTION.md` (MASSIVE CC BY 4.0, XQuAD CC BY-SA 4.0, BFCL Apache 2.0).
-- [ ] Thêm job `web` vào `ci.yml` (`pnpm install --frozen-lockfile`, kiểm kiểu, unit test, build, Playwright) và cho `ci-ok` phụ thuộc nó; bật CodeQL JavaScript và Dependabot `npm`. *(Đã viết job `web` và `pages.yml`, chưa chạy trên GitHub. Còn: thêm `javascript-typescript` vào `codeql.yml` và `npm` ở `/web` vào `dependabot.yml` sau khi gộp nhánh `phase-4`, nơi hai file đó được tạo.)*
+- [x] Thêm job `web` vào `ci.yml` (`pnpm install --frozen-lockfile`, kiểm kiểu, unit test, build, Playwright) và cho `ci-ok` phụ thuộc nó; bật CodeQL JavaScript và Dependabot `npm`. *(Chưa chạy trên GitHub.)*
 
 ### Task 5.3: Tự thử trong trình duyệt 🤖
 

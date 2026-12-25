@@ -69,9 +69,10 @@ def test_requests_are_the_ones_phase0_sent(name, examples, phase0):
 def test_every_release_builds_a_request_for_its_contract(examples):
     assert len(RELEASES) >= 14
     split = {"qa-short": "xquad", "tool-call": "bfcl"}
+    contracts = {"ci": "ci-massive"}
     for path in RELEASES:
         release = load_release(path)
-        assert release.contract == path.parent.name
+        assert release.contract == contracts.get(path.parent.name, path.parent.name)
         load_contract(ROOT / "contracts" / f"{release.contract}.toml")
         item = load_split(split.get(release.contract, "smoke"), ROOT)[0]
         body = build_request(release, item, examples, ROOT)
@@ -85,10 +86,12 @@ def test_every_release_differs_from_its_stable_one_and_known_bad_exists():
     ids = {p: release_id(load_release(p), ROOT) for p in RELEASES}
     assert len(set(ids.values())) == len(ids)
     contracts = sorted((ROOT / "contracts").glob("*.toml"))
-    assert len(contracts) == 5
+    assert len(contracts) == 6
     for path in contracts:
         contract = load_contract(path)
         assert contract.name == path.stem
+        if path.stem == "ci-massive":  # compares two branches, so it has no known bad release of its own
+            continue
         assert contract.known_bad and ROOT / contract.known_bad in ids
         assert ROOT / "releases" / path.stem / "stable.toml" in ids
 
