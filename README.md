@@ -34,7 +34,7 @@ docker compose --profile real up --build
 - **Download:** about 1.2 GB: the model (`Qwen3.5-0.8B-Q8_0.gguf`, 812 MB, checked against its SHA-256), the llama.cpp
   server image (316 MB compressed, amd64), the Python image (43 MB), the build tool image (25 MB) and a few Python
   packages.
-- **RAM:** the running containers are capped at about 5.7 GiB in total (2 GiB for each model server, the rest for the
+- **RAM:** the running containers are capped at about 5.6 GiB in total (2 GiB for each model server, the rest for the
   gateway, the controller and the traffic). How much they really use under Docker has not been measured.
 - **What happens:** the gateway answers on `http://127.0.0.1:8080/v1/chat/completions`, **simulated** traffic
   (0.1 request/s) is sent to it, and the controller moves a canary through 10%, 50% and 100%. The default canary is the
@@ -42,7 +42,8 @@ docker compose --profile real up --build
   [`.env.example`](.env.example)) to try another. A rollout asks up to 900 rows per release, which takes a long time on
   a CPU; the duration has not been measured.
 - **Both model servers share one CPU**, so their latencies are noisy and a good canary can be rolled back for latency.
-- **No number in this README was measured under Docker.** CI checks this stack with stand-in model servers only.
+- **No number in this README was measured under Docker.** CI checks this stack with stand-in model servers only. The Docker image is llama.cpp `b13681`; the measured results used
+  `b13701`, which has no published server image tag.
 
 While it runs, in a second terminal:
 
@@ -152,7 +153,8 @@ Two closed pull requests, run on 2026-12-25 (UTC), show it working:
   wired correctly, not that they catch small regressions.
 - **The false-alarm rate on real model output is not measured.** Identical reruns passing only shows repeatability.
 - One small model, one kind of hardware, mostly Vietnamese data. Numbers do not transfer to other models.
-- The canary has only seen simulated traffic, never real users.
+- The canary has only seen simulated traffic, never real users
+  ([measured run](docs/adr/0004-canary.md), in Vietnamese).
 
 ## Development
 

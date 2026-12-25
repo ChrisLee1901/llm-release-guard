@@ -32,14 +32,14 @@ docker compose --profile real up --build
 
 - **Tải về:** khoảng 1,2 GB: model (`Qwen3.5-0.8B-Q8_0.gguf`, 812 MB, kiểm SHA-256), ảnh llama.cpp server (316 MB nén,
   amd64), ảnh Python (43 MB), ảnh công cụ build (25 MB) và vài gói Python.
-- **RAM:** các container đang chạy bị giới hạn tổng cộng khoảng 5,7 GiB (mỗi model server 2 GiB, còn lại cho gateway,
+- **RAM:** các container đang chạy bị giới hạn tổng cộng khoảng 5,6 GiB (mỗi model server 2 GiB, còn lại cho gateway,
   controller và traffic). Mức dùng thật dưới Docker chưa đo.
 - **Diễn biến:** gateway trả lời ở `http://127.0.0.1:8080/v1/chat/completions`, traffic **mô phỏng** (0,1 request/s)
   gửi vào đó, controller đưa canary qua 10%, 50%, 100%. Canary mặc định là bản lỗi mất nửa số nhãn, nên mong đợi là
   `ROLLBACK`. Muốn thử bản khác thì đặt `CANARY_RELEASE` (xem [`.env.example`](.env.example)). Một lượt hỏi tới 900 câu
   mỗi bản, chạy trên CPU sẽ lâu; chưa đo mất bao lâu.
 - **Hai model server dùng chung CPU**, nên độ trễ dao động và bản tốt vẫn có thể bị gỡ vì chậm.
-- **Không số nào trong README được đo dưới Docker.** CI chỉ kiểm bộ này với server giả.
+- **Không số nào trong README được đo dưới Docker.** CI chỉ kiểm bộ này với server giả. Ảnh Docker là llama.cpp `b13681`, còn số đo dùng `b13701` (không có ảnh server).
 
 Khi đang chạy, mở terminal khác:
 
@@ -68,7 +68,7 @@ chat template của release tương ứng.
 - Bản tụt ít hơn `margin` vẫn có thể bị gỡ. Contract 100 câu chỉ bắt được lỗi lớn (khoảng 15 điểm trở lên).
 - `qa-short` có F1 nền chỉ 0,37. `ok` của tóm tắt chỉ là luật hình thức, không đo chất lượng.
 - Chưa đo tỉ lệ chặn nhầm trên output thật. Một model nhỏ (`Qwen3.5-0.8B`), một loại phần cứng (Kaggle T4).
-- Canary mới chạy với traffic mô phỏng, chưa có người dùng thật.
+- Canary mới chạy với traffic mô phỏng, chưa có người dùng thật ([lượt đo](docs/adr/0004-canary.md)).
 
 Số liệu và lý do: [`docs/adr/0003-contracts.md`](docs/adr/0003-contracts.md). Giấy phép dữ liệu:
 [`data/ATTRIBUTION.md`](data/ATTRIBUTION.md). Mã nguồn: MIT.

@@ -11,7 +11,7 @@
 | `rerun` | chỉ đổi tên, model, prompt, tham số giống hệt | `PROMOTE` (`not_worse`) | đủ 3 mốc, 900 cặp | 0,769 / 0,768 (-0,001; khoảng -0,004 tới +0,002) | 0,575 / 0,571 (-0,004; khoảng -0,009 tới +0,000) | 271 / 270 | 1.515, lỗi 0 |
 | `bad-half-labels` | prompt và schema còn 30 nhãn, bỏ ví dụ | `ROLLBACK` (`worse:intent`, `worse:slots_f1`) | dừng ở mốc 1, 300 cặp | 0,777 / 0,133 (-0,643) | 0,586 / 0,177 (-0,409) | 281 / 347 | 484, lỗi 0 |
 
-- Probe không trả lời được: 0 ở cả hai lần.
+- Probe không trả lời được: 0 ở cả hai lần. Một câu của bản lỗi (`6071`) bị cắt ở `max_tokens`, nên `no_error` là 0,997.
 - Sau `ROLLBACK`, 5 câu kiểm tra qua gateway đều do bản cũ trả lời; từ lúc quyết định tới lúc xác nhận xong là **1,74 giây**. Số này gồm cả 5 lượt gọi tuần tự và không gồm thời gian phát hiện (mốc 1 xong sau khoảng 3 phút kể cả khởi động server).
 - So traffic không ghép cặp: bị bỏ qua ở mốc 1 (mới có 39 request bản mới, cần 50).
 
