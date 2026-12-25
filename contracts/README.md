@@ -11,6 +11,14 @@ A contract says what "not worse" means for one kind of output. Thresholds were f
 | `summary-free` | `free_text` | `wikilingua` | 100 | `ok` | 0.10 |
 | `tool-call` | `structured` (`mode = "tool_call"`) | `bfcl` | 100 | `call` | 0.10 |
 | `ci-massive` | `structured` | `smoke` | 100 | `intent` | 0.10 |
+| `qa-short-v2` | `short_text` | `xquad600` | 600 | `f1` | 0.05 |
+| `summary-free-v2` | `free_text` | `wikilingua300` | 300 | `ok` | 0.08 |
+| `tool-call-v2` | `structured` (`mode = "tool_call"`) | `bfcl300` | 300 | `call` | 0.08 |
+
+The `-v2` contracts have more rows, other questions and a narrower margin; their thresholds and releases were fixed before
+the run in [`docs/adr/0007-phase8-preregistration.md`](../docs/adr/0007-phase8-preregistration.md). The first versions stay
+as they are, because the published results were made with them. `tool-call-v2` adds questions that offer several tools or
+need several calls.
 
 - **The contracts with 100 rows only catch large drops**, about 15 points and more. How large depends on how many rows
   change their result. In a simulation (one metric, 4,000 runs) a 10-point drop is caught 90% of the time when 12% of the

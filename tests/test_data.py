@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 import build_data as build
@@ -14,7 +15,8 @@ from lrg.core.types import Contract, Row
 ROOT = Path(__file__).parents[1]
 SPLITS = ROOT / "data" / "splits"
 MASSIVE = ["examples", "smoke", "offline", "probe1", "probe2", "probe3", "truth"]
-EXTERNAL = ["xquad", "bfcl", "wikilingua"]  # wikilingua is CC BY-NC-SA: built locally, never committed
+EXTERNAL = {"xquad": 100, "bfcl": 100, "wikilingua": 100, "xquad600": 600, "bfcl300": 300, "wikilingua300": 300}
+LOCAL = {"wikilingua", "wikilingua300"}  # CC BY-NC-SA: built locally, never committed
 
 
 def squad(n):
@@ -81,6 +83,27 @@ def test_bfcl():
     assert parameters["properties"]["p"] == {"type": "array", "items": {}}
 
 
+def test_bfcl_parallel_calls_and_several_tools():
+    question, answer = bfcl(1)
+    fast = {"name": "math.hypot.fast", "description": "", "parameters": {"type": "dict"}}
+    message = {"role": "user", "content": "math.hypot.fast then math.hypot"}
+    question = question | {"function": [*question["function"], fast], "question": [[message]]}
+    answer["ground_truth"].append({"math.hypot.fast": {"x": [5]}})
+    unknown = [bfcl(2)[0], {"id": "simple_2", "ground_truth": [{"math.hypot": {}}, {"other": {}}]}]
+    rows, dropped = build.bfcl_rows([question, unknown[0]], [answer, unknown[1]], 5, (), ["parallel"])
+    assert dropped == {"name_mismatch": 1}
+    (row,) = rows
+    assert row["input"] == "math_hypot_fast then math_hypot" and row["slices"] == ["parallel"]
+    assert [t["function"]["name"] for t in row["tools"]] == ["math_hypot", "math_hypot_fast"]
+    assert [c["name"] for c in row["expected"]] == ["math_hypot", "math_hypot_fast"]
+
+
+def test_a_new_split_leaves_out_inputs_already_used_and_takes_what_exists():
+    old, _ = build.xquad_rows(squad(150))
+    new, _ = build.xquad_rows(squad(150), 600, build.used_inputs(old))
+    assert len(new) == 49 and not {r["id"] for r in old} & {r["id"] for r in new}
+
+
 def test_output_is_byte_identical_on_rerun():
     pairs = [bfcl(i) for i in range(120)]
     q, a = [q for q, _ in pairs], [a for _, a in pairs]
@@ -91,7 +114,7 @@ def test_output_is_byte_identical_on_rerun():
 def load(name):
     path = SPLITS / f"{name}.jsonl"
     if not path.exists():
-        assert name == "wikilingua", f"{path} is missing"
+        assert name in LOCAL, f"{path} is missing"
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]
 
@@ -106,34 +129,52 @@ def test_massive_splits_match_the_locked_table():
 
 def test_splits_are_disjoint_and_short():
     ids, sentences = [], []
-    for name in MASSIVE + EXTERNAL:
+    for name in [*MASSIVE, *EXTERNAL]:
         rows = load(name)
         if not rows:
             continue
-        assert name in MASSIVE or len(rows) == 100
+        assert name in MASSIVE or len(rows) == EXTERNAL[name]
         assert all(build.size(r) <= build.MAX_CHARS for r in rows)
         ids += [r["id"] for r in rows]
         sentences += [build.data.norm(r["input"]) for r in rows]
     assert len(ids) == len(set(ids)) and len(sentences) == len(set(sentences))
 
 
-def test_wikilingua_matches_its_lock():
-    path = SPLITS / "wikilingua.jsonl"
-    if not path.exists():
-        pytest.skip("not committed; python scripts/build_data.py builds it")
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == build.WIKILINGUA_SHA256
+@pytest.mark.parametrize("name", EXTERNAL)
+def test_split_matches_its_lock(name):
+    assert set(build.LOCKS) == set(EXTERNAL)
+    assert build.LOCKS[name] in (SPLITS / "README.md").read_text(encoding="utf-8")
+    path = SPLITS / f"{name}.jsonl"
+    if not path.exists() and name in LOCAL:
+        pytest.skip("not committed; scripts/build_data.py builds it")
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == build.LOCKS[name]
+
+
+def test_wikilingua_is_never_committed():
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "data/splits/wikilingua*.jsonl" in ignored
+
+
+def test_bfcl300_has_every_category():
+    rows = load("bfcl300")
+    assert Counter(r["slices"][0] for r in rows) == dict.fromkeys(build.MIX, 75)
+    for r in rows:
+        assert (len(r["tools"]) > 1) == ("multiple" in r["slices"][0])
+        assert isinstance(r["expected"], list) == ("parallel" in r["slices"][0])
 
 
 def test_expected_is_what_the_evaluators_read():
     def contract(family, **options):
         return Contract("c", family, 0.1, 0.05, 100, ("call" if options else "f1",), (), None, None, options, None)
 
-    for r in load("bfcl"):
-        arguments = {k: v[0] for k, v in r["expected"]["arguments"].items() if v[0] != ""}
-        call = {"name": r["expected"]["name"], "arguments": arguments}
-        row = Row(r["id"], r["input"], "", r["expected"], tool_calls=(call,))
+    for r in load("bfcl") + load("bfcl300"):
+        wanted = r["expected"] if isinstance(r["expected"], list) else [r["expected"]]
+        calls = tuple(
+            {"name": w["name"], "arguments": {k: v[0] for k, v in w["arguments"].items() if v[0] != ""}} for w in wanted
+        )
+        row = Row(r["id"], r["input"], "", r["expected"], tool_calls=calls)
         assert evaluate(row, contract("structured", mode="tool_call")).values["call"] == 1, r["id"]
-    for r in load("xquad"):
+    for r in load("xquad") + load("xquad600"):
         assert evaluate(Row(r["id"], r["input"], r["expected"][0], r["expected"]), contract("short_text"))
 
 

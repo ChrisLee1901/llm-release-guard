@@ -1,7 +1,8 @@
 """Read the results of kaggle/run.ipynb: uv run python scripts/check_run.py [results.zip]
 
 Copies every finished job to runs/run/files/<contract>/<release>.<split>.jsonl, compares the smoke run of
-massive-json/stable with Phase 0, then runs `lrg selftest` for each contract. Exits 1 unless all of it passes.
+massive-json/stable with Phase 0, runs `lrg selftest` for each contract, then prints what the gate says about every
+other release. Exits 1 unless the first three pass; a missed release is a result to report (ADR 0007), not a failure.
 """
 
 import json
@@ -16,8 +17,17 @@ import run  # noqa: E402
 
 from lrg import cli  # noqa: E402
 from lrg.core.config import load_contract  # noqa: E402
+from lrg.core.gate import decide  # noqa: E402
+from lrg.core.io import pair, read_rows  # noqa: E402
 
 RUNS = ROOT / "runs"
+# what a decision means for a release made to be bad, or to be harmless (docs/adr/0007-phase8-preregistration.md)
+OUTCOME = {
+    ("bad", "ROLLBACK"): "bắt được",
+    ("bad", "PROMOTE"): "BỎ SÓT",
+    ("good", "PROMOTE"): "cho qua đúng",
+    ("good", "ROLLBACK"): "CHẶN NHẦM",
+}
 
 
 def newest(folder):
@@ -67,6 +77,34 @@ def selftest(contract, files):
     return 3
 
 
+def _said(row):
+    # llama-server gives every tool call a new random id
+    return row.output, row.error, [{k: v for k, v in call.items() if k != "id"} for call in row.tool_calls]
+
+
+def compare(files):
+    """One line per release and split against the stable release: decision, outcome, rows with the same output."""
+    lines = []
+    for (release, split), path in files.items():
+        folder, name = release.split("/")[1:]
+        kind = name.split("-")[0]
+        stable = files.get((f"releases/{folder}/stable.toml", split))
+        if kind not in ("good", "bad") or stable is None:
+            continue
+        pairs = pair(*(read_rows(p.read_text(encoding="utf-8")) for p in (stable, path)))
+        verdict = decide(load_contract(ROOT / f"contracts/{folder}.toml"), pairs, stable_id="s", candidate_id="c")
+        same = sum(_said(s) == _said(c) for s, c in pairs)
+        outcome = OUTCOME.get((kind, verdict.decision), "giữ lại")
+        if kind == "good" and same == len(pairs):
+            outcome = "không thử được gì (output giống hệt)"
+        metrics = ", ".join(f"{m.name} {m.delta:+.3f} [{m.low:+.3f}; {m.high:+.3f}]" for m in verdict.metrics)
+        lines.append(
+            f"{folder}/{name.removesuffix('.toml')} {split}: {verdict.decision} ({', '.join(verdict.reasons)}), "
+            f"{outcome}; giống bản cũ {same}/{len(pairs)}; {metrics}"
+        )
+    return lines
+
+
 def main(archive=None, folder=RUNS / "run" / "files", specs=None):
     jobs = run.plan(specs or run.load_jobs(ROOT), ROOT)
     files = extract(archive or newest(RUNS / "run"), jobs, folder)
@@ -86,6 +124,7 @@ def main(archive=None, folder=RUNS / "run" / "files", specs=None):
     for name in sorted({j.release.contract for j in jobs}):
         print(f"\n== {name}")
         failed |= selftest(f"contracts/{name}.toml", files) != 0
+    print("\n== So từng bản với bản cũ", *compare(files), sep="\n")
     return int(failed)
 
 

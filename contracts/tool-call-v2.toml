@@ -1,0 +1,19 @@
+# tool-call with 300 rows, a choice of tools and parallel calls. Fixed before any result:
+# docs/adr/0007-phase8-preregistration.md.
+name = "tool-call-v2"
+family = "structured"
+margin = 0.08
+alpha = 0.05
+min_samples = 300
+primary = ["call"]
+slices = ["simple", "multiple", "parallel", "parallel_multiple"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[options]
+mode = "tool_call"
+
+[selftest]
+known_bad = "releases/tool-call-v2/bad-renamed-tool.toml"

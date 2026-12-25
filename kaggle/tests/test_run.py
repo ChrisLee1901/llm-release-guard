@@ -16,6 +16,8 @@ import run  # noqa: E402
 import session  # noqa: E402
 
 FAKE = [sys.executable, str(ROOT / "tests/fakes/llama.py")]
+SPLIT = {"qa-short": "xquad", "summary-free": "wikilingua", "tool-call": "bfcl", "qa-short-v2": "xquad600",
+         "summary-free-v2": "wikilingua300", "tool-call-v2": "bfcl300"}
 QA = [
     {"release": "releases/qa-short/stable.toml", "split": "xquad"},
     {"release": "releases/qa-short/stable.toml", "split": "xquad", "rerun": True},
@@ -65,13 +67,15 @@ def test_job_list_covers_selftest_and_replay():
     jobs = {(s["release"], run.part(s)) for s in run.load_jobs()}
     assert run.load_jobs()[0] == {"release": "releases/massive-json/stable.toml", "split": "smoke"}
     for contract in set((ROOT / "contracts").glob("*.toml")) - {ROOT / "contracts/ci-massive.toml"}:
-        split = {"qa-short": "xquad", "summary-free": "wikilingua", "tool-call": "bfcl"}.get(contract.stem, "offline")
+        split = SPLIT.get(contract.stem, "offline")
         stable = f"releases/{contract.stem}/stable.toml"
         known_bad = check_run.load_contract(contract).known_bad
         assert {(stable, split), (stable, f"{split}-rerun"), (known_bad, split)} <= jobs
-    for path in (ROOT / "releases/massive-json").glob("*.toml"):
-        if path.stem != "anchor":
-            assert (f"releases/massive-json/{path.name}", "offline") in jobs
+    assert len(jobs) == len(run.load_jobs())
+    for path in (ROOT / "releases").glob("*/*.toml"):
+        if path.stem != "anchor" and path.parent.name != "ci":
+            split = SPLIT.get(path.parent.name, "offline")
+            assert (path.relative_to(ROOT).as_posix(), split) in jobs
     # an anchor that asks what stable asks has stable's results; once the two differ it needs jobs of its own
     for path in (ROOT / "releases").glob("*/anchor.toml"):
         anchor, stable = (run.load_release(p) for p in (path, path.with_name("stable.toml")))
@@ -79,6 +83,31 @@ def test_job_list_covers_selftest_and_replay():
             assert {s for r, s in jobs if r.endswith(f"{path.parent.name}/stable.toml")} <= {
                 s for r, s in jobs if r.endswith(f"{path.parent.name}/anchor.toml")
             }
+
+
+def test_jobs_of_the_first_run_keep_their_ids():
+    """The next session mounts the v0.1 output: a changed id would run the job again and orphan its result."""
+    recorded = json.loads((ROOT / "kaggle/tests/v01_job_ids.json").read_text("utf-8"))
+    # the WikiLingua text is not in the repository
+    specs = [s for s in run.load_jobs()[:22] if (ROOT / f"data/splits/{s['split']}.jsonl").exists()]
+    assert len(specs) >= 19 and {j.id for j in run.plan(specs)} <= set(recorded) and len(recorded) == 22
+
+
+def test_v2_tool_calls_from_the_run_to_the_verdicts(play, tmp_path, capsys):
+    folder = "releases/tool-call-v2"
+    names = ("stable", "bad-renamed-tool", "bad-q2", "good-reworded")
+    specs = [{"release": f"{folder}/{n}.toml", "split": "bfcl300"} for n in names]
+    specs.insert(1, {**specs[0], "rerun": True})
+    work, progress = play(specs)
+    assert progress["finished"] and progress["error"] is None
+    check_run.main(work / "results.zip", tmp_path / "files", specs)
+    out = capsys.readouterr().out
+    assert "selftest qua" in out
+    assert "tool-call-v2/bad-q2 bfcl300: ROLLBACK (worse:call), bắt được" in out
+    # the fake server ignores the wording, so this harmless release tests nothing and must say so
+    assert "tool-call-v2/good-reworded bfcl300: PROMOTE (not_worse), không thử được gì" in out
+    row = json.loads((tmp_path / "files/tool-call-v2/stable.bfcl300.jsonl").read_text("utf-8").splitlines()[-1])
+    assert len(row["expected"]) == len(row["tool_calls"]) > 1 and row["slices"] == ["parallel_multiple"]
 
 
 def test_run_then_selftest_on_the_fake_server(play, tmp_path, capsys):

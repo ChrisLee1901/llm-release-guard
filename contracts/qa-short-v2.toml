@@ -1,0 +1,14 @@
+# qa-short with 600 rows and a narrower margin. Fixed before any result: docs/adr/0007-phase8-preregistration.md.
+name = "qa-short-v2"
+family = "short_text"
+margin = 0.05
+alpha = 0.05
+min_samples = 600
+primary = ["f1"]
+
+[limits]
+latency_p95_ratio = 1.5
+tokens_ratio = 1.5
+
+[selftest]
+known_bad = "releases/qa-short-v2/bad-no-context.toml"

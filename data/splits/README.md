@@ -31,7 +31,8 @@ Phase 0 ADJUST step. `truth` is only used to label releases bad/good; never tune
 
 ## Split files
 
-Built by `python scripts/build_data.py` (stdlib only; rerunning gives byte-identical files). It
+Built by `uv run --with pyarrow python scripts/build_data.py` (pyarrow reads the WikiLingua Parquet file;
+rerunning gives byte-identical files). Every download is pinned by revision and SHA-256. It
 rebuilds the MASSIVE parts with `kaggle/src/data.py`, refuses to write anything if their ids
 differ from the table above, and does not rewrite this README (running `data.py` itself would,
 and would drop this section). Sources and licences: `data/ATTRIBUTION.md`.
@@ -42,6 +43,26 @@ and would drop this section). Sources and licences: `data/ATTRIBUTION.md`.
 | `xquad.jsonl` | 100 | `short_text` | yes | 0 |
 | `bfcl.jsonl` | 100 | `structured` (tool calls) | yes | 5 with nested-object answers (one inside a list), 1 whose answer names another function (`simple_363`), 0 too long |
 | `wikilingua.jsonl` | 100 | `free_text` | **no** (CC BY-NC-SA) | 45 sections over the length limit, in the first 200 articles |
+| `xquad600.jsonl` | 600 | `short_text` | yes | the 100 questions of `xquad`; 0 too long |
+| `bfcl300.jsonl` | 300 | `structured` (tool calls) | yes | the 100 questions of `bfcl`; nested-object answers: 5 `simple`, 3 `multiple`, 2 `parallel`, 4 `parallel_multiple`; 1 `simple` whose answer names another function; 0 too long |
+| `wikilingua300.jsonl` | 300 | `free_text` | **no** (CC BY-NC-SA) | the first 200 articles, which `wikilingua` came from; 1,302 sections over the length limit in the other 6,416 |
+
+The three larger files serve the `-v2` contracts (`docs/adr/0007-phase8-preregistration.md`). None of their inputs is in
+the 100-row file of the same source, whose results were known by then. An XQuAD passage can be in both, with other
+questions. `bfcl300` has 75 rows of each BFCL category, named in `slices`: `simple` (one tool, one call), `multiple`
+(a choice of 2 to 4 tools, one call), `parallel` (one tool, several calls), `parallel_multiple` (several of both).
+There, `expected` is a list of calls when several are needed.
+
+`scripts/build_data.py` writes nothing when a file differs from its SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `xquad` | `006e0ead8172bcb8c9f0285e9101c9ed792ccda22c2a7402cf33ad3e63cc3799` |
+| `xquad600` | `d20f8c470306f4ebc518a287070324bc7bed80910469136206bff439e6eba4b4` |
+| `bfcl` | `660ecd9a10faf9a62ee0dde2fb3e698ca293618ce8f916876b59c6182a2db07b` |
+| `bfcl300` | `79093709832b3cf4f0f1b02156d4dbf519cb8572b4d3d93d0c76921b04a178df` |
+| `wikilingua` | `430e594c3ad5806f5d2b69c558f38117be7b78fd15864900f1f6dc11280434ad` |
+| `wikilingua300` | `87fe2aad8cf04d4c0700dd5009b5aacbdee6efe8294a199ac314f8145a8c4864` |
 
 Total input is `input` + `context` + `tools` (as JSON), at most 4,000 characters, filtered before
 any model run.

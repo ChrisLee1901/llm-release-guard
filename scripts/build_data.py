@@ -1,9 +1,11 @@
-"""Build the split files in data/splits (stdlib only). Run: python scripts/build_data.py
+"""Build the split files in data/splits. Run: uv run --with pyarrow python scripts/build_data.py
 
-Downloads are untrusted: cached in runs/data (gitignored), hash-checked and only parsed as JSON.
+Downloads are untrusted: pinned by revision, cached in runs/data (gitignored), hash-checked, then only parsed as JSON
+or Parquet. pyarrow reads WikiLingua; Kaggle's image has it.
 """
 
 import hashlib
+import io
 import json
 import random
 import re
@@ -37,12 +39,47 @@ FILES = {
         BFCL + "possible_answer/BFCL_v3_simple.json",
         "2911a2bc00df82c4f999ffa64fedb0164cb88e96212ffa5972087eb91fd496ee",
     ),
+    "bfcl_multiple.json": (
+        BFCL + "BFCL_v3_multiple.json",
+        "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+    ),
+    "bfcl_multiple_answers.json": (
+        BFCL + "possible_answer/BFCL_v3_multiple.json",
+        "244e00ce9395df948bcafc7bee64e8f9c87ef70887587d83cae45b13699f3047",
+    ),
+    "bfcl_parallel.json": (
+        BFCL + "BFCL_v3_parallel.json",
+        "fad375d68295776efb63e5aa331dd884f8635e7bb50e05908113c74f14281c3c",
+    ),
+    "bfcl_parallel_answers.json": (
+        BFCL + "possible_answer/BFCL_v3_parallel.json",
+        "3af54bf04e5b7640b03a9b6a82440f52474feb24b398f94435fd2b155c7727de",
+    ),
+    "bfcl_parallel_multiple.json": (
+        BFCL + "BFCL_v3_parallel_multiple.json",
+        "8863ea8433239f55c5f016154cf0830853c89f693c6ea270396a2fa121960579",
+    ),
+    "bfcl_parallel_multiple_answers.json": (
+        BFCL + "possible_answer/BFCL_v3_parallel_multiple.json",
+        "df4d2c16238c1465dc04697c273cf3ab4a450075fcd274e3dc86ad5bf0049b75",
+    ),
+    "wikilingua.vi.parquet": (
+        "https://huggingface.co/datasets/esdurmus/wiki_lingua/resolve/"
+        "ea3db3510cbd34d0f8dc612419ae40e4732f3b40/vietnamese/train-00000-of-00001.parquet",
+        "d0679307729dd3678ff80e0478bcc0132c4d5285bb92b7d5d3ac95659bb93505",
+    ),
 }
-# The rows API cannot pin a revision, so the built file is locked instead.
-WIKILINGUA_API = (
-    "https://datasets-server.huggingface.co/rows?dataset=esdurmus/wiki_lingua&config=vietnamese&split=train&length=100"
-)
-WIKILINGUA_SHA256 = "430e594c3ad5806f5d2b69c558f38117be7b78fd15864900f1f6dc11280434ad"
+MIX = ("simple", "multiple", "parallel", "parallel_multiple")  # one tool one call, choice of tools, several calls, both
+PER_CATEGORY = 75
+# SHA-256 of every file built here from an outside source; main() writes nothing when one differs
+LOCKS = {
+    "xquad": "006e0ead8172bcb8c9f0285e9101c9ed792ccda22c2a7402cf33ad3e63cc3799",
+    "xquad600": "d20f8c470306f4ebc518a287070324bc7bed80910469136206bff439e6eba4b4",
+    "bfcl": "660ecd9a10faf9a62ee0dde2fb3e698ca293618ce8f916876b59c6182a2db07b",
+    "bfcl300": "79093709832b3cf4f0f1b02156d4dbf519cb8572b4d3d93d0c76921b04a178df",
+    "wikilingua": "430e594c3ad5806f5d2b69c558f38117be7b78fd15864900f1f6dc11280434ad",
+    "wikilingua300": "87fe2aad8cf04d4c0700dd5009b5aacbdee6efe8294a199ac314f8145a8c4864",
+}
 TYPES = {"dict": "object", "float": "number", "tuple": "array"}
 
 
@@ -64,20 +101,22 @@ def locked(readme):
     return {name: (int(n), digest) for name, n, digest in found}
 
 
-def pick(rows, dropped):
-    """N rows with distinct inputs that fit the context, seeded, in source order."""
+def pick(rows, dropped, n=N, used=()):
+    """n rows (all, when there are fewer) with distinct inputs that fit the context, seeded, in source order.
+
+    used: normalised inputs of splits that already exist."""
     kept = {}
     for row in rows:
         if size(row) > MAX_CHARS:
             dropped["too_long"] += 1
-        else:
-            kept.setdefault(data.norm(row["input"]), row)
+        elif (key := data.norm(row["input"])) not in used:
+            kept.setdefault(key, row)
     kept = list(kept.values())
-    chosen = sorted(random.Random(data.SEED).sample(range(len(kept)), N))
+    chosen = sorted(random.Random(data.SEED).sample(range(len(kept)), min(n, len(kept))))
     return [kept[i] for i in chosen], dict(dropped)
 
 
-def xquad_rows(squad):
+def xquad_rows(squad, n=N, used=()):
     rows = [
         {
             "id": qa["id"],
@@ -90,10 +129,10 @@ def xquad_rows(squad):
         for paragraph in article["paragraphs"]
         for qa in paragraph["qas"]
     ]
-    return pick(rows, Counter())
+    return pick(rows, Counter(), n, used)
 
 
-def wikilingua_rows(records):
+def wikilingua_rows(records, n=N, used=()):
     """One section per article: the first non-empty one that fits."""
     rows, dropped = [], Counter()
     for record in records:
@@ -106,7 +145,7 @@ def wikilingua_rows(records):
                 row_id = f"wl_{record['row_idx']}_{i}"
                 rows.append({"id": row_id, "input": document, "expected": summary, "slices": []})
                 break
-    return pick(rows, dropped)
+    return pick(rows, dropped, n, used)
 
 
 def schema(node):
@@ -121,36 +160,41 @@ def schema(node):
     return out
 
 
-def bfcl_rows(questions, answers):
+def bfcl_rows(questions, answers, n=N, used=(), slices=()):
+    """`expected` is one call, or a list of calls when the question needs several (parallel calls)."""
     truths = {a["id"]: a["ground_truth"] for a in answers}
     rows, dropped = [], Counter()
     for q in questions:
-        ((message,),), (function,), (truth,) = q["question"], q["function"], truths[q["id"]]
-        ((name, arguments),) = truth.items()
-        if name != function["name"]:
+        ((message,),), functions = q["question"], q["function"]
+        calls = [call for truth in truths[q["id"]] for call in truth.items()]
+        names = {f["name"] for f in functions}
+        if not {name for name, _ in calls} <= names:
             dropped["name_mismatch"] += 1
             continue
         # the evaluator compares whole values; BFCL's {key: [accepted]} objects would never match, in a list either
-        values = [v for accepted in arguments.values() for v in accepted]
+        values = [v for _, arguments in calls for accepted in arguments.values() for v in accepted]
         if any(isinstance(x, dict) for v in values for x in (v if isinstance(v, list) else [v])):
             dropped["nested_answer"] += 1
             continue
-        safe = name.replace(".", "_")
+        # one pass, the longest name first: "a.b" must not break "a.b.c"
+        pattern = "|".join(map(re.escape, sorted(names, key=len, reverse=True)))
 
-        def rename(node, old=name, new=safe):
-            return json.loads(json.dumps(node, ensure_ascii=False).replace(old, new))
+        def rename(node, pattern=pattern):
+            text = json.dumps(node, ensure_ascii=False)
+            return json.loads(re.sub(pattern, lambda m: m[0].replace(".", "_"), text))
 
-        function = rename(function) | {"parameters": schema(function["parameters"])}
+        tools = [rename(f) | {"parameters": schema(f["parameters"])} for f in functions]
+        expected = [{"name": name.replace(".", "_"), "arguments": arguments} for name, arguments in calls]
         rows.append(
             {
                 "id": q["id"],
                 "input": rename(message["content"]),
-                "tools": [{"type": "function", "function": function}],
-                "expected": {"name": safe, "arguments": arguments},
-                "slices": [],
+                "tools": [{"type": "function", "function": f} for f in tools],
+                "expected": expected[0] if len(expected) == 1 else expected,
+                "slices": list(slices),
             }
         )
-    return pick(rows, dropped)
+    return pick(rows, dropped, n, used)
 
 
 def get(url):
@@ -167,7 +211,45 @@ def fetch(name):
         raise SystemExit(f"SHA-256 mismatch for {name}: {digest}")
     CACHE.mkdir(parents=True, exist_ok=True)
     path.write_bytes(blob)
-    return blob.decode("utf-8")
+    return blob
+
+
+def fetch_jsonl(name):
+    return [json.loads(line) for line in fetch(name).split(b"\n") if line.strip()]
+
+
+def fetch_wikilingua():
+    import pyarrow.parquet
+
+    table = pyarrow.parquet.read_table(io.BytesIO(fetch("wikilingua.vi.parquet")), columns=["article"])
+    return [{"row_idx": i, "row": row} for i, row in enumerate(table.to_pylist())]
+
+
+def used_inputs(*splits):
+    return {data.norm(row["input"]) for rows in splits for row in rows}
+
+
+def external():
+    """({split: rows}, {split: dropped}) of the sets that are not MASSIVE. The larger sets share no input with the
+    100-row ones, whose results are already known."""
+    others, dropped = {}, {}
+    squad = json.loads(fetch("xquad.vi.json"))
+    others["xquad"], dropped["xquad"] = xquad_rows(squad)
+    others["xquad600"], dropped["xquad600"] = xquad_rows(squad, 600, used_inputs(others["xquad"]))
+
+    simple = [fetch_jsonl(n) for n in ("bfcl_simple.json", "bfcl_answers.json")]
+    others["bfcl"], dropped["bfcl"] = bfcl_rows(*simple)
+    mixed = others["bfcl300"] = []
+    for name in MIX:
+        source = simple if name == "simple" else [fetch_jsonl(f"bfcl_{name}{x}.json") for x in ("", "_answers")]
+        rows, dropped[f"bfcl300 {name}"] = bfcl_rows(*source, PER_CATEGORY, used_inputs(others["bfcl"], mixed), [name])
+        mixed += rows
+
+    articles = fetch_wikilingua()
+    others["wikilingua"], dropped["wikilingua"] = wikilingua_rows(articles[:200])
+    rows = wikilingua_rows(articles[200:], 300, used_inputs(others["wikilingua"]))
+    others["wikilingua300"], dropped["wikilingua300"] = rows
+    return others, dropped
 
 
 def main():
@@ -177,18 +259,10 @@ def main():
     if built != table:
         raise SystemExit(f"MASSIVE splits differ from the locked table, nothing written: {built}")
 
-    dropped = {}
-    others = {}
-    others["xquad"], dropped["xquad"] = xquad_rows(json.loads(fetch("xquad.vi.json")))
-    questions, answers = (
-        [json.loads(line) for line in fetch(n).split("\n") if line.strip()]
-        for n in ("bfcl_simple.json", "bfcl_answers.json")
-    )
-    others["bfcl"], dropped["bfcl"] = bfcl_rows(questions, answers)
-    records = [r for offset in (0, 100) for r in json.loads(get(f"{WIKILINGUA_API}&offset={offset}"))["rows"]]
-    others["wikilingua"], dropped["wikilingua"] = wikilingua_rows(records)
-    if (digest := hashlib.sha256(jsonl(others["wikilingua"]).encode()).hexdigest()) != WIKILINGUA_SHA256:
-        raise SystemExit(f"WikiLingua changed upstream, nothing written: {digest}")
+    others, dropped = external()
+    digests = {name: hashlib.sha256(jsonl(rows).encode()).hexdigest() for name, rows in others.items()}
+    if digests != LOCKS:
+        raise SystemExit(f"splits differ from LOCKS, nothing written: {digests}")
 
     for name, rows in (massive | others).items():
         data.write_text(SPLITS / f"{name}.jsonl", jsonl(rows))

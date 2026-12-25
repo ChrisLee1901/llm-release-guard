@@ -26,9 +26,14 @@ def answer(item, body, wrong):
     """The message a model would return for this request."""
     expected = item["expected"]
     if tools := body.get("tools"):
-        arguments = {} if wrong else {k: v[0] for k, v in expected["arguments"].items() if v[0] != ""}
-        call = {"name": tools[0]["function"]["name"], "arguments": json.dumps(arguments, ensure_ascii=False)}
-        return {"content": None, "tool_calls": [{"id": "x", "type": "function", "function": call}]}
+        calls = []
+        for want in expected if isinstance(expected, list) else [expected]:
+            arguments = {} if wrong else {k: v[0] for k, v in want["arguments"].items() if v[0] != ""}
+            # the name as sent, which may carry a prefix
+            sent = next(t["function"]["name"] for t in tools if t["function"]["name"].endswith(want["name"]))
+            function = {"name": sent, "arguments": json.dumps(arguments, ensure_ascii=False)}
+            calls.append({"id": "x", "type": "function", "function": function})
+        return {"content": None, "tool_calls": calls}
     if body.get("response_format"):
         schema = body["response_format"]["json_schema"]["schema"]
         labels = schema["enum"] if "enum" in schema else schema["properties"]["intent"]["enum"]
@@ -117,6 +122,7 @@ def main():
         return luck < share or item.get("context", "") not in body["messages"][-1]["content"]
 
     names = ("smoke", "offline", "xquad", "bfcl", "wikilingua", "probe1", "probe2", "probe3")
+    names += ("xquad600", "bfcl300", "wikilingua300")
     files = [SPLITS / f"{n}.jsonl" for n in names]
     items = [json.loads(x) for f in files if f.exists() for x in f.read_text(encoding="utf-8").splitlines()]
     port, host = (sys.argv[sys.argv.index(flag) + 1] for flag in ("--port", "--host"))
