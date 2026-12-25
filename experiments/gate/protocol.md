@@ -253,6 +253,7 @@ Mức tụt là phỏng đoán, tính bằng điểm ở chỉ số chính tụt
 - Các bản không độc lập: nhiều bản dùng chung prompt gốc, câu hỏi và kiểu lỗi. Khoảng Wilson coi chúng độc lập nên hẹp hơn thực tế.
 - Một model (Qwen3.5-0.8B), một loại GPU, một seed.
 - `ok` của `summary-free-v2` chỉ là luật hình thức, không đo chất lượng tóm tắt.
+- `f1` của `qa-short-v2` yếu khi phát hiện câu sai vì `stable` trả lời dài: ở Phase 8, `bad-hot` giảm tỉ lệ chứa đáp án 10 điểm mà `f1` chỉ -0,8. Cả cổng 3, cổng 4 và nhãn thật của nhóm này đều dùng `f1`, nên bỏ sót kiểu này không lộ ra trong bảng kết quả.
 
 ## Nhật ký
 
@@ -267,3 +268,4 @@ Các sửa đổi ngày 2026-12-25, sau commit `2caf500`, theo một lượt rev
 - Bỏ cách tính hạn mức riêng từng GPU, vì đã đo được hạn mức đếm theo giờ phiên.
 - Nói rõ: khi nào cổng khác thắng, X/N của chặn nhầm, thiếu số đo trên phần cho nhãn, phạm vi và lý do vận hành của canary.
 - Thêm bốn điều công khai: nhãn xấu có lợi cho cổng 3, lát cắt `email` và `play`, đoạn văn XQuAD trùng, `UD-Q6_K_XL` ở Phase 0; và câu đầu mục "Dự đoán".
+- Sau kết quả Phase 8 (ADR 0007): thêm giới hạn về `f1` của `qa-short-v2`. Không đổi bản, ngưỡng hay cách chấm.
