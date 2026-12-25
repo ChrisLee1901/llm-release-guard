@@ -61,9 +61,9 @@ docker run --rm -v "$PWD:/work" -w /work ghcr.io/chrislee1901/llm-release-guard:
   lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl
 ```
 
-Docker Compose ở dưới không dùng ảnh này: nó tự build từ bản clone của bạn.
+## Chạy cả bộ bằng Docker Compose
 
-
+Gateway, bộ điều khiển canary, hai model server và traffic mô phỏng trên máy bạn. Bộ này tự build ảnh từ bản clone, không dùng ảnh đã phát hành.
 
 Cần git và Docker có Compose 2.20 trở lên. Hai model server chạy bằng CPU.
 
@@ -112,6 +112,17 @@ chat template của release tương ứng.
 - `ROLLBACK`: tệ hơn rõ rệt, hoặc chậm hơn, tốn token hơn giới hạn.
 - `HOLD`: chưa đủ bằng chứng.
 - `PAUSE`: từ 5% request của bản đang dùng bị lỗi (có trường `error`, ví dụ timeout), không so được.
+
+## Trong CI
+
+Pull request đụng tới prompt, release, contract, dữ liệu hoặc code cổng sẽ chạy một bản,
+[`releases/ci/stable.toml`](releases/ci/stable.toml), từ nhánh gốc và từ PR trên cùng CPU của GitHub runner
+(`Qwen3.5-0.8B-Q4_K_M`, 100 câu, khoảng 6-10 phút) rồi so với nhau. Thay đổi ở bản khác không được chạy trong CI. Hai PR
+đã đóng, chạy ngày 2026-12-25 (UTC):
+
+- [#5, viết lại prompt](https://github.com/ChrisLee1901/llm-release-guard/pull/5): model check đậu.
+- [#6, mất nửa số nhãn](https://github.com/ChrisLee1901/llm-release-guard/pull/6): unit test vẫn xanh, model check trượt
+  với `ROLLBACK`, `intent` từ 0,750 còn 0,140.
 
 ## Giới hạn chính
 
