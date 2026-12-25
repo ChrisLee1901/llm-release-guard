@@ -30,7 +30,7 @@ trước khi chạy. Trong 15 lần canary gỡ bản mới (không có traffic 
 
 ![Một lượt canary đã ghi, traffic mô phỏng: bản mới nhận 10%, cổng trả ROLLBACK lúc 2:46 và gateway quay về bản cũ](docs/images/rollback.gif)
 
-Phát lại từng bước một lượt đã ghi (không chạy trực tiếp), traffic mô phỏng, một ca lỗi dễ thấy.
+Phát lại từng bước một lượt đã ghi (không chạy trực tiếp), traffic mô phỏng, một ca lỗi dễ thấy. Đây là lượt khác với 15 lần gỡ ở trên; ở lượt này xác nhận mất 1,74 giây.
 
 ## Chạy thử
 
@@ -47,7 +47,23 @@ liệu tự đặt, không phải output của model.
 
 Dùng cho dữ liệu của bạn: [`docs/contracts.md`](docs/contracts.md) (tiếng Anh).
 
-## Chạy canary bằng Docker
+## Cài bản 1.0.0
+
+```bash
+uv tool install https://github.com/ChrisLee1901/llm-release-guard/releases/download/v1.0.0/llm_release_guard-1.0.0-py3-none-any.whl
+```
+
+`SHA256SUMS` cạnh file wheel ở [trang release](https://github.com/ChrisLee1901/llm-release-guard/releases/tag/v1.0.0)
+để kiểm file tải về. Cùng code đó cũng có dạng ảnh, gắn thư mục của bạn vào:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/chrislee1901/llm-release-guard:1.0.0 \
+  lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl
+```
+
+Docker Compose ở dưới không dùng ảnh này: nó tự build từ bản clone của bạn.
+
+
 
 Cần git và Docker có Compose 2.20 trở lên. Hai model server chạy bằng CPU.
 

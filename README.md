@@ -33,7 +33,8 @@ confirmed back on the old release in a median of 1.06 s (max 1.13 s) after the d
 
 ![A recorded canary rollout with simulated traffic: the candidate gets 10%, the gate answers ROLLBACK at 2:46 and the gateway is back on the old release](docs/images/rollback.gif)
 
-A recorded run replayed step by step (not live), simulated traffic, one case with an easy fault.
+A recorded run replayed step by step (not live), simulated traffic, one case with an easy fault. It is a separate run from the
+15 rollbacks above; here the confirmation took 1.74 s.
 
 ## Try it in three commands
 
@@ -49,7 +50,23 @@ It prints `ROLLBACK` with the metric that dropped (0.920 to 0.770) and the rows 
 Use `examples/good.jsonl` as the candidate to get `PROMOTE` and exit code 0. The example files are made up by
 hand-written rules, not model output. The report printed by the CLI is in Vietnamese; the web demo is bilingual.
 
-## Run a canary with Docker
+## Install 1.0.0
+
+```bash
+uv tool install https://github.com/ChrisLee1901/llm-release-guard/releases/download/v1.0.0/llm_release_guard-1.0.0-py3-none-any.whl
+```
+
+`SHA256SUMS` next to the wheel on the [release page](https://github.com/ChrisLee1901/llm-release-guard/releases/tag/v1.0.0)
+checks the download. The same code is also an image, with your files mounted into it:
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/chrislee1901/llm-release-guard:1.0.0 \
+  lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl
+```
+
+Docker Compose below does not use that image: it builds its own from your checkout.
+
+
 
 You need git and Docker with Compose 2.20 or newer. The two model servers run on the CPU.
 
