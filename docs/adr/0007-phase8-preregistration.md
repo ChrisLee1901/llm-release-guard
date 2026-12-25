@@ -127,8 +127,12 @@ Chạy ngày 2026-12-25, 2x Tesla T4 trên Kaggle (llama.cpp `b13701`), notebook
 | `tool-call-v2/bad-conflict` | bỏ sót | `call` -0,010 [-0,024; +0,004] |
 | `massive-json/good-q6` | chặn nhầm | `slots_f1` -0,013 [-0,022; -0,005], `intent` -0,003 [-0,012; +0,005] |
 
-- Ba ca "bỏ sót" không tụt đo được trên bộ này: nhãn "lỗi" là theo cách tạo. `bad-hot` chỉ chạy một seed.
+- Ba ca "bỏ sót" không tụt đo được ở chỉ số của contract (`match` +1,0; `f1` -0,8; `call` -1,0).
+- `bad-hot` vẫn là bỏ sót thật: tỉ lệ output chứa đáp án giảm 0,798 xuống 0,697 (-10,2 điểm [-13,3; -7,0]), token recall giảm 6,9 điểm; `f1` không thấy vì `stable` trả lời dài. Đo sau khi chạy, không đăng ký trước. Chỉ một seed.
+- `tool-call-v2/bad-conflict` gần như không đổi hành vi (279/300 câu giống; vẫn gọi nhiều công cụ ở 147/150 câu song song), nên nói ít về độ nhạy của cổng.
 - Ca chặn nhầm là tụt nhỏ nhưng có thật trên bộ này (khoảng nằm hẳn dưới 0), dưới `margin`; luật `ROLLBACK` của cổng không xét độ lớn.
 - Không bản nào bị `ROLLBACK` chỉ vì `latency_up` hoặc `tokens_up`. Không bản vô hại nào có output giống hệt bản cũ.
-- `qa-short-v2/good-reworded` cao hơn bản cũ 27,9 điểm `f1`: prompt của `stable` trong contract này còn yếu. Không sửa, vì đã thấy kết quả.
+- `qa-short-v2/good-reworded` cao hơn bản cũ 27,9 điểm `f1`: prompt của `stable` không ép được trả lời ngắn (trung vị 18 từ, bản viết lại 3 từ). Điểm tăng chủ yếu do ngắn hơn; recall và tỉ lệ chứa đáp án lại giảm, tức `f1` ở contract này yếu khi phát hiện câu sai. Không sửa, vì đã thấy kết quả.
+- `ok` của `summary-free-v2` chủ yếu đo việc bị cắt ở `max_tokens` và số bịa, không đo chất lượng tóm tắt.
+- 10 bản mới của MASSIVE so với `stable` chạy ở phiên trước.
 - Ngoài 25 bản: `massive-json/bad-wrong-template` trên `smoke` (100 câu) là `HOLD` `too_few_samples`, đúng thiết kế.

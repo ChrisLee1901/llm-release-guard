@@ -200,5 +200,8 @@ release was made, not how much it really drops.
 | `tool-call-v2` | 300 | 2 of 3 (contradictory prompt missed) | 2 of 2 |
 | `summary-free-v2` | 300 | 3 of 3 | 2 of 2 |
 
-The three missed releases dropped by 1 point or less on these rows. These are small counts: they are not a detection
-rate.
+None of the three missed releases showed a measurable drop in the contract's metric (+1.0, -0.8 and -1.0 points).
+One of them is still a real miss: with temperature 1.5 the `qa-short-v2` answers contain the gold answer about 10
+points less often, which `f1` on wordy answers does not show (checked after the run, not preregistered). In
+`summary-free-v2`, `ok` mostly measures truncation and invented numbers, not how good a summary is. These are small
+counts: they are not a detection rate.
