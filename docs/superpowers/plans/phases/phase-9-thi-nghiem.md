@@ -62,9 +62,9 @@ Xong phase thì tự merge vào main.
   - 40 × (600 offline + 1.000 truth) = 64.000 lượt, chia đôi → 32.000 lượt mỗi GPU.
   - 40 × 900 thăm dò, bản cũ và bản mới chạy cùng lúc → 36.000 lượt mỗi GPU.
 - [ ] Tổng 68.000 lượt mỗi GPU. Theo số đo Phase 0 (0,185-0,264 giây mỗi lượt) là 3,5-5 giờ; tới 10,2 giờ nếu 10 bản ngoài MASSIVE luôn viết đủ 256 token. Dự trù 1-2 phiên. Không bật traffic mô phỏng ở phần này, vì con số trên chưa tính nó.
-- [ ] Dừng ở 11:30 và chạy tiếp bằng `Session`; bỏ qua mọi file đã xong. Một lần canary không chia qua hai phiên.
+- [x] Dừng ở 11:30 và chạy tiếp bằng `Session`; bỏ qua mọi file đã xong. Một lần canary không chia qua hai phiên.
 - [ ] Trước phiên dài, chạy thử 2 bản trọn vẹn để bắt lỗi sớm: một bản MASSIVE và một bản của nhóm viết dài nhất (`summary-free`), cả hai thuộc phần dùng để chỉnh. Tính lại tổng giờ từ hai bản này.
-- [ ] Chế độ thí nghiệm cho bản bị chặn offline vẫn đi vào canary, để đo riêng từng lớp. Cờ này không có trong CLI thường.
+- [x] Chế độ thí nghiệm cho bản bị chặn offline vẫn đi vào canary, để đo riêng từng lớp. Cờ này không có trong CLI thường.
 - [ ] Dự kiến vượt 30 giờ GPU (hạn mức một tuần) thì giảm `truth` xuống 600 câu trước khi khoá protocol, không cắt giữa chừng.
 
 ### Task 9.3: Phân tích 🤖

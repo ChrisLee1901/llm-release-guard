@@ -39,14 +39,14 @@ def play(tmp_path, monkeypatch):
     (tmp_path / STABLE.model["file"]).write_bytes(b"")
     servers, threads = [], threading.active_count()
 
-    def go(canary, command=FAKE):
+    def go(canary, command=FAKE, inputs=INPUTS):
         return local.run(
             CONTRACT,
             STABLE,
             canary,
             PROBES,
             tmp_path / "store.sqlite",
-            inputs=INPUTS,
+            inputs=inputs,
             root=ROOT,
             command=command,
             models=tmp_path,
@@ -76,6 +76,13 @@ def test_a_good_release_is_promoted(play):
     assert result["decision"] == "PROMOTE" and pointer == (release_id(RERUN, ROOT), None, 0) and not checks
     assert result["traffic"]["sent"] >= sum(n for n, _ in live.values()) > 0
     assert result["traffic"]["failed"] == 0
+
+
+def test_no_inputs_no_traffic(play):
+    go, _, db = play
+    result = go(RERUN, inputs=())
+    _, _, live = read(db)
+    assert result["decision"] == "PROMOTE" and result["traffic"] == {"sent": 0, "failed": 0} and not live
 
 
 def test_a_bad_release_is_rolled_back(play):

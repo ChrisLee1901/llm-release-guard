@@ -23,9 +23,12 @@ class FakeKaggle:
     def __init__(self, plan=()):
         self.plan, self.pushes = list(plan), []
         self.quota_left = "28.98h"
+        self.tags = ""  # what git ls-remote prints
         self.kernels = {}  # slug -> [end, polls left]
 
     def __call__(self, cmd, **kw):
+        if cmd[0] == "git":
+            return CompletedProcess(cmd, 0, self.tags, "")
         assert cmd[:2] == ["uvx", "kaggle"]
         code, out = getattr(self, "_".join(cmd[2:4]).replace("-", "_"))(*cmd[4:])
         return CompletedProcess(cmd, code, out, "")
@@ -65,11 +68,11 @@ class FakeKaggle:
 
 @pytest.fixture
 def start(tmp_path, monkeypatch):
-    def go(fake):
+    def go(fake, *args, **kw):
         monkeypatch.setattr(kaggle_run, "RUNS", tmp_path)
         monkeypatch.setattr(kaggle_run.time, "sleep", lambda s: None)
         monkeypatch.setattr(kaggle_run.subprocess, "run", fake)
-        kaggle_run.run("phase0")
+        kaggle_run.run(*(args or ("phase0",)), **kw)
 
     return go
 
@@ -136,4 +139,28 @@ def test_unreadable_status_never_pushes(start, monkeypatch):
     monkeypatch.setattr(fake, "kernels_status", lambda kernel: (1, "connection reset"), raising=False)
     with pytest.raises(SystemExit, match="no status"):
         start(fake)
+    assert fake.pushes == []
+
+
+EXPERIMENT = json.loads((Path(__file__).parents[1] / "experiment.ipynb").read_text("utf-8"))["metadata"]["lrg_build"]
+
+
+def test_the_full_experiment_follows_the_finished_pilot(start):
+    fake = FakeKaggle([session(1, build=EXPERIMENT + "-pilot"), session(2, streak=1, build=EXPERIMENT)])
+    with pytest.raises(SystemExit, match="protocol-v1 is not on origin"):
+        start(fake, "experiment", pilot=True)
+    assert fake.pushes == []
+    fake.tags = f"{'b' * 40}\trefs/tags/protocol-v1\n{'a' * 40}\trefs/tags/protocol-v1^{{}}\n"
+    assert kaggle_run.protocol_commit() == "a" * 40
+    start(fake, "experiment", pilot=True)
+    start(fake, "experiment", pilot=True)  # finished: nothing new
+    start(fake, "experiment")
+    assert fake.pushes == [("me/lrg-experiment-a", []), ("me/lrg-experiment-b", ["me/lrg-experiment-a"])]
+
+
+def test_the_experiment_needs_more_quota(start):
+    fake = FakeKaggle([session(1)])
+    fake.quota_left, fake.tags = "3.99h", f"{'a' * 40}\trefs/tags/protocol-v1\n"
+    with pytest.raises(SystemExit, match="need 4.0 h"):
+        start(fake, "experiment")
     assert fake.pushes == []
