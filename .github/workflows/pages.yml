@@ -28,7 +28,7 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: uv sync --locked
-      - run: corepack enable
+      - run: corepack enable && corepack install --global pnpm@11.22.0 # -C web does not change which version corepack picks
       - run: pnpm -C web install --frozen-lockfile
       - run: pnpm -C web typecheck
       - run: pnpm -C web test
