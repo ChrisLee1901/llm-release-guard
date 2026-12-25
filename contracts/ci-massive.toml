@@ -1,0 +1,13 @@
+# The PR gate: 100 rows of smoke on a CPU runner. No latency limit, because runner CPUs differ.
+name = "ci-massive"
+family = "structured"
+margin = 0.10
+alpha = 0.05
+min_samples = 100
+primary = ["intent"]
+
+[limits]
+tokens_ratio = 1.5
+
+[options]
+required = ["intent", "slots"]

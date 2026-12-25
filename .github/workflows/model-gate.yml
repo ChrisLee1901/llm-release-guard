@@ -1,0 +1,119 @@
+name: model-gate
+
+# No `paths` filter: a required check that never starts blocks the PR forever.
+# `edited` covers a PR moved to another base branch, whose old result compared with the wrong tree.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.diff.outputs.needed }}
+    steps:
+      # HEAD is the merge of the PR into its base, so HEAD^1 is the base and the diff is exactly the PR
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # everything that can change a request, an answer or this gate; ci_gate.py keeps the CI release inside it
+      - id: diff
+        run: |
+          code=0
+          git diff --quiet HEAD^1 HEAD -- prompts releases contracts src data/splits \
+            scripts/ci_gate.py scripts/fetch_model.py .github/workflows/model-gate.yml \
+            pyproject.toml uv.lock .python-version .gitattributes || code=$?
+          case $code in
+            0) echo needed=false >> "$GITHUB_OUTPUT" ;;
+            1) echo needed=true >> "$GITHUB_OUTPUT" ;;
+            *) exit "$code" ;;
+          esac
+
+  gate:
+    needs: changes
+    if: needs.changes.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LRG_MODELS: ${{ github.workspace }}/models
+      LLAMA_SERVER: ${{ github.workspace }}/llama/llama-server
+      UV_LOCKED: "1"
+      UV_NO_DEV: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          fetch-depth: 2
+          persist-credentials: false
+      # The contract and the gate come from the base branch. Only the PR that adds the CI release has no base to use.
+      - id: tree
+        name: Check out the base branch
+        working-directory: pr
+        run: |
+          base=$(git rev-parse --verify 'HEAD^1^{commit}')
+          found=$(git ls-tree --name-only "$base" -- releases/ci/stable.toml)
+          if [ -n "$found" ]; then
+            echo bootstrap= >> "$GITHUB_OUTPUT"
+          else
+            base=HEAD
+            echo bootstrap=--bootstrap >> "$GITHUB_OUTPUT"
+          fi
+          git worktree add --detach ../base "$base"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - id: model
+        run: sed -n 's/^\(sha256\) = "\([0-9a-f]\{64\}\)"$/\1=\2/p' base/releases/ci/stable.toml >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: models
+          key: model-${{ steps.model.outputs.sha256 }}
+      - name: Fetch the models (SHA-256 checked)
+        working-directory: base
+        run: uv run python scripts/fetch_model.py releases/ci/stable.toml ../pr/releases/ci/stable.toml
+      - name: Fetch llama.cpp
+        env:
+          URL: https://github.com/ggml-org/llama.cpp/releases/download/b13701/llama-b13701-bin-ubuntu-x64.tar.gz
+          SHA256: f7d24325a81b07f5fcf4d60c25ec57322904082b19fd614bb567e5849acdb119
+        run: |
+          curl -fsSL --retry 3 -o llama.tar.gz "$URL"
+          echo "$SHA256  llama.tar.gz" | sha256sum -c -
+          mkdir llama
+          tar -xzf llama.tar.gz -C llama --strip-components=1
+          "$LLAMA_SERVER" --version
+      # both on this machine, one after the other: another CPU may give other answers
+      - name: Run the base release
+        working-directory: base
+        run: uv run lrg run --release releases/ci/stable.toml --split smoke --out ../out/base.jsonl
+      - name: Run the PR release
+        working-directory: pr
+        run: uv run lrg run --release releases/ci/stable.toml --split smoke --out ../out/pr.jsonl
+      - name: Compare
+        working-directory: base
+        env:
+          BOOTSTRAP: ${{ steps.tree.outputs.bootstrap }}
+        run: uv run python scripts/ci_gate.py --stable ../out/base.jsonl --candidate ../out/pr.jsonl --pr ../pr $BOOTSTRAP
+
+  model-ok:
+    if: always()
+    needs: [changes, gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          STATE: ${{ needs.changes.result }}/${{ needs.changes.outputs.needed }}/${{ needs.gate.result }}
+        run: |
+          echo "$STATE"
+          case $STATE in
+            success/true/success | success/false/skipped) ;;
+            *) exit 1 ;;
+          esac

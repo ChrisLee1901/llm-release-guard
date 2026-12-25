@@ -78,6 +78,7 @@ Chưa có thay đổi nào sau khi có kết quả.
   - Tải model hỏng chỉ để ngỏ việc đó, không dừng các việc khác.
   - Đã đọc mã nguồn llama.cpp `b13701`: `enum` ở gốc được hỗ trợ khi ép schema, và lời gọi công cụ của Qwen3.5 (dạng XML) được đọc đúng kiểu dữ liệu. Vẫn chưa chạy thật.
 - **2026-12-25, sau khi có kết quả.** Không đổi ngưỡng, model, prompt hay bản lỗi mẫu; không chạy lại. Ca `HOLD` chính (`bad-wrong-template` trên `offline`) ra `ROLLBACK`, nên dùng ca dự phòng đã đăng ký (bản đó trên `smoke`). Ca tốt chính (`good-reworded`) ra `PROMOTE`, không cần dự phòng.
+- **2026-12-25, trước khi có bất kỳ lượt chạy CI nào.** Thêm contract thứ sáu `ci-massive`, chỉ cho cổng PR (Task 4.1): `smoke` 100 câu, `intent`, `margin = 0.10`, `alpha = 0.05`, `min_samples = 100`, `tokens_ratio = 1.5`, không giới hạn độ trễ vì CPU của runner khác nhau. Không có bản lỗi mẫu; bằng chứng nó bắt được lỗi là PR B ở Task 4.4.
 
 ## Kết quả (Task 3.3)
 
