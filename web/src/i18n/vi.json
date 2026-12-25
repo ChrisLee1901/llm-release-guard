@@ -65,6 +65,7 @@
   "reason.canary_down": "Bản mới ngừng trả lời khi đang nhận traffic thử.",
   "reason.anchor_drop": "So với bản gốc, {name} đã trôi quá mức cho phép.",
   "reason.manual_abort": "Có người dừng lượt phát hành bằng tay.",
+  "reason.evaluator_error": "Không đánh giá được bằng chứng, nên bản mới không được duyệt.",
   "reason.no_latency_data": "Contract giới hạn thời gian trả lời nhưng file thiếu latency_ms.",
   "reason.no_tokens_data": "Contract giới hạn độ dài nhưng file thiếu completion_tokens.",
 

@@ -2,7 +2,7 @@
 
 import json
 import sqlite3
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
@@ -69,6 +69,7 @@ class RolloutActiveError(RuntimeError):
 
 class Store:
     def __init__(self, path: Path):
+        self.path = path
         self.db = sqlite3.connect(path, isolation_level=None)  # transactions are explicit
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
@@ -76,6 +77,19 @@ class Store:
 
     def close(self) -> None:
         self.db.close()
+
+    @contextmanager
+    def controller_lock(self) -> Iterator[None]:
+        """Held while a controller runs. It is an OS file lock (through SQLite), so a crash releases it."""
+        lock = sqlite3.connect(f"{self.path}.lock", timeout=0, isolation_level=None)
+        try:
+            try:
+                lock.execute("BEGIN EXCLUSIVE")
+            except sqlite3.OperationalError as e:
+                raise ValueError(f"another controller is running on {self.path}") from e
+            yield
+        finally:
+            lock.close()
 
     @contextmanager
     def _transaction(self) -> Iterator[None]:
@@ -108,6 +122,14 @@ class Store:
         ).fetchone()
         return None if row is None else dict(row)
 
+    def latest(self, stable_id: str, canary_id: str) -> dict[str, Any] | None:
+        """The newest rollout of this pair of releases, finished or not."""
+        row = self.db.execute(
+            "SELECT * FROM rollout WHERE stable_id = ? AND canary_id = ? ORDER BY id DESC LIMIT 1",
+            (stable_id, canary_id),
+        ).fetchone()
+        return None if row is None else dict(row)
+
     def pointer(self) -> tuple[str, str | None, int] | None:
         """(stable_id, canary_id, weight), also when no rollout is active; None before the first release."""
         row = self.db.execute("SELECT stable_id, canary_id, weight FROM pointer").fetchone()
@@ -135,8 +157,8 @@ class Store:
             (rollout_id, kind, json.dumps(data, ensure_ascii=False)),
         )
 
-    def start(self, stable_id: str, canary_id: str) -> int:
-        """Open a rollout with no traffic on the canary yet."""
+    def start(self, stable_id: str, canary_id: str, inputs: str | None = None) -> int:
+        """Open a rollout with no traffic on the canary yet. inputs: hash of what it will be judged with."""
         with self._transaction():
             if running := self.active():
                 raise RolloutActiveError(
@@ -147,12 +169,16 @@ class Store:
             rollout_id = cursor.lastrowid
             assert rollout_id is not None
             self._point(stable_id, canary_id, 0)
-            self._event(rollout_id, "start", {"stable_id": stable_id, "canary_id": canary_id})
+            data = {"stable_id": stable_id, "canary_id": canary_id, "inputs": inputs}
+            self._event(rollout_id, "start", data)
         return rollout_id
 
-    def advance(self, rollout_id: int, weight: int, *, look: int | None = None) -> None:
+    def advance(self, rollout_id: int, weight: int, *, look: int | None = None, expect: int | None = None) -> None:
+        """expect: the look the caller believes the rollout is at; refused when it has moved."""
         with self._transaction():
             r = self.require_active(rollout_id)
+            if expect is not None and r["look"] != expect:
+                raise RuntimeError(f"rollout {rollout_id} is at look {r['look']}, not {expect}")
             look = r["look"] if look is None else look
             self.db.execute("UPDATE rollout SET look = ? WHERE id = ?", (look, rollout_id))
             self._point(r["stable_id"], r["canary_id"], weight)
@@ -180,12 +206,16 @@ class Store:
             d["id"]: Row(**{**d, "tool_calls": tuple(d["tool_calls"]), "slices": tuple(d["slices"])}) for d in answers
         }
 
-    def forget_probes(self, rollout_id: int, row_ids: Iterable[str]) -> None:
-        """Drop both answers of these rows, so that they are asked again."""
+    def pause(self, rollout_id: int, drop: Sequence[str], data: dict[str, Any]) -> None:
+        """In one piece: no traffic on the canary, forget both answers of the rows in `drop`, record why."""
         with self._transaction():
+            r = self.require_active(rollout_id)
             self.db.executemany(
-                "DELETE FROM probe WHERE rollout_id = ? AND row_id = ?", [(rollout_id, i) for i in row_ids]
+                "DELETE FROM probe WHERE rollout_id = ? AND row_id = ?", [(rollout_id, i) for i in drop]
             )
+            self._point(r["stable_id"], r["canary_id"], 0)
+            self._event(rollout_id, "advance", {"weight": 0, "look": r["look"]})
+            self._event(rollout_id, "pause", data)
 
     def live(self, rollout_id: int, release_id: str, after: int = 0) -> list[tuple[int, bool]]:
         """(sequence number, failed: status other than 200) of one side's live requests after `after`, in order."""
@@ -217,12 +247,22 @@ class Store:
             (rollout_id, release_id, status, latency_ms, tokens, violation),
         )
 
-    def request_counts(self, rollout_id: int) -> dict[str, tuple[int, int]]:
-        """release_id -> (requests, bad ones: status other than 200, or a violation) since the rollout began."""
+    def request_counts(
+        self, rollout_id: int, *, skip: Sequence[tuple[int, int]] = (), upto: int | None = None
+    ) -> dict[str, tuple[int, int]]:
+        """release_id -> (requests, bad ones: status other than 200, or a violation) since the rollout began.
+
+        Left out: sequence numbers in (from, to] of each pair in `skip`, and everything after `upto`.
+        """
+        where, args = "rollout_id = ?", [rollout_id]
+        if upto is not None:
+            where, args = where + " AND rowid <= ?", [*args, upto]
+        for start, end in skip:
+            where, args = where + " AND NOT (rowid > ? AND rowid <= ?)", [*args, start, end]
         rows = self.db.execute(
             "SELECT release_id, COUNT(*), SUM(status != 200 OR violation IS NOT NULL) FROM request "
-            "WHERE rollout_id = ? GROUP BY release_id",
-            (rollout_id,),
+            f"WHERE {where} GROUP BY release_id",  # only fixed text is put into the statement
+            args,
         )
         return {release: (n, bad) for release, n, bad in rows}
 

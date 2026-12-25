@@ -65,6 +65,7 @@
   "reason.canary_down": "The candidate stopped answering while it received trial traffic.",
   "reason.anchor_drop": "Compared with the original release, {name} has drifted beyond the margin.",
   "reason.manual_abort": "Someone stopped the rollout by hand.",
+  "reason.evaluator_error": "The evidence could not be evaluated, so the candidate was not promoted.",
   "reason.no_latency_data": "The contract limits response time but the files lack latency_ms.",
   "reason.no_tokens_data": "The contract limits length but the files lack completion_tokens.",
 

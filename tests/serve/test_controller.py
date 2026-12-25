@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import threading
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -54,7 +55,7 @@ def fakes():
 
 @pytest.fixture
 def gateway():
-    """Answers every request as the release in `serves`."""
+    """Answers as the releases in `serves`, in turn; the last one stays."""
     serves = [S]
 
     class Handler(BaseHTTPRequestHandler):
@@ -64,7 +65,7 @@ def gateway():
         def do_POST(self):
             self.rfile.read(int(self.headers["Content-Length"]))
             self.send_response(200)
-            self.send_header("X-LRG-Release", serves[0])
+            self.send_header("X-LRG-Release", serves.pop(0) if len(serves) > 1 else serves[0])
             self.send_header("Content-Length", "0")
             self.end_headers()
 
@@ -77,6 +78,26 @@ def gateway():
 
 def make(store, fakes, **kw):
     return Controller(store, CONTRACT, (STABLE, fakes[0].url), (CANARY, fakes[1].url), PROBES, root=ROOT, **kw)
+
+
+def opened(store, fakes):
+    """An active rollout that has not been run yet."""
+    make(store, fakes)._open()
+    return store.active()["id"]
+
+
+def down(fakes):
+    for fake in fakes:
+        fake.behaviour = {i["id"]: "500" for i in ITEMS}
+
+
+def up(fakes):
+    for fake in fakes:
+        fake.behaviour = {}
+
+
+def kill():
+    raise KeyboardInterrupt
 
 
 def events(store, kind):
@@ -113,9 +134,6 @@ def test_three_looks_then_promote(store, fakes):
 
 
 def test_restart_continues_the_same_look(store, fakes, monkeypatch):
-    def kill():
-        raise KeyboardInterrupt
-
     with monkeypatch.context() as m:
         after_saves(m, 251, kill)  # mid look 2, the stable half of a pair
         with pytest.raises(KeyboardInterrupt):
@@ -123,7 +141,7 @@ def test_restart_continues_the_same_look(store, fakes, monkeypatch):
     assert (store.active()["look"], store.active()["weight"]) == (2, 50)
     assert make(store, fakes).run() == "PROMOTE"
     assert sorted(fakes[0].calls) == sorted(fakes[1].calls) == sorted(i["id"] for i in ITEMS)
-    assert weights(store) == [10, 50, 100]
+    assert weights(store) == [10, 50, 0, 50, 100]  # no traffic while the servers warm up again
     assert [d["look"] for d in events(store, "look")] == [1, 2, 3]
 
 
@@ -207,8 +225,7 @@ def test_stable_errors_found_by_the_gate_pause(store, fakes):
 
 
 def test_live_failures_in_a_row_roll_back(store, fakes):
-    store.set_stable(S)
-    rollout = store.start(S, C)
+    rollout = opened(store, fakes)
     for status in (0, 0, 0, 0, 0, 200):  # the run of five is not at the end
         store.log_request(rollout, C, status=status)
     assert make(store, fakes).run() == "ROLLBACK"
@@ -217,19 +234,18 @@ def test_live_failures_in_a_row_roll_back(store, fakes):
 
 
 def test_live_violations_roll_back_at_the_end_of_a_look(store, fakes):
-    store.set_stable(S)
-    rollout = store.start(S, C)
+    rollout = opened(store, fakes)
     for n in range(60):
         store.log_request(rollout, S, status=200)
         store.log_request(rollout, C, status=200, violation="empty" if n % 2 else None)
     assert make(store, fakes).run() == "ROLLBACK"
     assert events(store, "finish")[0]["reasons"] == ["errors_up"]
-    assert events(store, "live_check")[0] == {"look": 1, "stable": [60, 0], "canary": [60, 30], "skipped": False}
+    check = events(store, "live_check")[0]
+    assert (check["stable"], check["canary"], check["skipped"]) == ([60, 0], [60, 30], False)
 
 
 def test_last_look_compares_with_the_stable_traffic_of_earlier_looks(store, fakes, monkeypatch):
-    store.set_stable(S)
-    rollout = store.start(S, C)
+    rollout = opened(store, fakes)
 
     def traffic():
         for _ in range(60):
@@ -262,7 +278,8 @@ def test_cli_status_and_abort(store, path, capsys):
     code, out = run_cli(capsys, "status", "--db", str(path))
     status = json.loads(out)
     assert code == 0 and status["weight"] == 10 and status["rollout"]["status"] == "active"
-    assert run_cli(capsys, "abort", "--db", str(path))[0] == 0
+    code, out = run_cli(capsys, "abort", "--db", str(path))
+    assert code == 3 and "no gateway url" in out  # done, but nothing confirmed it
     assert store.pointer() == (S, None, 0)
     assert json.loads(run_cli(capsys, "status", "--db", str(path))[1])["rollout"]["status"] == "ROLLBACK"
     assert run_cli(capsys, "abort", "--db", str(path))[0] == 3
@@ -277,9 +294,260 @@ def test_cli_needs_an_existing_store(tmp_path, capsys, command):
 def test_cli_start(tmp_path, fakes, capsys, monkeypatch):
     monkeypatch.chdir(ROOT)
     monkeypatch.setattr(cli, "load_split", lambda name: PROBES[int(name[-1]) - 1])
+    monkeypatch.setattr(cli, "PROBE_ROWS", 100)
     release = "releases/massive-json/stable.toml"
     bad = "releases/massive-json/bad-half-labels.toml"
     args = ["start", "--db", str(tmp_path / "s.sqlite"), "--stable", release, "--canary", bad]
     args += ["--stable-url", fakes[0].url, "--canary-url", fakes[1].url]
     code, out = run_cli(capsys, *args)
-    assert code == 1 and "ROLLBACK" in out
+    assert code == 1 and "ROLLBACK" in out and '"verified": false' in out
+    code, out = run_cli(capsys, *args)  # the same command again must not put the bad release back
+    assert code == 1 and "--new" in out
+    assert run_cli(capsys, *args, "--new")[0] == 1
+
+
+# C1
+def test_a_finished_rollout_is_not_started_again(store, fakes):
+    fakes[1].behaviour = {i["id"]: "500" for i in ITEMS}
+    assert make(store, fakes).run() == "ROLLBACK"
+    fakes[1].behaviour, calls = {}, len(fakes[1].calls)
+    assert make(store, fakes).run() == "ROLLBACK"
+    assert store.active() is None and len(fakes[1].calls) == calls and store.rollout()["id"] == 1
+    assert len(events(store, "rollback_check")) == 1
+    assert make(store, fakes).run(new=True) == "PROMOTE" and store.rollout()["id"] == 2
+    assert make(store, fakes).run() == "PROMOTE" and store.rollout()["id"] == 2
+
+
+def test_a_missing_rollback_check_is_made_on_restart(store, fakes, monkeypatch, gateway):
+    fakes[1].behaviour = {i["id"]: "500" for i in ITEMS}
+    with monkeypatch.context() as m:
+        m.setattr(controller, "confirm_rollback", lambda *a: kill())
+        with pytest.raises(KeyboardInterrupt):
+            make(store, fakes, gateway_url=gateway[0]).run()
+    assert make(store, fakes, gateway_url=gateway[0]).run() == "ROLLBACK"
+    (check,) = events(store, "rollback_check")
+    assert check["verified"] and 0 <= check["seconds"] < 120 and store.rollout()["id"] == 1
+
+
+# I2
+def test_pause_never_drops_rows_because_the_canary_failed(store, fakes):
+    fakes[1].behaviour = {i["id"]: "500" for i in ITEMS[20:25]}
+    fakes[0].behaviour = {ITEMS[0]["id"]: "500"}  # row 0 is also the health call, so stable looks unhealthy
+    assert make(store, fakes, sleep=lambda s: up(fakes)).run() != "PAUSE"
+    (paused,) = events(store, "pause")
+    assert paused["dropped"] == [ITEMS[0]["id"]]
+    assert all(store.probes(1, "canary")[i["id"]].error for i in ITEMS[20:25])
+
+
+# I7
+@pytest.mark.parametrize("change", ["contract", "probes"])
+def test_resume_needs_the_same_contract_and_probes(store, fakes, change):
+    opened(store, fakes)
+    contract = replace(CONTRACT, margin=0.5) if change == "contract" else CONTRACT
+    probes = [PROBES[0][1:], *PROBES[1:]] if change == "probes" else PROBES
+    other = Controller(store, contract, (STABLE, fakes[0].url), (CANARY, fakes[1].url), probes, root=ROOT)
+    with pytest.raises(ValueError, match="changed"):
+        other.run()
+    assert store.active()["weight"] == 0 and fakes[0].calls == []
+
+
+# I8
+def test_only_one_controller_per_store(store, path, fakes):
+    other = Store(path)
+    with other.controller_lock(), pytest.raises(ValueError, match="another controller"):
+        make(store, fakes).run()
+    other.close()
+    assert store.rollout() is None
+    assert make(store, fakes).run() == "PROMOTE"  # released
+
+
+def test_advance_refuses_a_look_that_moved_on(store):
+    store.set_stable(S)
+    rollout = store.start(S, C)
+    store.advance(rollout, 100, look=3)
+    with pytest.raises(RuntimeError, match="look"):
+        store.advance(rollout, 50, look=2, expect=1)
+    assert (store.active()["look"], store.active()["weight"]) == (3, 100)
+
+
+# I6
+def test_an_unexpected_error_takes_the_traffic_off_the_canary(store, fakes, monkeypatch):
+    def locked():
+        raise sqlite3.OperationalError("database is locked")
+
+    after_saves(monkeypatch, 250, locked)
+    with pytest.raises(sqlite3.OperationalError):
+        make(store, fakes).run()
+    assert (store.active()["look"], store.active()["weight"]) == (2, 0)
+    assert "locked" in events(store, "error")[0]["error"]
+
+
+# I3
+def test_failures_logged_during_the_pause_do_not_count(store, fakes, monkeypatch):
+    down(fakes)
+
+    def late(seconds):
+        up(fakes)
+        for _ in range(5):  # calls that were in flight when the pause began
+            store.log_request(1, C, status=0)
+
+    with monkeypatch.context() as m:
+        after_saves(m, 100, kill)
+        with pytest.raises(KeyboardInterrupt):
+            make(store, fakes, sleep=late).run()
+    assert make(store, fakes).run() == "PROMOTE"  # the restart honours the same cursor
+
+
+# I4
+def test_the_outage_is_left_out_of_the_live_counts(store, fakes, monkeypatch):
+    rollout = opened(store, fakes)
+    for _ in range(60):
+        store.log_request(rollout, S, status=200)
+        store.log_request(rollout, C, status=200)
+
+    def outage():
+        down(fakes)
+        for _ in range(12):
+            store.log_request(rollout, C, status=0)
+            store.log_request(rollout, S, status=0)
+
+    after_saves(monkeypatch, 450, outage)
+    assert make(store, fakes, sleep=lambda s: up(fakes)).run() == "PROMOTE"
+    check = events(store, "live_check")[-1]
+    assert (check["stable"], check["canary"]) == ([60, 0], [60, 0])
+
+
+# I5
+def test_no_traffic_on_the_canary_until_both_servers_are_warm(store, fakes, monkeypatch):
+    seen = []
+    monkeypatch.setattr(controller, "warm_up", lambda url: seen.append(store.active()["weight"]))
+    with monkeypatch.context() as m:
+        after_saves(m, 250, kill)
+        with pytest.raises(KeyboardInterrupt):
+            make(store, fakes).run()
+    assert make(store, fakes).run() == "PROMOTE"
+    assert seen == [0, 0, 0, 0]
+
+
+# I9
+def test_hold_at_the_last_look_is_not_a_promotion(store, fakes):
+    fakes[1].behaviour = {i["id"]: "wrong" for i in ITEMS[::50]}
+    strict = replace(CONTRACT, margin=0.02)
+    run = Controller(store, strict, (STABLE, fakes[0].url), (CANARY, fakes[1].url), PROBES, root=ROOT)
+    assert run.run() == "HOLD" and store.pointer() == (S, None, 0)
+
+
+def test_five_stable_failures_in_a_row_pause(store, fakes):
+    fakes[0].behaviour = {i["id"]: "500" for i in ITEMS[120:125]}  # 2.5% at look 2: too few for the gate
+    assert make(store, fakes, sleep=lambda s: up(fakes)).run() == "PROMOTE"
+    assert len(events(store, "pause")) == 1
+
+
+def test_scattered_canary_failures_are_not_a_dead_canary(store, fakes):
+    fakes[1].behaviour = {i["id"]: "500" for i in ITEMS[10:100:20]}  # five, never two in a row
+    rollout = opened(store, fakes)
+    for _ in range(8):
+        store.log_request(rollout, C, status=0)
+        store.log_request(rollout, C, status=200)
+    make(store, fakes).run()
+    assert "canary_down" not in events(store, "finish")[0]["reasons"]
+    assert sum(bool(r.error) for r in store.probes(1, "canary").values()) == 5
+
+
+@pytest.mark.parametrize(("bad", "outcome"), [(6, "PROMOTE"), (9, "ROLLBACK")])
+def test_live_alpha(store, fakes, bad, outcome):
+    rollout = opened(store, fakes)  # p is 0.0137 for 6 of 60, 0.0013 for 9 of 60; the limit is 0.01/3
+    for n in range(60):
+        store.log_request(rollout, S, status=200)
+        store.log_request(rollout, C, status=200, violation="empty" if n < bad else None)
+    assert make(store, fakes).run() == outcome
+
+
+def test_rows_dropped_from_an_earlier_look_are_asked_again(store, fakes):
+    early = [ITEMS[10], ITEMS[30]]
+    fakes[0].behaviour = {i["id"]: "500" for i in [*early, *ITEMS[120:125]]}
+    assert make(store, fakes, sleep=lambda s: up(fakes)).run() == "PROMOTE"
+    for item in early:
+        assert fakes[0].calls.count(item["id"]) == fakes[1].calls.count(item["id"]) == 2
+
+
+def test_the_same_release_twice_is_refused(store, fakes):
+    with pytest.raises(ValueError, match="same release"):
+        Controller(store, CONTRACT, (STABLE, fakes[0].url), (STABLE, fakes[1].url), PROBES, root=ROOT)
+
+
+def test_a_partly_confirmed_rollback_is_not_verified(store, gateway):
+    gateway[1][:] = [S, S, S, C, S]
+    check = controller.confirm_rollback(store, 1, S, gateway[0], 0.0)
+    assert check["releases"] == [S, S, S, C, S] and check["verified"] is False
+
+
+# M1
+def test_pauses_are_counted_across_restarts(store, fakes):
+    down(fakes)
+    slept = []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        kill()
+
+    for _ in range(5):
+        with pytest.raises(KeyboardInterrupt):
+            make(store, fakes, sleep=sleep).run()
+    assert make(store, fakes, sleep=lambda s: pytest.fail("slept")).run() == "PAUSE"
+    assert [p["count"] for p in events(store, "pause")] == [1, 2, 3, 4, 5, 6]
+    up(fakes)
+    assert make(store, fakes).run() == "PROMOTE"  # a human restarted it once the servers were back
+
+
+# M2
+def test_a_pause_is_written_in_one_piece(store, fakes, monkeypatch):
+    down(fakes)
+    event = Store._event
+
+    def die(self, rollout_id, kind, data):
+        if kind == "pause":
+            kill()
+        event(self, rollout_id, kind, data)
+
+    monkeypatch.setattr(Store, "_event", die)
+    with pytest.raises(KeyboardInterrupt):
+        make(store, fakes).run()
+    assert store.active()["weight"] == 10 and len(store.probes(1, "stable")) == 5
+
+
+# M3
+@pytest.mark.parametrize("side", [0, 1])
+def test_weight_is_not_restored_while_a_server_is_down(store, fakes, side):
+    down(fakes)
+
+    def repair_one(seconds):
+        fakes[1 - side].behaviour = {}
+
+    result = make(store, fakes, sleep=repair_one).run()
+    assert weights(store).count(10) == 1
+    assert result == ("PAUSE" if side == 0 else "ROLLBACK")  # a canary still dead after the pause is rolled back
+
+
+# M5
+def test_one_url_cannot_serve_two_models(store, fakes):
+    other = replace(CANARY, server={**CANARY.server, "ctx": 2048})
+    with pytest.raises(ValueError, match="URL"):
+        Controller(store, CONTRACT, (STABLE, fakes[0].url), (other, fakes[0].url + "/"), PROBES, root=ROOT)
+    Controller(store, CONTRACT, (STABLE, fakes[0].url), (CANARY, fakes[0].url), PROBES, root=ROOT)
+
+
+# M6
+@pytest.mark.parametrize("spoil", ["short", "duplicate"])
+def test_cli_wants_the_full_probe_sets(tmp_path, capsys, monkeypatch, spoil):
+    monkeypatch.chdir(ROOT)
+    real = {n: load_split(f"probe{n}", ROOT) for n in (1, 2, 3)}
+    real[3] = real[3][1:] if spoil == "short" else [real[1][0], *real[3][1:]]
+    monkeypatch.setattr(cli, "load_split", lambda name: real[int(name[-1])])
+    monkeypatch.setattr(cli, "Controller", lambda *a, **k: pytest.fail("started"))
+    release = "releases/massive-json/stable.toml"
+    args = ["start", "--db", str(tmp_path / "s.sqlite"), "--stable", release]
+    args += ["--canary", "releases/massive-json/bad-half-labels.toml"]
+    args += ["--stable-url", "http://127.0.0.1:1", "--canary-url", "http://127.0.0.1:2"]
+    assert run_cli(capsys, *args)[0] == 3
+    assert not (tmp_path / "s.sqlite").exists()

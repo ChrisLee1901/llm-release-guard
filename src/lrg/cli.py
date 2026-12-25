@@ -21,6 +21,7 @@ from lrg.run.server import llama_server
 from lrg.serve.controller import Controller, abort
 from lrg.serve.store import Store
 
+PROBE_ROWS = 300  # per look, as data/splits/README.md says
 EXIT = {"PROMOTE": 0, "ROLLBACK": 1, "HOLD": 2, "PAUSE": 2}
 BAD_INPUT = 3
 
@@ -99,19 +100,31 @@ def _canary_start(args):
     if stable.contract != canary.contract:
         raise InputError(f"hai release khác contract: {stable.contract}, {canary.contract}")
     contract = _load(load_contract, Path("contracts") / f"{stable.contract}.toml")
+    probes = [load_split(f"probe{look}") for look in (1, 2, 3)]
+    ids = {row["id"] for rows in probes for row in rows}
+    if any(len(rows) != PROBE_ROWS for rows in probes) or len(ids) != 3 * PROBE_ROWS:
+        raise InputError(f"cần 3 phần probe, mỗi phần {PROBE_ROWS} câu, id không trùng nhau")
     store = Store(args.db)
     try:
-        decision = Controller(
+        controller = Controller(
             store,
             contract,
             (stable, args.stable_url),
             (canary, args.canary_url),
-            [load_split(f"probe{look}") for look in (1, 2, 3)],
+            probes,
             gateway_url=args.gateway_url,
-        ).run()
+        )
+        decision = controller.run(new=args.new)
+        check = [
+            e for e in store.events() if e["kind"] == "rollback_check" and e["rollout_id"] == controller.rollout_id
+        ]
     finally:
         store.close()
+    if controller.reused:
+        print(f"lượt {controller.rollout_id} đã kết thúc từ trước; thêm --new để phát hành lại")
     print(f"canary: {decision}")
+    if check:
+        print(f"kiểm tra qua gateway: {json.dumps(check[-1]['data'])}")
     return EXIT[decision]
 
 
@@ -141,7 +154,7 @@ def _canary_abort(args):
     finally:
         store.close()
     print(f"đã huỷ canary; kiểm tra qua gateway: {json.dumps(check)}")
-    return 0
+    return 0 if check["verified"] else BAD_INPUT  # the rollout is over, but nobody saw stable answer
 
 
 def _canary_parser(commands):
@@ -160,6 +173,8 @@ def _canary_parser(commands):
             for flag in ("stable", "canary"):
                 command.add_argument(f"--{flag}", type=Path, required=True, help="release TOML")
                 command.add_argument(f"--{flag}-url", required=True, help="its llama-server")
+        if name == "start":
+            command.add_argument("--new", action="store_true", help="roll out again after a finished rollout")
         if name != "status":
             command.add_argument("--gateway-url", help="used to confirm a rollback")
 
