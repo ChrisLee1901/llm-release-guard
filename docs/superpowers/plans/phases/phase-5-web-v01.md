@@ -86,4 +86,4 @@ Cảm giác: phòng kiểm định kỹ thuật, rõ và chính xác. Tránh gra
 - [x] Thử theo README trong thư mục sạch, từ clone tới kết luận.
 - [x] Chạy `/code-review` và `superpowers:verification-before-completion`.
 - [x] Đổi `version` trong `pyproject.toml` từ `0.1.0.dev0` thành `0.1.0` (kèm `uv.lock`) trước khi gắn tag.
-- [ ] Đủ điều kiện ở `00-shared.md` thì gắn tag `v0.1.0`, rồi mở link demo thật kiểm lại. Dòng CV mẫu: *"Built a zero-cost release gate for LLMs that blocks prompt and quantization regressions across 4 output types; runs in GitHub Actions and in the browser."*
+- [x] Đủ điều kiện ở `00-shared.md` thì gắn tag `v0.1.0`, rồi mở link demo thật kiểm lại. Dòng CV mẫu: *"Built a zero-cost release gate for LLMs that blocks prompt and quantization regressions across 4 output types; runs in GitHub Actions and in the browser."*
