@@ -291,6 +291,7 @@ details[open] > summary::before {
   rotate: 45deg;
 }
 .note {
+  max-width: 72ch;
   padding: var(--s3) var(--s4);
   border-radius: var(--radius);
   background: var(--tint);
@@ -538,8 +539,30 @@ th small {
 
 /* canary */
 .rollout {
-  padding-top: var(--s6);
-  border-top: 1px solid var(--rule);
+  padding: var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+.case-head,
+.case-head > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  align-content: start;
+}
+.case-head {
+  gap: var(--s4) var(--s8);
+}
+.case-head .verdict {
+  justify-self: start;
+}
+.case-record {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.case-record code {
+  color: var(--ink);
 }
 .steps tbody th {
   min-width: 26ch;
@@ -559,12 +582,14 @@ th small {
 .legend .verdict-large .verdict-word {
   font-size: 1rem;
 }
+.states {
+  padding-top: var(--s6);
+  border-top: 1px solid var(--rule);
+}
 .replay {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s6);
-  padding-top: var(--s6);
-  border-top: 1px solid var(--rule);
 }
 .case-list {
   display: none;
@@ -644,6 +669,10 @@ form > .button-main {
 }
 
 /* first screen */
+/* the sections of the first screen stand further apart than the parts of other pages */
+main > .hero ~ section {
+  margin-top: var(--s6);
+}
 main > .hero:first-child {
   margin-top: calc(-1 * var(--s8));
 }
@@ -737,7 +766,6 @@ main > .hero:first-child {
     padding-inline: var(--s3);
   }
   main {
-    gap: var(--s12) 0;
     padding: var(--s12) 0 var(--s16);
   }
   main > .hero:first-child {
@@ -753,6 +781,12 @@ main > .hero:first-child {
   }
   .legend {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .case-head {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rollout {
+    padding: var(--s6);
   }
   .replay {
     grid-template-columns: 320px minmax(0, 1fr);

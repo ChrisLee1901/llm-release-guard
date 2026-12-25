@@ -25,18 +25,26 @@ export function Canary() {
           const end = Math.max(...record.rollouts.flatMap((r) => r.steps.map((s) => s.at_s)));
           return (
             <>
-              <p className="small">{t("canary.recorded", { date: record.recorded_at, hardware: record.hardware })}</p>
-              <p className="small">{t("canary.once")}</p>
+              <div className="note">
+                <p>{t("canary.recorded", { date: record.recorded_at, hardware: record.hardware })}</p>
+                <p>{t("canary.once")}</p>
+              </div>
               {record.rollouts.map((r) => (
                 <article className="case rollout" key={r.id}>
-                  <h2>{r.title[lang]}</h2>
-                  <VerdictBadge decision={r.decision} large />
-                  <p>{r.change[lang]}</p>
-                  <p className="small">
-                    {t("replay.stable")} <code>{r.model.stable}</code>
-                    <br />
-                    {t("replay.candidate")} <code>{r.model.candidate}</code>
-                  </p>
+                  <div className="case-head">
+                    <div>
+                      <h2>{r.title[lang]}</h2>
+                      <VerdictBadge decision={r.decision} large />
+                      <p>{r.change[lang]}</p>
+                    </div>
+                    <div className="case-record">
+                      <p>
+                        {t("replay.stable")} <code>{r.model.stable}</code>
+                        <br />
+                        {t("replay.candidate")} <code>{r.model.candidate}</code>
+                      </p>
+                    </div>
+                  </div>
                   <section>
                     <h3>{t("canary.weight")}</h3>
                     <WeightChart steps={r.steps} end={end} />
