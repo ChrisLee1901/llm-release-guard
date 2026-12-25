@@ -81,6 +81,8 @@ class FakeLlama:
                 if how == "unparsed":
                     return self.reply(500, {"error": "The model produced output that does not match the expected x"})
                 message = answer(item, body, how == "wrong" or fake.damage(item, body))
+                if how in ("garbage", "off_schema"):
+                    message = {"content": "not json at all" if how == "garbage" else '{"intent": "nope", "slots": {}}'}
                 finish = "stop"
                 if body["max_tokens"] <= 16 and message["content"]:
                     message["content"], finish = message["content"][:40], "length"

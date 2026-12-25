@@ -43,12 +43,12 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `src/lrg/serve/gateway.py`; Test `tests/serve/test_gateway.py`
 
-- [ ] `POST /v1/chat/completions` tương thích OpenAI, không streaming (`stream=true` → 400 giải thích). `GET /healthz`, `GET /metrics`.
-- [ ] Chia theo hash của header `X-User-Id`, thiếu thì theo request id. Test 10.000 user ở 10%: tỉ lệ canary 9-11%; tăng 10% → 50% thì user đang ở canary vẫn ở canary.
-- [ ] Prompt và tham số lấy từ release, không lấy từ client. Header `X-LRG-Release` trong response cho biết bản đã trả lời.
-- [ ] Canary lỗi kết nối hoặc timeout → thử lại một lần ở bản cũ, người dùng nhận câu trả lời, lỗi vẫn tính cho canary. Bản cũ lỗi → 503, không bịa.
-- [ ] Traffic thật: chỉ lưu bản, trạng thái, độ trễ, token, mã vi phạm. Không lưu nội dung. Câu thăm dò thì lưu đủ.
-- [ ] Giới hạn body 64 KB; đọc con trỏ mỗi request để rollback có hiệu lực ngay ở request kế tiếp.
+- [x] `POST /v1/chat/completions` tương thích OpenAI, không streaming (`stream=true` → 400 giải thích). `GET /healthz`, `GET /metrics`.
+- [x] Chia theo hash của header `X-User-Id`, thiếu thì theo request id. Test 10.000 user ở 10%: tỉ lệ canary 9-11%; tăng 10% → 50% thì user đang ở canary vẫn ở canary.
+- [x] Prompt và tham số lấy từ release, không lấy từ client. Header `X-LRG-Release` trong response cho biết bản đã trả lời.
+- [x] Canary lỗi kết nối hoặc timeout → thử lại một lần ở bản cũ, người dùng nhận câu trả lời, lỗi vẫn tính cho canary. Bản cũ lỗi → 503, không bịa.
+- [x] Traffic thật: chỉ lưu bản, trạng thái, độ trễ, token, mã vi phạm. Không lưu nội dung. Câu thăm dò thì lưu đủ.
+- [x] Giới hạn body 64 KB; đọc con trỏ mỗi request để rollback có hiệu lực ngay ở request kế tiếp.
 
 ### Task 6.3: Controller 🤖
 
