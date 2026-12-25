@@ -88,6 +88,7 @@ export function App() {
       </button>
       <header>
         <a className="brand" href="#/">
+          <img src={asset("favicon.svg")} alt="" width="24" height="24" />
           llm-release-guard
         </a>
         <nav aria-label={t("nav.label")} className="tabs">
