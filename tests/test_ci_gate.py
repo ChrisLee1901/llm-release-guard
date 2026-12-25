@@ -220,9 +220,34 @@ def test_only_the_first_pr_is_compared_with_itself(merge, tmp_path):
 
 @needs_sh
 def test_the_cache_key_is_the_hash_of_the_model(tmp_path):
-    write(tmp_path, {f"base/{ci_gate.RELEASE}": CI_RELEASE})
-    sha = load_release(REAL).model["sha256"]
-    assert shell(step("gate", "model"), tmp_path, tmp_path) == (0, f"sha256={sha}\n")
+    sha, other = load_release(REAL).model["sha256"], "0" * 64
+    write(tmp_path, {f"base/{ci_gate.RELEASE}": CI_RELEASE, f"pr/{ci_gate.RELEASE}": CI_RELEASE.replace(sha, other)})
+    assert shell(step("gate", "model"), tmp_path, tmp_path) == (0, f"base={sha}\npr={other}\n")
+
+
+@pytest.mark.parametrize("side", ["base", "pr"])
+def test_each_side_has_its_own_model_folder(side):
+    """Two revisions of a model can share a file name."""
+    folder = "${{ github.workspace }}/models/${{ steps.model.outputs.SIDE }}".replace("SIDE", side)
+    names = {"base": "Run the base release", "pr": "Run the PR release"}
+    steps = [
+        s
+        for s in JOBS["gate"]["steps"]
+        if s.get("name") in (names[side], f"Fetch the {'PR' if side == 'pr' else side} model (SHA-256 checked)")
+    ]
+    assert [s["env"]["LRG_MODELS"] for s in steps] == [folder, folder]
+
+
+@needs_sh
+def test_a_release_tag_must_be_on_main(merge, tmp_path):
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+    checkout, check = workflow["jobs"]["build"]["steps"][:2]
+    assert checkout["with"]["fetch-depth"] == 0
+    repo = merge(lambda r: write(r, {"docs/x.md": "changed"}))
+    git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    assert shell(check["run"], repo, tmp_path)[0] == 0
+    git(repo, "commit", "-q", "--allow-empty", "-m", "not on main")
+    assert shell(check["run"], repo, tmp_path)[0] != 0
 
 
 @needs_sh

@@ -21,7 +21,8 @@ RELEASE = "releases/ci/stable.toml"
 EXAMPLES = "data/splits/examples.jsonl"
 FOLDERS = ("prompts", "releases", "contracts")
 LIMIT = (
-    "Cổng CI chạy 100 câu trên CPU nên chỉ đáng tin với lỗi từ khoảng 10 điểm trở lên. "
+    "Cổng CI chỉ chạy 100 câu nên chỉ đáng tin với lỗi từ khoảng 15 điểm trở lên. Theo mô phỏng, khi 20-30% số câu "
+    "đổi kết quả, lỗi 15 điểm bị chặn 81-96% số lần, lỗi 10 điểm chỉ 46-65%. "
     "Lỗi nhỏ hơn do cổng 600 câu trên Kaggle lo."
 )
 

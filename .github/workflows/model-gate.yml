@@ -44,7 +44,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      LRG_MODELS: ${{ github.workspace }}/models
       LLAMA_SERVER: ${{ github.workspace }}/llama/llama-server
       UV_LOCKED: "1"
       UV_NO_DEV: "1"
@@ -71,15 +70,26 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
+      # one folder per hash: the two sides may use different files with the same name
       - id: model
-        run: sed -n 's/^\(sha256\) = "\([0-9a-f]\{64\}\)"$/\1=\2/p' base/releases/ci/stable.toml >> "$GITHUB_OUTPUT"
+        run: |
+          for side in base pr; do
+            sed -n "s/^sha256 = \"\([0-9a-f]\{64\}\)\"$/$side=\1/p" "$side/releases/ci/stable.toml" >> "$GITHUB_OUTPUT"
+          done
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: models
-          key: model-${{ steps.model.outputs.sha256 }}
-      - name: Fetch the models (SHA-256 checked)
+          path: models/${{ steps.model.outputs.base }}
+          key: model-${{ steps.model.outputs.base }}
+      - name: Fetch the base model (SHA-256 checked)
         working-directory: base
-        run: uv run python scripts/fetch_model.py releases/ci/stable.toml ../pr/releases/ci/stable.toml
+        env:
+          LRG_MODELS: ${{ github.workspace }}/models/${{ steps.model.outputs.base }}
+        run: uv run python scripts/fetch_model.py releases/ci/stable.toml
+      - name: Fetch the PR model (SHA-256 checked)
+        working-directory: base
+        env:
+          LRG_MODELS: ${{ github.workspace }}/models/${{ steps.model.outputs.pr }}
+        run: uv run python scripts/fetch_model.py ../pr/releases/ci/stable.toml
       - name: Fetch llama.cpp
         env:
           URL: https://github.com/ggml-org/llama.cpp/releases/download/b13701/llama-b13701-bin-ubuntu-x64.tar.gz
@@ -93,9 +103,13 @@ jobs:
       # both on this machine, one after the other: another CPU may give other answers
       - name: Run the base release
         working-directory: base
+        env:
+          LRG_MODELS: ${{ github.workspace }}/models/${{ steps.model.outputs.base }}
         run: uv run lrg run --release releases/ci/stable.toml --split smoke --out ../out/base.jsonl
       - name: Run the PR release
         working-directory: pr
+        env:
+          LRG_MODELS: ${{ github.workspace }}/models/${{ steps.model.outputs.pr }}
         run: uv run lrg run --release releases/ci/stable.toml --split smoke --out ../out/pr.jsonl
       - name: Compare
         working-directory: base
