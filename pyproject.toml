@@ -14,7 +14,12 @@ serve = ["fastapi", "uvicorn", "httpx", "prometheus-client"]
 lrg = "lrg.cli:main"
 
 [dependency-groups]
-dev = ["ruff", "pyright", "pytest"]
+dev = [
+    "ruff",
+    "pyright",
+    "pytest",
+    "pyyaml>=6.0.5",
+]
 
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
