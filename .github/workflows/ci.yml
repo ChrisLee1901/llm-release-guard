@@ -71,12 +71,22 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
 
+  # the Compose stack with stand-in model servers: a good canary is promoted, a broken one rolled back
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/demo.py ci
+
   ci-ok:
     if: always()
-    needs: [test, secrets, web]
+    needs: [compose, secrets, test, web]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
-          STATE: ${{ needs.test.result }}/${{ needs.secrets.result }}/${{ needs.web.result }}
-        run: test "$STATE" = success/success/success
+          STATE: ${{ needs.compose.result }}/${{ needs.test.result }}/${{ needs.secrets.result }}/${{ needs.web.result }}
+        run: test "$STATE" = success/success/success/success

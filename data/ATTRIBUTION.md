@@ -11,6 +11,9 @@ and model outputs derived from the passages, CC BY-SA 4.0, shared under the same
 The sample files of the web demo (`web/public/samples/*.jsonl`) are rows of MASSIVE (`offline` and `smoke` below,
 CC BY 4.0) with the recorded output of a Qwen model added to each row.
 
+The Docker image built from `Dockerfile` carries `examples`, `smoke`, `offline` and `probe1`-`3` (MASSIVE, CC BY 4.0,
+below) together with this file.
+
 ## MASSIVE 1.1 (vi-VN)
 
 - Files: `examples`, `smoke`, `offline`, `probe1`-`3`, `truth`, `kaggle/data/*.jsonl`; the same rows packed inside

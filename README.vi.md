@@ -20,6 +20,42 @@ uv run lrg gate --contract examples/contract.toml --stable examples/stable.jsonl
 Kết quả `ROLLBACK`, mã thoát 1. Đổi `bad.jsonl` thành `good.jsonl` thì ra `PROMOTE`, mã thoát 0. File ví dụ là số
 liệu tự đặt, không phải output của model.
 
+## Chạy canary bằng Docker
+
+Cần git và Docker có Compose 2.20 trở lên. Hai model server chạy bằng CPU.
+
+```bash
+git clone https://github.com/ChrisLee1901/llm-release-guard
+cd llm-release-guard
+docker compose --profile real up --build
+```
+
+- **Tải về:** khoảng 1,2 GB: model (`Qwen3.5-0.8B-Q8_0.gguf`, 812 MB, kiểm SHA-256), ảnh llama.cpp server (316 MB nén,
+  amd64), ảnh Python (43 MB), ảnh công cụ build (25 MB) và vài gói Python.
+- **RAM:** các container đang chạy bị giới hạn tổng cộng khoảng 5,7 GiB (mỗi model server 2 GiB, còn lại cho gateway,
+  controller và traffic). Mức dùng thật dưới Docker chưa đo.
+- **Diễn biến:** gateway trả lời ở `http://127.0.0.1:8080/v1/chat/completions`, traffic **mô phỏng** (0,1 request/s)
+  gửi vào đó, controller đưa canary qua 10%, 50%, 100%. Canary mặc định là bản lỗi mất nửa số nhãn, nên mong đợi là
+  `ROLLBACK`. Muốn thử bản khác thì đặt `CANARY_RELEASE` (xem [`.env.example`](.env.example)). Một lượt hỏi tới 900 câu
+  mỗi bản, chạy trên CPU sẽ lâu; chưa đo mất bao lâu.
+- **Hai model server dùng chung CPU**, nên độ trễ dao động và bản tốt vẫn có thể bị gỡ vì chậm.
+- **Không số nào trong README được đo dưới Docker.** CI chỉ kiểm bộ này với server giả.
+
+Khi đang chạy, mở terminal khác:
+
+```bash
+docker compose exec gateway lrg canary status --db /state/lrg.db
+docker compose exec gateway lrg canary abort --db /state/lrg.db --gateway-url http://127.0.0.1:8080
+```
+
+Bấm Ctrl+C hoặc kill controller thì **trọng số canary giữ nguyên**: lần `up` sau đưa về 0 rồi chạy tiếp, hoặc dùng
+`abort`. Lượt đã xong không chạy lại. Muốn chạy từ đầu, hoặc sau khi đổi release, chạy
+`docker compose --profile real down` rồi `docker volume rm llm-release-guard_state`.
+
+**Có GPU riêng** (chưa kiểm thử trên máy có GPU): chạy hai `llama-server` mà container gọi tới được, đặt `STABLE_URL` và
+`CANARY_URL` trong `.env`, rồi `docker compose --profile gpu up --build`. Mỗi server phải chạy đúng model, context và
+chat template của release tương ứng.
+
 ## Bốn kết luận
 
 - `PROMOTE`: đủ bằng chứng bản mới không tệ hơn quá `margin`.
@@ -32,7 +68,7 @@ liệu tự đặt, không phải output của model.
 - Bản tụt ít hơn `margin` vẫn có thể bị gỡ. Contract 100 câu chỉ bắt được lỗi lớn (khoảng 15 điểm trở lên).
 - `qa-short` có F1 nền chỉ 0,37. `ok` của tóm tắt chỉ là luật hình thức, không đo chất lượng.
 - Chưa đo tỉ lệ chặn nhầm trên output thật. Một model nhỏ (`Qwen3.5-0.8B`), một loại phần cứng (Kaggle T4).
-- Bản này chỉ là cổng offline, chưa chia traffic thật hay triển khai gì.
+- Canary mới chạy với traffic mô phỏng, chưa có người dùng thật.
 
 Số liệu và lý do: [`docs/adr/0003-contracts.md`](docs/adr/0003-contracts.md). Giấy phép dữ liệu:
 [`data/ATTRIBUTION.md`](data/ATTRIBUTION.md). Mã nguồn: MIT.

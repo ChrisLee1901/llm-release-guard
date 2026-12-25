@@ -41,7 +41,7 @@ def answer(item, body, wrong):
 
 
 class FakeLlama:
-    def __init__(self, items, behaviour=None, port=0, damage=lambda item, body: False):
+    def __init__(self, items, behaviour=None, port=0, damage=lambda item, body: False, host="127.0.0.1"):
         self.items, self.behaviour, self.damage = items, behaviour or {}, damage
         self.calls = []  # row ids, in order
         self.bodies = []
@@ -85,13 +85,13 @@ class FakeLlama:
                 if how in ("garbage", "off_schema"):
                     message = {"content": "not json at all" if how == "garbage" else '{"intent": "nope", "slots": {}}'}
                 finish = "stop"
-                if body["max_tokens"] <= 16 and message["content"]:
+                if body.get("max_tokens", 256) <= 16 and message["content"]:
                     message["content"], finish = message["content"][:40], "length"
                 timings = {"prompt_ms": 50.0, "predicted_ms": 5000.0 if how == "slow" else 100.0, "cache_n": 7}
                 reply = {"choices": [{"message": message, "finish_reason": finish}], "usage": {"completion_tokens": 9}}
                 self.reply(200, reply if how == "no_timings" else {**reply, "timings": timings})
 
-        self.http = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.http = ThreadingHTTPServer((host, port), Handler)
         self.url = f"http://127.0.0.1:{self.http.server_port}"
 
     def __enter__(self):
@@ -116,7 +116,8 @@ def main():
     names = ("smoke", "offline", "xquad", "bfcl", "wikilingua", "probe1", "probe2", "probe3")
     files = [SPLITS / f"{n}.jsonl" for n in names]
     items = [json.loads(x) for f in files if f.exists() for x in f.read_text(encoding="utf-8").splitlines()]
-    FakeLlama(items, port=int(sys.argv[sys.argv.index("--port") + 1]), damage=damage).http.serve_forever()
+    port, host = (sys.argv[sys.argv.index(flag) + 1] for flag in ("--port", "--host"))
+    FakeLlama(items, port=int(port), damage=damage, host=host).http.serve_forever()
 
 
 if __name__ == "__main__":

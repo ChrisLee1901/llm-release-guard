@@ -76,10 +76,10 @@ Xong phase thì tự merge vào main.
 
 **Files:** Create `compose.yml`, `Dockerfile`, `.dockerignore`, `scripts/{demo.py,traffic.py}`, `.env.example`; Modify `.github/workflows/ci.yml`
 
-- [ ] Dịch vụ: `gateway`, `controller`, `llama-stable`, `llama-canary` (ảnh `ghcr.io/ggml-org/llama.cpp:server` bản CPU, ghim digest). Chỉ publish cổng gateway, vào `127.0.0.1`.
-- [ ] Container chạy user thường, có healthcheck, giới hạn RAM, volume riêng cho SQLite.
-- [ ] Người có GPU đặt `STABLE_URL` và `CANARY_URL` trỏ tới `llama-server` của họ. Ghi trong README là chưa kiểm thử trên máy có GPU.
-- [ ] `traffic.py --rate` sinh traffic mô phỏng bằng thư viện chuẩn, mặc định 0,1 request/s với model thật (server chỉ xử lý một câu mỗi lúc) và 2 request/s với profile `fake`; mọi nơi hiển thị đều ghi "mô phỏng".
+- [x] Dịch vụ: `gateway`, `controller`, `llama-stable`, `llama-canary` (ảnh `ghcr.io/ggml-org/llama.cpp:server` bản CPU, ghim digest). Chỉ publish cổng gateway, vào `127.0.0.1`.
+- [x] Container chạy user thường, có healthcheck, giới hạn RAM, volume riêng cho SQLite.
+- [x] Người có GPU đặt `STABLE_URL` và `CANARY_URL` trỏ tới `llama-server` của họ. Ghi trong README là chưa kiểm thử trên máy có GPU.
+- [x] `traffic.py --rate` sinh traffic mô phỏng bằng thư viện chuẩn, mặc định 0,1 request/s với model thật (server chỉ xử lý một câu mỗi lúc) và 2 request/s với profile `fake`; mọi nơi hiển thị đều ghi "mô phỏng".
 - [ ] CI: profile `fake` thay hai llama bằng server giả; chạy bản tốt → `PROMOTE`, bản lỗi → `ROLLBACK`, dưới 5 phút.
 - [ ] Job `compose-real` chạy tay (`workflow_dispatch`) trên runner chuẩn: hai model 0.8B Q4 bằng CPU, 5 câu mỗi bản, chỉ để chứng minh Compose nạp được model thật. Không lấy số liệu từ đây.
 - [ ] README có đúng 3 lệnh để tải và chạy, kèm dung lượng tải và RAM cần có.

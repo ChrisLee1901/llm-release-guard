@@ -1,0 +1,25 @@
+name: compose-real
+
+# By hand only: proves that Compose downloads and loads a real model. No number is taken from this run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STABLE_RELEASE: releases/ci/stable.toml # 0.8B Q4_K_M
+      CANARY_RELEASE: releases/ci/stable.toml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose --profile real build gateway
+      - run: docker compose --profile real up -d llama-stable llama-canary
+      - run: docker compose --profile real run --rm gateway python scripts/demo.py smoke
+      - if: always()
+        run: docker compose --profile real logs --no-color --tail 100

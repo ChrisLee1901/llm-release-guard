@@ -12,7 +12,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from lrg.core.config import load_contract, load_release
+from lrg.core.config import load_contract, load_release, release_id
 from lrg.core.gate import decide, find_failures
 from lrg.core.io import InputError, pair, read_rows
 from lrg.core.report import MAX_FAILURES, printable, verdict_json, verdict_markdown
@@ -157,6 +157,41 @@ def _canary_abort(args):
     return 0 if check["verified"] else BAD_INPUT  # the rollout is over, but nobody saw stable answer
 
 
+def _gateway(args):
+    import uvicorn  # the serve extra; the other commands work without it
+
+    from lrg.serve.gateway import create_app
+
+    backends = {}
+    for path, url in ((args.stable, args.stable_url), (args.canary, args.canary_url)):
+        release = _load(load_release, path)
+        backends[release_id(release, Path())] = release, url
+    stable = next(iter(backends))
+    store = Store(args.db)  # used by the event loop, which uvicorn runs on this thread
+    try:
+        pointer = store.pointer()
+        if pointer is None:
+            store.set_stable(stable)
+        elif pointer[0] not in backends:
+            raise InputError(f"{args.db} đang phục vụ {pointer[0]}, không phải release nào đã cho")
+        uvicorn.run(create_app(store, backends), host=args.host, port=args.port, access_log=False)
+    finally:
+        store.close()
+    return 0
+
+
+def _gateway_parser(commands):
+    summary = "serve an OpenAI-compatible endpoint that follows the rollout"
+    command = commands.add_parser("gateway", help=summary, description=summary)
+    command.set_defaults(run=_gateway)
+    command.add_argument("--db", type=Path, required=True, help="SQLite file shared with the controller")
+    for flag in ("stable", "canary"):
+        command.add_argument(f"--{flag}", type=Path, required=True, help="release TOML")
+        command.add_argument(f"--{flag}-url", required=True, help="its llama-server")
+    command.add_argument("--host", default="127.0.0.1")
+    command.add_argument("--port", type=int, default=8080)
+
+
 def _canary_parser(commands):
     summary = "run, watch or stop a canary rollout"
     canary = commands.add_parser("canary", help=summary, description=summary)
@@ -200,6 +235,7 @@ def _parser():
         if name == "gate":
             command.add_argument("--anchor", type=Path, help="results of the original release")
             command.add_argument("--json", type=Path, help="write the verdict to this file")
+    _gateway_parser(commands)
     _canary_parser(commands)
     return parser
 
