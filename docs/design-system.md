@@ -118,6 +118,7 @@ SVG viết tay, không thư viện. Mỗi chỉ số một hàng: chấm là `de
 | Vạch `-margin` | 1.5px đứt `6 4`, `muted`, nhãn "mức cho phép −0,05"; **chỉ qua các hàng chỉ số chính** |
 | Lưới | 1px liền `rule`, khoảng 4 vạch chia tròn số (bước 1, 2, 5 × 10ⁿ) |
 | Hàng | từ 720px bề rộng biểu đồ: cao 48, tên trái 150px, số phải 280px. Hẹp hơn: cao 64, tên và số nằm trên thanh |
+| Vạch khi hẹp | ngắt ở hai dòng chữ của mỗi hàng, chỉ hiện ở dải vẽ thanh, để không cắt qua số |
 | Đầu biểu đồ | cao 44px; nhãn 0 và nhãn `-margin` ở hai dòng riêng. Vạch ở nửa phải thì chữ neo cuối, nửa trái thì neo đầu |
 | Dưới trục | "← bản mới tệ hơn" bên trái |
 

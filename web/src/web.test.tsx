@@ -1,0 +1,199 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi as mock } from "vitest";
+import { App } from "./App";
+import { CONTRACTS, rules } from "./contracts";
+import { FailureCase, Failures, Reasons } from "./Evidence";
+import { formatNumber, hasKey, I18nProvider, translate } from "./i18n";
+import en from "./i18n/en.json";
+import vi from "./i18n/vi.json";
+import { domain, IntervalChart, ticks } from "./IntervalChart";
+import { MAX_BYTES, readFile } from "./try/readFile";
+import { isIndex, isRecord, type ReplayRecord } from "./types";
+import { VerdictBadge } from "./VerdictBadge";
+
+const root = join(process.cwd(), "..");
+const text = (path: string) => readFileSync(join(root, path), "utf-8");
+const json = (name: string) => JSON.parse(text(`web/public/data/${name}.json`)) as unknown;
+const index = json("index");
+if (!isIndex(index)) throw new Error("bad index.json");
+const records = index.records.map((r) => json(r.id) as ReplayRecord);
+const show = (node: React.ReactNode, lang: "vi" | "en" = "vi") =>
+  render(<I18nProvider initial={lang}>{node}</I18nProvider>);
+
+beforeEach(() => {
+  location.hash = "";
+  mock.stubGlobal("scrollTo", () => {});
+  mock.stubGlobal("fetch", async (url: string) => {
+    const path = join(root, "web/public", url.replace("/llm-release-guard/", ""));
+    return existsSync(path) ? new Response(readFileSync(path)) : new Response("", { status: 404 });
+  });
+});
+afterEach(() => {
+  cleanup();
+  mock.unstubAllGlobals();
+});
+
+describe("untrusted text", () => {
+  const evil = "<img src=x onerror=alert(1)>";
+  it("shows markup in a model output as characters", () => {
+    const { container } = show(<FailureCase failure={{ input: evil, expected: { a: [evil] }, stable: evil, candidate: evil }} />);
+    expect(container.querySelector("img")).toBeNull();
+    const blocks = [...container.querySelectorAll("pre")].map((p) => p.textContent);
+    expect(blocks.filter((b) => b === evil)).toHaveLength(3);
+    expect(JSON.parse(blocks[1]!)).toEqual({ a: [evil] });
+  });
+  it("makes bidirectional overrides and escapes visible", () => {
+    const { container } = show(<FailureCase failure={{ input: "a\u202eb\x1b", expected: null, stable: "", candidate: "" }} />);
+    expect(container.querySelector("pre")!.textContent).toBe("a\ufffdb\ufffd");
+  });
+  it("is never put in as HTML", () => {
+    const files = readdirSync("src", { recursive: true, encoding: "utf-8" }).filter((f) => /\.tsx?$/.test(f));
+    expect(files.length).toBeGreaterThan(10);
+    for (const f of files.filter((f) => !f.includes(".test.")))
+      expect(readFileSync(join("src", f), "utf-8"), f).not.toMatch(/dangerouslySetInnerHTML|innerHTML|insertAdjacentHTML|eval\(/);
+  });
+});
+
+describe("languages", () => {
+  it("have the same keys and placeholders", () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(vi).sort());
+    const holes = (s: string) => [...new Set(s.match(/\{\w+\}/g))].sort();
+    for (const key of Object.keys(vi)) if (hasKey(key)) expect(holes(en[key]), key).toEqual(holes(vi[key]));
+  });
+  it("explain every reason code of the records and of 00-shared.md", () => {
+    const line = /^Mã lý do: (.+)$/m.exec(text("docs/superpowers/plans/phases/00-shared.md"))![1]!;
+    const codes = [...line.matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
+    expect(codes).toHaveLength(14);
+    for (const code of [...codes, ...records.flatMap((r) => r.verdict.reasons)])
+      expect(hasKey(`reason.${code.split(":")[0]}`), code).toBe(true);
+  });
+  it("use the sentences of lrg.core.report", () => {
+    const report = text("src/lrg/core/report.py");
+    for (const d of ["PROMOTE", "HOLD", "ROLLBACK", "PAUSE"] as const)
+      for (const lang of ["vi", "en"] as const) expect(report).toContain(`"${d}": "${translate(lang, `verdict.${d}`)}"`);
+  });
+  it("format numbers like lrg gate", () => {
+    expect(formatNumber("vi", -0.11666, { sign: true })).toBe("−0,117");
+    expect(formatNumber("en", 0.019, { sign: true })).toBe("+0.019");
+    expect(formatNumber("en", -0.0001, { sign: true })).toBe("0.000");
+  });
+  it("show an unknown code as it is", () => {
+    show(<Reasons codes={["brand_new:x"]} />);
+    expect(screen.getByText("brand_new:x")).toBeTruthy();
+  });
+});
+
+describe("data", () => {
+  it("all eight records are readable and broken ones are refused", () => {
+    expect(records).toHaveLength(8);
+    for (const r of records) expect(isRecord(r), r.id).toBe(true);
+    const r = records[0]!;
+    for (const bad of [null, {}, [], { ...r, contract: "constructor" }, { ...r, verdict: { ...r.verdict, metrics: [{}] } }])
+      expect(isRecord(bad)).toBe(false);
+  });
+  it("reads margin, alpha, min_samples and primary from the contract files", () => {
+    expect(rules("massive-json")).toEqual({ margin: 0.05, alpha: 0.05, min_samples: 300, primary: ["intent", "slots_f1"] });
+    expect(rules("qa-short")).toEqual({ margin: 0.1, alpha: 0.05, min_samples: 100, primary: ["f1"] });
+    for (const name of Object.keys(CONTRACTS)) expect(rules(name).primary.length, name).toBeGreaterThan(0);
+  });
+});
+
+describe("verdict", () => {
+  it("never draws PROMOTE for a decision it does not know", () => {
+    const { container } = show(<VerdictBadge decision="SHIP" large />);
+    expect(container.querySelector("[data-decision=HOLD] rect")).toBeTruthy();
+    expect(container.textContent).toContain("SHIP");
+  });
+});
+
+describe("chart", () => {
+  const metrics = records.find((r) => r.id === "massive-json-no-calendar")!.verdict.metrics;
+  it("draws the margin across the main metrics only", () => {
+    const { container } = show(<IntervalChart metrics={metrics} primary={["intent", "slots_f1"]} margin={0.05} />);
+    const line = container.querySelector(".margin")!;
+    const zero = container.querySelector(".zero")!;
+    expect(container.querySelectorAll(".row")).toHaveLength(3);
+    expect(Number(zero.getAttribute("y2")) - Number(line.getAttribute("y2"))).toBe(64); // the no_error row
+    expect(container.textContent).toContain("mức cho phép −0,05");
+  });
+  it("draws no margin without a contract margin", () => {
+    const { container } = show(<IntervalChart metrics={metrics} />);
+    expect(container.querySelector(".margin")).toBeNull();
+  });
+  it("has a finite scale with few round ticks", () => {
+    const flat = { name: "a", n: 1, stable: 1, candidate: 1, delta: 0, low: 0, high: 0 };
+    for (const [ms, margin] of [[[flat], null], [metrics, 0.05], [[{ ...flat, low: -1, delta: -1 }], 0.1]] as const) {
+      const [low, high] = domain([...ms], margin);
+      const { values } = ticks(low, high);
+      expect(high).toBeGreaterThan(low);
+      expect(values.length).toBeGreaterThanOrEqual(2);
+      expect(values.length).toBeLessThanOrEqual(5);
+    }
+    expect(ticks(-0.16, 0.01)).toEqual({ values: [-0.15, -0.1, -0.05, 0].map((v) => expect.closeTo(v)), digits: 2 });
+  });
+});
+
+describe("failures", () => {
+  const props = (id: string) => {
+    const r = records.find((x) => x.id === id)!;
+    return { failures: r.failures, total: r.failures_total, decision: r.verdict.decision };
+  };
+  it("says how many of all rows are shown, and that a good release has some too", () => {
+    const { container } = show(<Failures {...props("massive-json-good-reworded")} />);
+    expect(container.textContent).toContain("Hiện 20 trên 38 câu");
+    expect(container.textContent).toContain("Bản được phát hành vẫn kém hơn ở vài câu");
+    expect(container.querySelectorAll(".failure")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button"));
+    expect(container.querySelectorAll(".failure")).toHaveLength(20);
+  });
+  it("names the licence when rows are withheld", () => {
+    const { container } = show(<Failures {...props("summary-free-16-tokens")} withheld />);
+    expect(container.textContent).toContain("88 câu, không hiện vì giấy phép");
+    expect(container.textContent).not.toContain("Không có câu nào");
+  });
+});
+
+describe("pages", () => {
+  it("replay shows when, where, which models and how many rows", async () => {
+    location.hash = "#/replay/massive-json-q2";
+    const { container } = show(<App />);
+    await waitFor(() => expect(container.textContent).toContain("Bản ghi ngày 2026-12-24, không chạy trực tiếp"));
+    for (const part of ["2x Tesla T4", "600 câu", "Qwen3.5-0.8B-Q8_0.gguf", "Qwen3.5-0.8B-UD-Q2_K_XL.gguf", "CC BY 4.0"])
+      expect(container.textContent).toContain(part);
+  });
+  it.each([
+    ["massive-json-wrong-template-100", "trên 600 câu là ROLLBACK"],
+    ["massive-json-good-reworded", "Lát qa/intent nằm hẳn dưới 0"],
+    ["qa-short-no-context", "F1 của bản cũ chỉ 0,37"],
+  ])("replay explains %s", async (id, sentence) => {
+    location.hash = `#/replay/${id}`;
+    const { container } = show(<App />);
+    await waitFor(() => expect(container.textContent).toContain(sentence));
+  });
+  it("offers a way back from an unknown case", async () => {
+    location.hash = "#/replay/../../secret";
+    show(<App />);
+    expect((await screen.findByText("Về danh sách tám ca")).getAttribute("href")).toBe("#/replay");
+  });
+  it.each(["broken JSON", '{"id": 1}'])("offers to try again when the data is %s", async (body) => {
+    const good = fetch;
+    mock.stubGlobal("fetch", async () => new Response(body));
+    show(<App />);
+    const retry = await screen.findByRole("button", { name: "Thử lại" });
+    mock.stubGlobal("fetch", good);
+    fireEvent.click(retry);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("600 câu không lỗi. Vẫn bị chặn.");
+  });
+});
+
+describe("uploaded files", () => {
+  it("are checked against the limits first", async () => {
+    const lines = (n: number) => new File(["{}\n".repeat(n)], "a.jsonl");
+    expect(await readFile(lines(20_000))).toMatchObject({ lines: 20_000 });
+    expect(await readFile(lines(20_001))).toMatchObject({ problem: "lines", lines: 20_001 });
+    expect(await readFile(new File([new Uint8Array(MAX_BYTES + 1)], "b"))).toMatchObject({ problem: "big" });
+    expect(await readFile(new File([new Uint8Array([0xff, 0xfe, 0x7b])], "c"))).toMatchObject({ problem: "read" });
+  });
+});
