@@ -7,6 +7,27 @@
 **[Demo](https://chrislee1901.github.io/llm-release-guard/)** (phát lại 8 bản phát hành, hoặc thả hai file kết quả của
 bạn, chạy ngay trong trình duyệt) · [Bản đầy đủ tiếng Anh](README.md)
 
+## Kết quả
+
+**Trên phần giữ kín, cách kiểm đơn giản bằng điểm trung bình tốt hơn cổng của repo này.** Cả hai bắt được 8/8 bản gây
+hại. Cách đơn giản (gỡ nếu một điểm chính tụt quá 5) không chặn nhầm bản tốt nào trong 6; cổng của repo chặn nhầm 1/6.
+
+| Cổng (bản giữ kín) | Bắt được bản xấu | Chặn nhầm bản tốt |
+|---|---|---|
+| Chỉ kiểm server còn trả lời | 0/8 | 0/6 |
+| Lỗi, độ trễ, số token | 4/8 | 0/6 |
+| Điểm trung bình tụt quá 5 điểm | 8/8 | 0/6 |
+| Cổng so theo cặp của repo | 8/8 | 1/6 |
+
+Chênh nhau đúng một bản, nên đây là số đếm, không phải kết luận thống kê (khoảng Wilson 95% của tỉ lệ chặn nhầm:
+0-39% và 3-56%). "Gây hại" nghĩa là tụt quá 5 điểm trên phần câu riêng, định nghĩa này có lợi cho cách đơn giản. Hai bản
+giữ kín khác, tụt 3,3 và 4,4 điểm, không vào số đếm nào: cổng của repo gỡ cả hai, cách đơn giản cho qua cả hai.
+
+Điều kiện: 16 bản giữ kín trong 40 bản, đều do tác giả tạo; `Qwen3.5-0.8B` (bản cũ `Q8_0`), llama.cpp `b13701`,
+2x Tesla T4 trên Kaggle, 2026-12-25 (UTC). Luật được khoá ở tag công khai [`protocol-v1`](experiments/gate/protocol.md)
+trước khi chạy. Trong 15 lần canary gỡ bản mới (không có traffic thật), gateway được xác nhận đã về bản cũ sau trung vị
+1,06 giây (lớn nhất 1,13 giây). [Toàn bộ số](docs/results.md), [những điều cần biết khi đọc](docs/results-notes.md).
+
 ## Chạy thử
 
 Cần [git](https://git-scm.com/) và [uv](https://docs.astral.sh/uv/), không cần GPU hay model.
@@ -76,7 +97,7 @@ chat template của release tương ứng.
 
 - Bản tụt ít hơn `margin` vẫn có thể bị gỡ. Contract 100 câu chỉ bắt được lỗi lớn (khoảng 15 điểm trở lên).
 - `qa-short` có F1 nền chỉ 0,37. `ok` của tóm tắt chỉ là luật hình thức, không đo chất lượng.
-- Chưa đo tỉ lệ chặn nhầm trên output thật. Một model nhỏ (`Qwen3.5-0.8B`), một loại phần cứng (Kaggle T4).
+- Tỉ lệ chặn nhầm mới đo trên ít bản (mục Kết quả): 1/6 bản tốt giữ kín, không có bản nào trả lời ngắn hay văn bản tự do. Một model nhỏ (`Qwen3.5-0.8B`), một loại phần cứng (Kaggle T4).
 - Canary mới chạy với traffic mô phỏng, chưa có người dùng thật ([lượt đo](docs/adr/0004-canary.md)).
 
 Số liệu và lý do: [`docs/adr/0003-contracts.md`](docs/adr/0003-contracts.md). Giấy phép dữ liệu:

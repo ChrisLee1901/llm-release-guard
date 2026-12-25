@@ -141,6 +141,7 @@
   "results.none.why": "The experiment has not finished or has not been checked. Numbers appear here only when the real results file is in the repository.",
   "results.protocol": "Counting rules, fixed before the run",
   "results.full": "Full results page (Vietnamese)",
+  "results.notes": "What to know before quoting these numbers (in Vietnamese)",
   "results.pilot": "This is a pilot run to find technical faults, not a result.",
   "results.incomplete": "Data is incomplete: {missing} of {total} releases lack some. A release without gate or label rows is in no rate; every number below is provisional.",
   "results.conditions": "Run on {dates} on Kaggle, {gpus}, llama.cpp {llama}. Stable models: {models}. {releases} test releases; {gate} rows each for the gate and {truth} for the label.",

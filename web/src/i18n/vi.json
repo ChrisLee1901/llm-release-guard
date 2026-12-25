@@ -141,6 +141,7 @@
   "results.none.why": "Thí nghiệm chưa chạy xong hoặc chưa được kiểm. Số liệu chỉ hiện ở đây khi file kết quả thật nằm trong kho mã.",
   "results.protocol": "Luật đếm đã khoá trước khi chạy",
   "results.full": "Trang kết quả đầy đủ (tiếng Việt)",
+  "results.notes": "Cần biết gì khi đọc số này",
   "results.pilot": "Đây là lượt chạy thử để tìm lỗi chạy, không phải kết quả.",
   "results.incomplete": "Chưa đủ dữ liệu: {missing} trên {total} bản còn thiếu. Bản thiếu dữ liệu cho cổng hoặc cho nhãn không nằm trong tỉ lệ; mọi số dưới đây là tạm tính.",
   "results.conditions": "Chạy ngày {dates} trên Kaggle, {gpus}, llama.cpp {llama}. Model của bản cũ: {models}. {releases} bản thử; mỗi bản {gate} câu cho cổng và {truth} câu cho nhãn.",

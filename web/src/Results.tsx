@@ -20,6 +20,8 @@ export function Results({ path = PUBLISHED }: { path?: string | null }) {
           <>
             {" · "}
             <a href={`${REPO}/blob/main/docs/results.md`}>{t("results.full")}</a>
+            {" · "}
+            <a href={`${REPO}/blob/main/docs/results-notes.md`}>{t("results.notes")}</a>
           </>
         )}
       </p>
