@@ -75,17 +75,7 @@ the model, context size and chat template of its release.
 
 Bad input or a crash exits with code 3, so a failure never looks like a decision.
 
-```mermaid
-flowchart LR
-    S[stable release] --> R[run both on the same rows]
-    C[candidate release] --> R
-    R --> E[deterministic evaluators]
-    E --> G{paired gate<br/>contract: margin, alpha, limits}
-    G --> P[PROMOTE]
-    G --> H[HOLD]
-    G --> B[ROLLBACK]
-    G --> U[PAUSE]
-```
+![Architecture: the offline check and the canary controller share the same gate code](docs/images/architecture.svg)
 
 The same Python code (`src/lrg/core/`, standard library only) runs in the CLI, in GitHub Actions and in the browser.
 
