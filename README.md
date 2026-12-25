@@ -1,0 +1,135 @@
+# llm-release-guard
+
+A new prompt, quantization or chat template can make an LLM feature worse while every request still returns `200 OK`
+and well-formed JSON. `llm-release-guard` compares the new release with the one in use on the same rows and blocks it
+when it is worse, at zero cost: no paid API and no LLM judging another LLM.
+
+**[Live demo](https://chrislee1901.github.io/llm-release-guard/)** · replay 8 recorded releases, or drop your own two
+result files and run the gate in your browser. [Tiếng Việt](README.vi.md)
+
+## Try it in three commands
+
+You need [git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/). No GPU, no model download.
+
+```bash
+git clone https://github.com/ChrisLee1901/llm-release-guard
+cd llm-release-guard
+uv run lrg gate --contract examples/contract.toml --stable examples/stable.jsonl --candidate examples/bad.jsonl
+```
+
+It prints `ROLLBACK` with the metric that dropped (0.920 to 0.770) and the rows that broke, and exits with code 1.
+Use `examples/good.jsonl` as the candidate to get `PROMOTE` and exit code 0. The example files are made up by
+hand-written rules, not model output. The report printed by the CLI is in Vietnamese; the web demo is bilingual.
+
+## What the gate decides
+
+| Decision | When | Exit code |
+|---|---|---|
+| `PROMOTE` | Every main metric is shown to be within `margin` of the stable release, and nothing else is wrong | 0 |
+| `ROLLBACK` | A metric or the error rate is clearly worse (paired interval entirely below 0), or p95 latency or mean tokens exceed their limit | 1 |
+| `HOLD` | Not enough evidence: too few rows, a wide interval, a group of rows that dropped, missing latency or token numbers | 2 |
+| `PAUSE` | The stable release itself fails on 5% of rows or more, so the comparison means nothing | 2 |
+
+Bad input or a crash exits with code 3, so a failure never looks like a decision.
+
+```mermaid
+flowchart LR
+    S[stable release] --> R[run both on the same rows]
+    C[candidate release] --> R
+    R --> E[deterministic evaluators]
+    E --> G{paired gate<br/>contract: margin, alpha, limits}
+    G --> P[PROMOTE]
+    G --> H[HOLD]
+    G --> B[ROLLBACK]
+    G --> U[PAUSE]
+```
+
+The same Python code (`src/lrg/core/`, standard library only) runs in the CLI, in GitHub Actions and in the browser.
+
+## Measured results
+
+`Qwen3.5-0.8B-Q8_0` on 2x Tesla T4 (Kaggle), llama.cpp `b13701`, run on 2026-12-24 (UTC). Thresholds, models and the
+deliberately broken releases were
+[written down before the run](docs/adr/0003-contracts.md) (in Vietnamese).
+
+| Contract | Kind of output | Rows | Metric | Stable | Broken release | Decision |
+|---|---|---|---|---|---|---|
+| `massive-json` | JSON with intent and slots | 600 | `intent` | 0.803 | 0.150 (half of the labels removed) | `ROLLBACK` |
+| `massive-intent` | one label | 600 | `match` | 0.760 | 0.167 (half of the labels removed) | `ROLLBACK` |
+| `qa-short` | short answer | 100 | `f1` | 0.369 | 0.070 (passage not sent) | `ROLLBACK` |
+| `summary-free` | free text | 100 | `ok` | 0.880 | 0.000 (`max_tokens = 16`) | `ROLLBACK` |
+| `tool-call` | tool call | 100 | `call` | 0.820 | 0.000 (tool renamed) | `ROLLBACK` |
+
+Rerunning each stable release gave identical outputs and `PROMOTE`. Smaller changes on `massive-json`, 600 rows:
+
+| Candidate | `intent` | `slots_f1` | Decision |
+|---|---|---|---|
+| Reworded prompt | 0.795 (-0.008) | 0.619 (+0.019) | `PROMOTE` |
+| Larger quantization | 0.805 (+0.002) | 0.601 (+0.001) | `PROMOTE` |
+| Smaller quantization (Q2) | 0.690 (-0.113) | 0.359 (-0.242) | `ROLLBACK` |
+| Calendar group missing from the schema | 0.687 (-0.117) | 0.561 (-0.039) | `ROLLBACK` |
+| Wrong chat template | 0.767 (-0.037) | 0.582 (-0.019) | `ROLLBACK` |
+| Wrong chat template, 100 rows only | 0.720 (-0.060) | 0.592 (+0.020) | `HOLD` |
+
+## In CI
+
+Every pull request that can change an answer runs the base release and the PR release on the same GitHub runner CPU
+(100 rows, a few minutes) and compares them. Two closed pull requests show it working:
+
+- [#5, reworded prompt](https://github.com/ChrisLee1901/llm-release-guard/pull/5): the model check passes.
+- [#6, half of the labels removed](https://github.com/ChrisLee1901/llm-release-guard/pull/6): the unit tests stay
+  green and the model check fails with `ROLLBACK`, `intent` 0.750 to 0.140.
+
+## Use your own data
+
+1. Run your two releases on the same inputs and write one JSON object per line:
+
+   ```json
+   {"id": "q1", "input": "Tính 52 + 97", "expected": 149, "output": "149"}
+   ```
+
+   `id`, `input` and `output` are required. Optional: `expected`, `tool_calls`, `finish_reason`, `latency_ms`,
+   `completion_tokens`, `error`, `slices`.
+2. Pick a contract in [`contracts/`](contracts/README.md), or copy one. It names the kind of output (`exact`,
+   `structured`, `short_text`, `free_text`, `custom`), the main metrics, `margin` and limits. A contract with
+   `[limits]` needs `latency_ms` and `completion_tokens` in the files, otherwise the gate answers `HOLD`.
+3. Run `uv run lrg gate --contract my.toml --stable old.jsonl --candidate new.jsonl`, or drop the files into the
+   [web demo](https://chrislee1901.github.io/llm-release-guard/#/try), where they never leave your browser.
+
+`min_samples` must be at least 100.
+
+## Limitations
+
+- **A drop smaller than `margin` can still be blocked.** The wrong chat template lost 3.7 points (95% interval 2.0 to
+  5.4) against a 5-point margin and was rolled back: the gate rolls back when the interval is entirely below 0;
+  `margin` only separates `PROMOTE` from `HOLD`. In [simulation](docs/gate-power.md) (in Vietnamese), a true 2-point
+  drop on 600 rows is rolled back 32% to 46% of the time.
+- **Contracts with 100 rows only catch large drops**, about 15 points or more. In CI, `HOLD` passes with a warning.
+- **`qa-short` starts from a low score** (F1 0.37). It catches a lost passage; it does not show the model answers well,
+  and because the model often writes a full sentence, shorter answers alone can raise the F1.
+- **`ok` for free text is a set of format rules**, not a quality score. A fluent but wrong summary passes.
+- **The self-test is easy.** The broken releases are broken almost by construction, so passing shows the contracts are
+  wired correctly, not that they catch small regressions.
+- **The false-alarm rate on real model output is not measured.** Identical reruns passing only shows repeatability.
+- One small model, one kind of hardware, mostly Vietnamese data. Numbers do not transfer to other models.
+- This version is the offline gate. It does not split live traffic or deploy anything.
+
+## Development
+
+```bash
+uv sync --all-extras
+uv run ruff check . && uv run pyright && uv run pytest -q
+pnpm -C web install && pnpm -C web dev
+```
+
+## Related work
+
+Other projects on the same problem: [llm-canary](https://github.com/OshiSharma1222/llm-canary),
+[spectral-canary-works](https://github.com/AlexRosen23/spectral-canary-works),
+[gatedrag](https://github.com/Lakshmi-Chakradhar-Vijayarao/gatedrag-release),
+[regressgate](https://github.com/tantn89/regressgate),
+[prompt-regression-gate](https://github.com/mbiskho/prompt-regression-gate).
+
+## License
+
+Code: [MIT](LICENSE). Data keeps the license of its source: [`data/ATTRIBUTION.md`](data/ATTRIBUTION.md).
