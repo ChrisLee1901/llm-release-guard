@@ -36,11 +36,11 @@ Xong phase thì tự merge vào main.
 
 ### Task 8.2: Kiểm tra khó hơn 🤖
 
-- [ ] `structured`: trường lồng nhau (`address.city`), danh sách không kể thứ tự, giá trị ngày giờ chuẩn hoá qua `options.normalize`, nhiều lệnh gọi công cụ, ca đúng ra không được gọi công cụ.
-- [ ] `exact`: nhiều nhãn cùng đúng; đơn vị `%` và tiền Việt.
-- [ ] `short_text`: câu không có đáp án, trả lời "không có" là đúng.
-- [ ] `free_text`: tỉ lệ độ dài so với bản cũ, thuật ngữ bắt buộc, cụm từ cấm.
-- [ ] Mỗi mục có ít nhất một ca đúng và một ca sai trong test. Thêm test thuộc tính: `evaluate` không bao giờ ném lỗi hay trả giá trị ngoài [0,1] với chuỗi ngẫu nhiên, kể cả emoji, ký tự điều khiển và chuỗi 1 MB.
+- [x] `structured`: trường lồng nhau (`address.city`), danh sách không kể thứ tự, giá trị ngày giờ chuẩn hoá qua `options.normalize`, nhiều lệnh gọi công cụ, ca đúng ra không được gọi công cụ.
+- [x] `exact`: nhiều nhãn cùng đúng; đơn vị `%` và tiền Việt.
+- [x] `short_text`: câu không có đáp án, trả lời "không có" là đúng.
+- [x] `free_text`: tỉ lệ độ dài so với bản cũ, thuật ngữ bắt buộc, cụm từ cấm.
+- [x] Mỗi mục có ít nhất một ca đúng và một ca sai trong test. Thêm test thuộc tính: `evaluate` không bao giờ ném lỗi hay trả giá trị ngoài [0,1] với chuỗi ngẫu nhiên, kể cả emoji, ký tự điều khiển và chuỗi 1 MB.
 
 ### Task 8.3: Tụt dồn và lát cắt 🤖
 
