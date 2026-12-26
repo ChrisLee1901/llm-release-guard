@@ -106,6 +106,9 @@ export function IntervalChart({
           onKeyDown={(e) => e.key === "Escape" && setActive(null)}
         >
           <g aria-hidden="true">
+            {bound !== null && (
+              <rect className="tolerance" x={x(-bound)} y={HEADER} width={x(0) - x(-bound)} height={judged * rowHeight} />
+            )}
             {grid.values.map((v) => (
               <g key={v}>
                 <line className="grid" x1={x(v)} x2={x(v)} y1={HEADER} y2={bottom} />
@@ -156,9 +159,11 @@ export function IntervalChart({
                 <rect className="row-area" x={1} y={top + 1} width={width - 2} height={rowHeight - 2} />
                 <path
                   className="interval"
-                  d={`M${x(m.low)} ${y}H${x(m.high)}M${x(m.low)} ${y - 5}v10M${x(m.high)} ${y - 5}v10`}
+                  d={`M${x(m.low)} ${y}H${x(m.high)}M${x(m.low)} ${y - 6}v12M${x(m.high)} ${y - 6}v12`}
+                  // drawn outward from the measurement, one row after the other; 180 + 520 ms at most
+                  style={{ transformOrigin: `${x(m.delta)}px ${y}px`, animationDelay: `${Math.min(i * 60, 180)}ms` }}
                 />
-                <circle className="dot" cx={x(m.delta)} cy={y} r={5} />
+                <circle className="dot" cx={x(m.delta)} cy={y} r={6} />
                 <text x={wide ? 6 : 4} y={wide ? y + 4 : top + 14} className="name">
                   {short(label(m))}
                 </text>

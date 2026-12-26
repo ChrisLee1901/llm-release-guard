@@ -10,7 +10,7 @@ import { formatNumber, hasKey, I18nProvider, translate } from "./i18n";
 import en from "./i18n/en.json";
 import vi from "./i18n/vi.json";
 import { domain, IntervalChart, ticks } from "./IntervalChart";
-import { Results } from "./Results";
+import { RateChart, Results } from "./Results";
 import { MAX_BYTES, readFile } from "./try/readFile";
 import { isCanary, isIndex, isRecord, isReport, type CanaryRecord, type ReplayRecord, type Report } from "./types";
 import { VerdictBadge } from "./VerdictBadge";
@@ -131,6 +131,12 @@ describe("chart", () => {
     expect(Number(zero.getAttribute("y2")) - Number(line.getAttribute("y2"))).toBe(64); // the no_error row
     expect(container.textContent).toContain("mức cho phép −0,05");
   });
+  it("shades the tolerance beside the main metrics only, and only with a margin", () => {
+    const { container } = show(<IntervalChart metrics={metrics} primary={["intent", "slots_f1"]} margin={0.05} />);
+    expect(container.querySelector(".tolerance")!.getAttribute("height")).toBe("128"); // two rows of 64 (640 px is narrow)
+    cleanup();
+    expect(show(<IntervalChart metrics={metrics} primary={["intent"]} />).container.querySelector(".tolerance")).toBeNull();
+  });
   it("draws no margin without a contract margin", () => {
     const { container } = show(<IntervalChart metrics={metrics} />);
     expect(container.querySelector(".margin")).toBeNull();
@@ -240,6 +246,17 @@ describe("results", () => {
       expect(page).toContain(part);
     const row = screen.getAllByText("intent-hot")[0]!.closest("tr")!;
     expect(row.textContent).toContain("không chạy được");
+  });
+  it("charts each gate's k/n, and survives a rate with nothing to count", () => {
+    const held = fake.counts["held-out"];
+    const { container } = show(<RateChart counts={{ ...held, alive: { ...held.alive, bad: 0, caught: 0, caught_95: null } }} />);
+    const [caught, blocked] = container.querySelectorAll(".rate-panel");
+    const tally = (panel: Element) => [...panel.querySelectorAll(".rate")].map((r) => r.querySelector(".data")?.textContent);
+    expect(tally(caught!)).toEqual([undefined, ...(["ops", "mean", "repo"] as const).map((g) => `${held[g].caught}/${held[g].bad}`)]);
+    expect(caught!.textContent).toContain("không có bản nào");
+    expect(tally(blocked!)).toEqual(
+      (["alive", "ops", "mean", "repo"] as const).map((g) => `${held[g].false_block}/${held[g].false_block_n}`),
+    );
   });
   it("puts a gate that beats ours first, and says when it is a pilot", async () => {
     const page = await publish({ ...fake, complete: true, run: { ...fake.run, pilot: true }, versus: { ...fake.versus, ops: "other" } }, "en");

@@ -33,6 +33,10 @@
   "home.example": "One of those rows (Vietnamese)",
   "home.replay": "See 8 releases",
   "home.try": "Try your own files",
+  "home.cases": "Eight recorded releases",
+  "home.cli": "Run it on your machine",
+  "home.cli.text": "The last command prints ROLLBACK and exits with code 1. The example files are made up by hand-written rules, not model output.",
+  "home.results": "Results of the experiment comparing four gates",
 
   "replay.title": "Eight recorded releases",
   "replay.lede": "Each case compares a candidate with the release in use. These are results of one real run, not a model running now.",
@@ -157,6 +161,7 @@
   "results.versus.few": "Bad releases in the held-out part: {bad}. That is too few to conclude how well faults are caught.",
   "results.identical": "More than 3 releases gave exactly the stable output, over the registered limit, so the main table leaves them out.",
   "results.main": "Main numbers: held-out part",
+  "results.chart.note": "In the chart, the dot is the counted rate and the bar its 95% Wilson interval. The table below has every number.",
   "results.main.note": "Square brackets hold the 95% Wilson interval. HOLD does not count as caught. Releases in the grey zone (not clearly bad or good), releases that cannot run and releases without data are not in the table.",
   "results.other": "Other ways to count",
   "results.counted.all": "{side}, including releases with exactly the stable output",

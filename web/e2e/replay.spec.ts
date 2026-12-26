@@ -47,7 +47,7 @@ test("home shows the real case; a reload keeps the page; nothing comes from anot
   await open(page, "#/");
   await expect(page.locator("h1")).toHaveText("600 câu không lỗi. Vẫn bị chặn.");
   await expect(page.locator("main")).toContainText("82%");
-  await expect(page.locator("main .verdict-word")).toHaveText("ROLLBACK");
+  await expect(page.locator(".hero .verdict-word")).toHaveText("ROLLBACK");
   await open(page, "#/replay/massive-json-q2");
   await page.reload();
   await expect(page.locator(".case h2")).toHaveText("Nén còn 2 bit");

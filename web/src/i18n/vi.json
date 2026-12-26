@@ -33,6 +33,10 @@
   "home.example": "Một câu trong số đó",
   "home.replay": "Xem 8 bản phát hành",
   "home.try": "Thử với file của bạn",
+  "home.cases": "Tám bản phát hành đã ghi lại",
+  "home.cli": "Chạy trên máy của bạn",
+  "home.cli.text": "Lệnh cuối in ROLLBACK và thoát với mã 1. Các file ví dụ là số bịa theo luật viết tay, không phải output của model.",
+  "home.results": "Kết quả thí nghiệm so bốn cổng",
 
   "replay.title": "Tám bản phát hành đã ghi lại",
   "replay.lede": "Mỗi ca so một bản mới với bản đang dùng. Đây là kết quả của một lần chạy thật, không phải model đang chạy.",
@@ -157,6 +161,7 @@
   "results.versus.few": "Phần giữ kín chỉ có {bad} bản xấu, quá ít để kết luận về khả năng bắt lỗi.",
   "results.identical": "Có hơn 3 bản cho output giống hệt bản cũ, vượt mức đã đăng ký, nên bảng chính bỏ các bản đó.",
   "results.main": "Số chính: phần giữ kín",
+  "results.chart.note": "Trong biểu đồ, chấm là tỉ lệ đếm được, thanh là khoảng Wilson 95%. Bảng ngay dưới ghi đủ các số.",
   "results.main.note": "Trong ngoặc vuông là khoảng Wilson 95%. HOLD không tính là bắt đúng. Bản trong vùng xám (không rõ xấu hay tốt), bản không chạy được và bản thiếu dữ liệu không nằm trong bảng.",
   "results.other": "Các cách đếm khác",
   "results.counted.all": "{side}, tính cả bản có output giống hệt bản cũ",

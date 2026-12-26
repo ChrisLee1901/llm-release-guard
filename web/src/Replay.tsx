@@ -15,17 +15,36 @@ export function Replay({ id }: { id?: string }) {
     <>
       <h1 tabIndex={-1}>{t("replay.title")}</h1>
       <p>{t("replay.lede")}</p>
-      <h2>{t("replay.states")}</h2>
-      <ul className="legend">
-        {["PROMOTE", "HOLD", "ROLLBACK", "PAUSE"].map((d) => (
-          <li key={d}>
-            <VerdictBadge decision={d} large />
-            {d === "PAUSE" && <span className="small">{t("replay.nopause")}</span>}
-          </li>
-        ))}
-      </ul>
       <Loaded load={load}>{(index) => <Cases index={index} id={id} />}</Loaded>
+      <section className="states">
+        <h2>{t("replay.states")}</h2>
+        <ul className="legend">
+          {["PROMOTE", "HOLD", "ROLLBACK", "PAUSE"].map((d) => (
+            <li key={d}>
+              <VerdictBadge decision={d} large />
+              {d === "PAUSE" && <span className="small">{t("replay.nopause")}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
+  );
+}
+
+/** One link per recorded release; also the list on the first screen. */
+export function CaseLinks({ records, current }: { records: Index["records"]; current?: Index["records"][number] }) {
+  const { lang } = useI18n();
+  return (
+    <ul>
+      {records.map((r) => (
+        <li key={r.id}>
+          <a href={`#/replay/${r.id}`} aria-current={r === current ? "page" : undefined}>
+            <span>{r.title[lang]}</span>
+            <VerdictBadge decision={r.decision} />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -36,16 +55,7 @@ function Cases({ index, id }: { index: Index; id?: string }) {
   return (
     <div className="replay">
       <nav aria-label={t("replay.list")} className="case-list">
-        <ul>
-          {index.records.map((r) => (
-            <li key={r.id}>
-              <a href={`#/replay/${r.id}`} aria-current={r === entry ? "page" : undefined}>
-                <span>{r.title[lang]}</span>
-                <VerdictBadge decision={r.decision} />
-              </a>
-            </li>
-          ))}
-        </ul>
+        <CaseLinks records={index.records} current={entry} />
       </nav>
       <label className="case-select">
         {t("replay.pick")}
@@ -86,22 +96,26 @@ function Case({ id, chosen }: { id: string; chosen: boolean }) {
           const note = `note.${r.id}`;
           return (
             <>
-              <h2 ref={heading} tabIndex={-1}>
-                {r.title[lang]}
-              </h2>
-              <VerdictBadge decision={r.verdict.decision} large />
-              <section>
-                <h3>{t("replay.change")}</h3>
-                <p>{r.change[lang]}</p>
-                <p className="small">
-                  {t("replay.recorded", { date: r.recorded_at, hardware: r.hardware, n: int(r.verdict.n) })}
-                </p>
-                <p className="small">
-                  {t("replay.stable")} <code>{r.model.stable}</code>
-                  <br />
-                  {t("replay.candidate")} <code>{r.model.candidate}</code>
-                </p>
-              </section>
+              <div className="case-head">
+                <div>
+                  <h2 ref={heading} tabIndex={-1}>
+                    {r.title[lang]}
+                  </h2>
+                  <VerdictBadge decision={r.verdict.decision} large />
+                  <section>
+                    <h3>{t("replay.change")}</h3>
+                    <p>{r.change[lang]}</p>
+                  </section>
+                </div>
+                <div className="case-record">
+                  <p>{t("replay.recorded", { date: r.recorded_at, hardware: r.hardware, n: int(r.verdict.n) })}</p>
+                  <p>
+                    {t("replay.stable")} <code>{r.model.stable}</code>
+                    <br />
+                    {t("replay.candidate")} <code>{r.model.candidate}</code>
+                  </p>
+                </div>
+              </div>
               <Evidence
                 verdict={r.verdict}
                 rules={rules(r.contract)}
