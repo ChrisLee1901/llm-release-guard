@@ -141,7 +141,7 @@ Luôn gồm hình đặc 28px (20px trong danh sách), **từ tiếng Anh viết
 
 - Câu giải thích lấy nguyên văn `TEXT` trong `src/lrg/core/report.py`.
 - Khi `forced-colors: active`: nền hình `CanvasText`, nét `Canvas`.
-- Tám bản ghi không có ca `PAUSE`. Đặt chú giải đủ bốn trạng thái ở đầu màn 2, ghi "chưa có ca nào trong tám bản ghi này"; không dựng ca giả.
+- Tám bản ghi không có ca `PAUSE`. Đặt chú giải đủ bốn trạng thái ở cuối màn 2, ghi "chưa có ca nào trong tám bản ghi này"; không dựng ca giả.
 - Kết luận lạ: hiện nguyên chữ với hình của `HOLD`, không bao giờ dùng hình `PROMOTE`.
 
 ## 6. Biểu đồ khoảng tin cậy (`IntervalChart`)
