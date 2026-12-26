@@ -272,7 +272,7 @@ function Releases({ releases }: { releases: Tested[] }) {
     <section>
       <h2>{t("results.releases")}</h2>
       <p className="small">{t("results.releases.note")}</p>
-      <div className="table-scroll pinned" tabIndex={0} role="group" aria-label={t("results.releases")}>
+      <div className="table-scroll pinned releases" tabIndex={0} role="group" aria-label={t("results.releases")}>
         <table>
           <thead>
             <tr>

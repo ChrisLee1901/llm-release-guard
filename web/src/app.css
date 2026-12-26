@@ -529,7 +529,6 @@ th {
 }
 thead th {
   vertical-align: bottom;
-  white-space: normal;
   color: var(--muted);
 }
 th small {
@@ -550,7 +549,18 @@ th small {
   }
 }
 
+/* a panel does not hold another panel */
+.rollout .chart {
+  padding-inline: 0;
+  border: 0;
+}
+
 /* results */
+/* the gate names wrap, so that all columns fit a desktop */
+.releases thead th {
+  overflow-wrap: normal; /* or a narrow column breaks a word letter by letter */
+  white-space: normal;
+}
 .rates {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -633,6 +643,10 @@ th small {
 }
 .case-record code {
   color: var(--ink);
+}
+.steps tbody td:last-child {
+  min-width: 14ch;
+  white-space: normal;
 }
 .steps tbody th {
   min-width: 26ch;
