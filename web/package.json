@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "5.3.1",
-    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "6.0.0",
     "pyodide": "314.0.8",
     "react": "19.3.1",
     "react-dom": "19.3.1"
